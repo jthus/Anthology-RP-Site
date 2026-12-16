@@ -188,7 +188,7 @@
   .sk-table th, .sk-table td { padding: .4em .45em; border-bottom: 1px solid var(--line); text-align: left; }
   .sk-table th { font: 400 .9em/1 var(--head); text-transform: uppercase; color: #6a5e4b; }
   .sk-table td.tot { font: 400 1.35em/1 var(--head); text-align: center; width: 3em; }
-  .sk-table td.ab { color: #6a5e4b; font-size: .9em; white-space: nowrap; }
+  .sk-table td.uses { color: #6a5e4b; font-size: .9em; white-space: nowrap; }
   .sk-table .tag { font-size: .72em; font-weight: 700; text-transform: uppercase; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 .35em; margin-left: .4em; color: var(--violet); }
   .sk-table td.desc { font-size: .88em; color: #4f4536; }
   .sk-table .abm { display: none; font-size: .78em; color: #6a5e4b; margin-left: .35em; }
@@ -398,7 +398,7 @@
     .side .tally-panel { display: none; }
     .steps { margin: 0 -10px; padding: 0 10px 4px; }
     .def-table th:nth-child(4), .def-table td:nth-child(4) { display: none; }
-    .sk-table td.desc, .sk-table th.desc, .sk-table td.ab, .sk-table th.ab { display: none; }
+    .sk-table td.desc, .sk-table th.desc, .sk-table td.uses, .sk-table th.uses { display: none; }
     .sk-table .abm { display: inline; }
     .sk-table th, .sk-table td { padding: .4em .25em; }
     .sk-table input[type=text] { max-width: 8.5em; }
@@ -430,6 +430,8 @@
     .pb > :first-child { margin-top: 0; }
     .nextrow { flex: none; margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--line); }
     .sc { scrollbar-width: thin; }
+    /* keeps the hidden radio buttons inside the column that scrolls */
+    .pb, .pane, .sc { position: relative; }
 
     /* two or three columns, each scrolling on its own */
     .pb.duo, .pb.trio { display: grid; gap: 0 clamp(18px, 1.6vw, 32px); grid-template-rows: minmax(0, 1fr); overflow: hidden; padding: 0; }
@@ -909,9 +911,9 @@
       '<div class="pb sc"><p class="note" data-o="skcost" style="margin-top:0"></p><div class="sk-fit"><div class="sk-cols">';
     var basic = rules.skills.filter(function (s) { return !S.SPECIALIZED[s.n]; }), half = Math.ceil(basic.length / 2);
     [basic.slice(0, half), basic.slice(half)].forEach(function (list) {
-      h += '<table class="sk-table"><thead><tr><th>Skill</th><th class="ab">Uses</th><th>Ranks</th><th>Total</th><th class="desc">What it covers</th></tr></thead><tbody>';
+      h += '<table class="sk-table"><thead><tr><th>Skill</th><th class="uses">Uses</th><th>Ranks</th><th>Total</th><th class="desc">What it covers</th></tr></thead><tbody>';
       list.forEach(function (s) {
-        h += '<tr><td><b>' + esc(s.n) + '</b><span class="abm">' + s.ab.toUpperCase() + '</span>' + (s.trained ? '<span class="tag" title="Can’t be tried at all without ranks">Trained</span>' : '') + '</td><td class="ab">' + s.ab.toUpperCase() + '</td><td>' +
+        h += '<tr><td><b>' + esc(s.n) + '</b><span class="abm">' + s.ab.toUpperCase() + '</span>' + (s.trained ? '<span class="tag" title="Can’t be tried at all without ranks">Trained</span>' : '') + '</td><td class="uses">' + s.ab.toUpperCase() + '</td><td>' +
           num(s.n, 'sk.' + s.n, ch.sk[s.n] || 0, 0, 20, s.n + ' ranks') + '</td><td class="tot" data-o="sk:' + esc(s.n) + '"></td><td class="desc">' + esc(s.d) + '</td></tr>';
       });
       h += '</tbody></table>';
@@ -1050,7 +1052,7 @@
   function vGear() {
     var eqi = ch.adv.findIndex(function (a) { return a.n === 'Equipment'; }), eqr = eqi >= 0 ? (ch.adv[eqi].r || 1) : 0;
     var h = '<div class="panel"><div class="ph"><h2>Gear</h2><p class="lede">Weapons, armor, a car, a hideout: anything you could lose or have taken off you. Gear is bought with the Equipment advantage, and each rank gives you 5 equipment points to spend.</p></div><div class="pb duo"><div class="pane sc">';
-    h += '<div class="ep" data-o="ep-box"><span>Equipment advantage</span>' + num('', '_eq', eqr, 0, 10, 'Equipment ranks') + '<span><b class="n" data-o="ep-left"></b> equipment points left</span><small style="color:#6a5e4b">Every rank costs 1 Power Point.</small></div>';
+    h += '<div class="ep"><span>Equipment advantage</span>' + num('', '_eq', eqr, 0, 10, 'Equipment ranks') + '<span><b class="n" data-o="ep-left"></b> equipment points left</span><small style="color:#6a5e4b">Every rank costs 1 Power Point.</small></div>';
     h += '<h3>Yours</h3>';
     var mine = ch.gear.map(function (g, i) {
       var it = rules.gear.find(function (x) { return x.n === g.n; }) || {};
