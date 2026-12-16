@@ -300,6 +300,9 @@
   .mini.five div { background: var(--lav); }
   .mini b { display: block; font: 400 1.15em/1.1 var(--head); }
   .mini small { font-size: .64em; font-weight: 700; color: #5d5242; }
+  .side .panel { position: relative; }
+  .side h2.sub { margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--line); }
+  .side .status > .stt:first-child { position: absolute; top: 10px; right: 14px; }
   .side .status { gap: 6px; margin-bottom: 10px; padding-bottom: 10px; }
   .side .status:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
   .side .checks li button { font-size: .85em; padding: .3em .55em; }
@@ -318,9 +321,9 @@
   .checks .warn { --c: var(--yellow); }
   .checks .note { --c: #8a7d66; }
   .allgood { margin: 0; font-weight: 700; color: var(--green); }
-  .atk-mini { list-style: none; margin: 6px 0 0; padding: 0; font-size: .85em; }
-  .atk-mini li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 2px 0; }
-  .atk-mini li:last-child { border-bottom: 0; }
+  .atk-mini { list-style: none; margin: 6px 0 0; padding: 0; font-size: .85em; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 185px), 1fr)); column-gap: 16px; }
+  .atk-mini li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 2px 0; min-width: 0; }
+  .atk-mini li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .atk-mini li span:last-child { font-weight: 700; white-space: nowrap; }
 
   /* ============ the sheet ============ */
@@ -410,6 +413,7 @@
     .top .back span { display: none; }
     .side { position: static; max-height: none; overflow: visible; padding: 0; }
     .side .tally-panel { display: none; }
+    .side h2.sub { margin-top: 0; padding-top: 0; border-top: 0; }
     .steps { margin: 0 -10px; padding: 0 10px 4px; }
     .def-table th:nth-child(4), .def-table td:nth-child(4) { display: none; }
     .sk-table td.desc, .sk-table th.desc, .sk-table td.uses, .sk-table th.uses { display: none; }
@@ -727,11 +731,11 @@
     if (!cur) return '';
     var s = cur.status, h = '<div class="status keep st-' + s + (cls ? ' ' + cls : '') + '"><span class="stt">' + STATUS[s] + '</span>';
     if (!cur.mine) h += '<p>' + esc((cur.owner && cur.owner.name) || 'A player') + '’s character.' + (cur.submitted_at ? ' Sent ' + when(cur.submitted_at) + '.' : '') + '</p>';
-    else if (s === 'draft') h += '<p>' + (calc.ok ? 'Everything checks out. Send it to staff when you’re happy with it.' : 'You can send it to staff once nothing’s left to sort out.') + '</p>';
+    else if (s === 'draft') h += '<p>' + (calc.ok ? 'Everything checks out. Send it to staff when you’re happy with it.' : 'Not ready to send yet.') + '</p>';
     else if (s === 'submitted') h += '<p>Sent ' + when(cur.submitted_at) + '. If you change anything now, it comes back to you as a draft and you’ll need to send it again.</p>';
     else if (s === 'changes') h += '<p><b>Staff asked for changes:</b> ' + esc(cur.note) + '</p><p>Make them, then send it again.</p>';
     else if (s === 'approved') h += '<p>Approved ' + when(cur.reviewed_at) + '. The sheet is locked now. Ask staff if something needs to change.</p>' + (cur.note ? '<p>' + esc(cur.note) + '</p>' : '');
-    if (cur.mine && (s === 'draft' || s === 'changes')) h += '<button type="button" class="btn go" data-a="submit"' + (calc.ok ? '' : ' disabled') + '>Send to staff</button>';
+    if (cur.mine && (s === 'draft' || s === 'changes') && calc.ok) h += '<button type="button" class="btn go" data-a="submit">Send to staff</button>';
     if (me && me.staff && s !== 'draft') h += '<label class="f">' + (s === 'approved' ? 'Note to the player, if you open it back up' : 'Note to the player') +
       '<textarea class="review-note" placeholder="' + (s === 'approved' ? 'What needs to change' : 'Required if you send it back') + '"></textarea></label><div class="ra">' +
       (s !== 'approved' ? '<button type="button" class="btn go" data-a="review" data-v="approve">Approve</button>' : '') +
@@ -1166,10 +1170,10 @@
   /* ---------- side tally ---------- */
   function paintSide() {
     var c = calc, over = c.left < 0;
-    var h = '<div class="panel tally-panel"><h2>Power points</h2><div class="bigleft' + (over ? ' over' : '') + '"><b>' + c.spent.total + '</b><span>of ' + c.budget + '</span>' +
+    var h = '<div class="panel"><div class="tally-panel"><h2>Power points</h2><div class="bigleft' + (over ? ' over' : '') + '"><b>' + c.spent.total + '</b><span>of ' + c.budget + '</span>' +
       '<em>' + (over ? (-c.left) + ' too many' : c.left + ' left') + (ch.pp.mode === 'gamble' && !ch.pp.roll ? '<br>until you roll' : '') + '</em></div>' +
       '<div class="split">' + [['Abilities', c.spent.ab], ['Powers', c.spent.pw], ['Advant.', c.spent.adv], ['Skills', c.spent.sk], ['Defenses', c.spent.def]].map(function (x) { return '<div><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div></div>';
-    h += '<div class="panel"><h2>Abilities &amp; defenses</h2><div class="mini eight">' + S.ABIL.map(function (a) { return '<div><b>' + c.ab[a[0]] + '</b><small>' + a[0].toUpperCase() + '</small></div>'; }).join('') + '</div>' +
+    h += '<h2 class="sub">Abilities &amp; defenses</h2><div class="mini eight">' + S.ABIL.map(function (a) { return '<div><b>' + c.ab[a[0]] + '</b><small>' + a[0].toUpperCase() + '</small></div>'; }).join('') + '</div>' +
       '<div class="mini five">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(function (d) { return '<div><b>' + c.defs[d[0]] + '</b><small>' + d[1] + '</small></div>'; }).join('') + '</div>' +
       '<ul class="atk-mini"><li><span>Initiative</span><span>' + sgn(c.init) + '</span></li>' + c.attacks.map(function (a) { return '<li><span>' + esc(a.name) + '</span><span>' + (a.noRoll ? 'no roll' : sgn(a.bonus)) + (a.dc ? ', DC ' + a.dc : '') + '</span></li>'; }).join('') + '</ul></div>';
     // Only what matters on this step is spelled out. Other steps that still need
