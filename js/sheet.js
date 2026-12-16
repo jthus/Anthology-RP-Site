@@ -1,0 +1,312 @@
+/* Anthology RP: the character sheet calculator.
+   Works out every cost, total and limit from a character's choices. The builder page uses it,
+   and the site's API can use the same file later to check a sheet before it is saved. */
+(function (root) {
+  'use strict';
+
+  var ABIL = [
+    ['str', 'Strength'], ['sta', 'Stamina'], ['agl', 'Agility'], ['dex', 'Dexterity'],
+    ['fgt', 'Fighting'], ['int', 'Intellect'], ['awe', 'Awareness'], ['pre', 'Presence']
+  ];
+  var DEFS = [
+    ['dodge', 'Dodge', 'agl'], ['parry', 'Parry', 'fgt'], ['fort', 'Fortitude', 'sta'],
+    ['tough', 'Toughness', 'sta'], ['will', 'Will', 'awe']
+  ];
+  var SPECIALIZED = { 'Close Combat': 1, 'Ranged Combat': 1, 'Expertise': 1 };
+  // Highest rank an advantage can take at PL 5, where the rules set one.
+  var ADV_MAX = { 'Luck': 2, 'Evasion': 2, 'Attractive': 2, 'Takedown': 2, 'Daze': 2, 'Improved Critical': 4, 'Precise Attack': 4, 'Inspire': 5 };
+  // Powers whose ranks add straight to the sheet.
+  var TOUGH_POWERS = { 'Protection': 1, 'Force Field': 1, 'Scaly Tough': 1, 'Protection Field': 1 };
+  var BODY_POWERS = { 'Growth': 1, 'Super-Dense': 1 };
+
+  function num(v, d) { v = Number(v); return isFinite(v) ? v : (d || 0); }
+  function minus(t) { return String(t).replace(/−/g, '-'); }
+  function sum(a) { var t = 0; for (var i = 0; i < a.length; i++) t += a[i]; return t; }
+
+  /* ---------- reading the rules text into prices ---------- */
+
+  // A power's price as the rules page states it, turned into numbers.
+  function powerModel(p) {
+    if (p._m) return p._m;
+    var c = minus(p.cost), m, out = { kind: 'rank', pr: 1, flat: 0 };
+    if ((m = c.match(/^(\d+) PP \+ (\d+) PP per rank$/))) { out.flat = +m[1]; out.pr = +m[2]; }
+    else if ((m = c.match(/^(\d+) to (\d+) PP per rank$/))) { out.pr = +m[1]; out.prMin = +m[1]; out.prMax = +m[2]; }
+    else if (/^1 PP per 2 ranks$/.test(c)) { out.pr = 0; }
+    else if ((m = c.match(/^(\d+) PP per rank$/))) { out.pr = +m[1]; }
+    else if ((m = c.match(/^(\d+)(?: or (\d+))? PP total$/))) { out = { kind: 'total', totals: m[2] ? [+m[1], +m[2]] : [+m[1]] }; }
+    else if (/^Same as the trait/.test(c)) { out = { kind: 'trait' }; }
+    else if (/total, minus 1 or 2/.test(c)) { out = { kind: 'form' }; }
+    if (p.n === 'Powerful Bite') out.byStr = true;
+    p._m = out; return out;
+  }
+
+  // An extra's or flaw's price, turned into numbers.
+  function modModel(md) {
+    if (md._m) return md._m;
+    var c = minus(md.cost), m, sign = md.k === 'flaw' ? -1 : 1;
+    var out = { per: 'flat', opts: [0], each: false, sign: sign };
+    if (/per 5 pts/.test(c)) { out.per = 'per5'; out.opts = [1, 2]; }
+    else {
+      out.per = /\/ rank/.test(c) ? 'rank' : 'flat';
+      out.each = /each/.test(c);
+      if ((m = c.match(/^[+-](\d+) to [+-](\d+)/))) { out.opts = []; for (var i = +m[1]; i <= +m[2]; i++) out.opts.push(i); }
+      else if ((m = c.match(/^[+-](\d+) or [+-](\d+)/))) out.opts = [+m[1], +m[2]];
+      else if ((m = c.match(/^[+-](\d+)/))) out.opts = [+m[1]];
+    }
+    if (md.n === 'Increased Range' || md.n === 'Area') out.each = true;
+    md._m = out; return out;
+  }
+
+  function index(list) { var o = {}; for (var i = 0; i < list.length; i++) o[list[i].n] = list[i]; return o; }
+
+  /* ---------- prices ---------- */
+
+  // What a rank costs once the per-rank price may have dropped below 1 point.
+  function rankCost(per, r) { return per >= 1 ? per * r : Math.ceil(r / (2 - per)); }
+
+  function traitPer(trait) {
+    var t = String(trait || '').split(':')[0];
+    return t === 'ab' ? 2 : t === 'def' ? 1 : t === 'sk' ? 0 : null;
+  }
+
+  // Price one power. Returns { cost, per, label }.
+  function pricePower(pw, cat, modsIx, ab) {
+    var m = powerModel(cat), r = Math.max(0, num(pw.r, 1));
+    var perMods = 0, flatMods = 0, per5 = 0, accurate = 0;
+    (pw.mods || []).forEach(function (x) {
+      var md = modsIx[x.n]; if (!md) return;
+      var mm = modModel(md), v = num(x.v, mm.opts[0]), cnt = mm.each ? Math.max(1, num(x.c, 1)) : 1;
+      if (mm.per === 'per5') per5 = v;
+      else if (mm.per === 'rank') perMods += mm.sign * v * cnt;
+      else flatMods += mm.sign * v * cnt;
+    });
+    var cost, per = null;
+    if (m.kind === 'total') {
+      cost = num(pw.tot, m.totals[0]) + flatMods;
+    } else if (m.kind === 'form') {
+      cost = Math.max(0, num(pw.formPts, 0)) - (pw.act === 'std' ? 2 : 1) + flatMods;
+    } else if (m.kind === 'trait') {
+      var tp = traitPer(pw.trait); if (tp === null) tp = 1;
+      per = tp + perMods; cost = rankCost(per, r) + flatMods;
+    } else if (m.byStr) {
+      var s = Math.max(0, num(ab && ab.str, 0)), low = Math.min(r, s);
+      per = 1 + perMods;
+      cost = rankCost(1 + perMods, low) + rankCost(2 + perMods, r - low) + flatMods;
+    } else {
+      var base = m.prMax ? Math.min(m.prMax, Math.max(m.prMin, num(pw.pr, m.prMin))) : m.pr;
+      per = base + perMods; cost = (m.flat || 0) + rankCost(per, r) + flatMods;
+    }
+    if (per5) cost -= Math.floor(Math.max(0, cost) / 5) * per5;
+    return { cost: Math.max(1, cost), per: per };
+  }
+
+  /* ---------- the whole sheet ---------- */
+
+  function blank() {
+    return {
+      v: 1,
+      id: { hero: '', name: '', player: '', identity: 'secret', gender: '', age: '', height: '', weight: '', eyes: '', hair: '', group: '', base: '' },
+      story: { mutation: '', shows: '', look: '', personality: '', backstory: '', motivation: { n: '', note: '' }, complications: [], people: [], art: '' },
+      pp: { mode: '', roll: null },
+      ab: { str: 0, sta: 0, agl: 0, dex: 0, fgt: 0, int: 0, awe: 0, pre: 0 },
+      def: { dodge: 0, parry: 0, fort: 0, will: 0 },
+      sk: {}, spec: [], adv: [], powers: [], gear: [], custom: [], unarmed: '', notes: ''
+    };
+  }
+
+  function compute(ch, rules) {
+    var PL = rules.pl || 5, CAP = PL * 2;
+    var pIx = index(rules.powers), mIx = index(rules.mods), aIx = index(rules.advantages), sIx = index(rules.skills), gIx = index(rules.gear);
+    var ranks = root.ANTH_RANKS || {};
+    var issues = [];
+    function issue(lvl, step, msg) { issues.push({ lvl: lvl, step: step, msg: msg }); }
+
+    /* abilities, before and after powers */
+    var base = {}, eff = {};
+    ABIL.forEach(function (a) { base[a[0]] = num(ch.ab[a[0]]); eff[a[0]] = base[a[0]]; });
+    var advR = {}; (ch.adv || []).forEach(function (a) { advR[a.n] = (advR[a.n] || 0) + Math.max(1, num(a.r, 1)); });
+
+    var defBonus = { dodge: 0, parry: 0, fort: 0, will: 0, tough: 0 }, skBonus = {}, prot = 0, stealthMod = 0, toughNotes = [];
+
+    /* powers */
+    var powers = (ch.powers || []).map(function (pw) {
+      var cat = pIx[pw.n];
+      if (!cat) return { pw: pw, cost: 0, missing: true };
+      var pr = pricePower(pw, cat, mIx, base), r = num(pw.r, 1), m = powerModel(cat);
+      if (pw.n === 'Enhanced Trait' && pw.trait) {
+        var t = pw.trait.split(':');
+        if (t[0] === 'ab' && eff[t[1]] !== undefined) eff[t[1]] += r;
+        else if (t[0] === 'def' && defBonus[t[1]] !== undefined) defBonus[t[1]] += r;
+        else if (t[0] === 'sk') skBonus[t[1]] = (skBonus[t[1]] || 0) + r;
+      }
+      if ((pw.n === 'Enhanced Trait' || pw.n === 'Energy Absorption') && !pw.trait) issue('err', 'powers', (pw.name || pw.n) + ': choose which trait it boosts.');
+      if (BODY_POWERS[pw.n]) { eff.str += r; eff.sta += r; if (pw.n === 'Growth') { defBonus.dodge -= Math.ceil(r / 2); defBonus.parry -= Math.ceil(r / 2); stealthMod -= r; } }
+      if (TOUGH_POWERS[pw.n]) prot += r;
+      if (m.kind === 'form' && !num(pw.formPts)) issue('todo', 'powers', (pw.name || pw.n) + ': add up the points of the powers in your form.');
+      var def = ranks[pw.n], max = def && def.max ? def.max : def && def.steps ? def.steps[def.steps.length - 1] : 20;
+      if (m.kind !== 'total' && m.kind !== 'form' && r > max) issue('err', 'powers', (pw.name || pw.n) + ' only goes up to rank ' + max + '.');
+      return { pw: pw, cat: cat, cost: pr.cost, per: pr.per, model: m };
+    });
+
+    /* gear */
+    var epHave = 5 * (advR['Equipment'] || 0), epSpent = 0, armor = 0, armorBullets = 0, shield = 0, gearAtk = [];
+    (ch.gear || []).forEach(function (g) {
+      var it = gIx[g.n]; if (!it) return;
+      epSpent += it.ep;
+      var m;
+      if (it.g === 'Armor' && (m = it.d.match(/^\+(\d+) Toughness( against bullets only)?/))) {
+        if (m[2]) armorBullets = Math.max(armorBullets, +m[1]); else armor = Math.max(armor, +m[1]);
+      } else if (it.g === 'Shields' && (m = it.d.match(/^\+(\d+) Dodge and Parry/))) {
+        shield = Math.max(shield, +m[1]);
+      } else if ((m = it.d.match(/^(Damage|Affliction|Dazzle|Snare) (\d+)/))) {
+        var ranged = it.g !== 'Close weapons' || / at range/.test(it.d);
+        var str = m[1] === 'Damage' && (it.g === 'Close weapons' || it.n === 'Javelin');
+        gearAtk.push({ name: g.note || it.n, eff: m[1], r: +m[2], ranged: ranged, str: str, hit: /\+2 to hit/.test(it.d) ? 2 : 0, crit: /crits on 19/.test(it.d), multi: /several targets/.test(it.d), from: 'gear', item: it.n });
+      }
+    });
+    (ch.custom || []).forEach(function (c) { epSpent += Math.max(0, num(c.ep)); });
+    if (epSpent > epHave) issue('err', 'gear', 'Your gear costs ' + epSpent + ' equipment points, but you have ' + epHave + '. Each rank of the Equipment advantage gives 5.');
+
+    /* defenses */
+    var defs = {};
+    DEFS.forEach(function (d) {
+      var bought = d[0] === 'tough' ? 0 : num(ch.def[d[0]]);
+      defs[d[0]] = eff[d[2]] + bought + defBonus[d[0]];
+    });
+    defs.dodge += shield; defs.parry += shield;
+    defs.tough += (advR['Defensive Roll'] || 0) + Math.max(prot, armor);
+    if (armor && prot) toughNotes.push('Armor doesn’t stack with Protection, so only the higher counts.');
+    if (armorBullets > Math.max(prot, armor)) toughNotes.push('+' + (armorBullets - Math.max(prot, armor)) + ' more against bullets.');
+    var toughCap = defs.tough + (armorBullets > Math.max(prot, armor) ? armorBullets - Math.max(prot, armor) : 0);
+    if (defs.dodge + toughCap > CAP) issue('err', 'def', 'Dodge ' + defs.dodge + ' + Toughness ' + toughCap + ' is ' + (defs.dodge + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
+    if (defs.parry + toughCap > CAP) issue('err', 'def', 'Parry ' + defs.parry + ' + Toughness ' + toughCap + ' is ' + (defs.parry + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
+    if (defs.fort + defs.will > CAP) issue('err', 'def', 'Fortitude ' + defs.fort + ' + Will ' + defs.will + ' is ' + (defs.fort + defs.will) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
+
+    /* skills */
+    var skills = [], skRanks = 0;
+    rules.skills.forEach(function (s) {
+      if (SPECIALIZED[s.n]) return;
+      var r = Math.max(0, num(ch.sk[s.n])), other = (skBonus[s.n] || 0) + (s.n === 'Stealth' ? stealthMod : 0);
+      skRanks += r;
+      skills.push({ n: s.n, ab: s.ab, abv: eff[s.ab], r: r, other: other, total: eff[s.ab] + r + other, trained: s.trained, has: r > 0 || other !== 0 });
+    });
+    (ch.spec || []).forEach(function (x) {
+      var s = sIx[x.n]; if (!s) return;
+      var r = Math.max(0, num(x.r)), key = x.n + ': ' + (x.s || '');
+      skRanks += r;
+      skills.push({ n: x.n, s: x.s || '', ab: s.ab, abv: eff[s.ab], r: r, other: skBonus[key] || 0, total: eff[s.ab] + r + (skBonus[key] || 0), trained: s.trained, has: true });
+    });
+    skills.forEach(function (s) {
+      if (s.r && s.total > PL + 10) issue('err', 'skills', (s.s ? s.n + ' (' + s.s + ')' : s.n) + ' totals +' + s.total + '. At PL ' + PL + ' a skill can’t go over +' + (PL + 10) + '.');
+      if (s.r && SPECIALIZED[s.n] && !s.s) issue('todo', 'skills', s.n + ': name what it covers.');
+    });
+
+    /* advantages */
+    (ch.adv || []).forEach(function (a) {
+      var c = aIx[a.n]; if (!c) return;
+      var r = Math.max(1, num(a.r, 1));
+      if (ADV_MAX[a.n] && r > ADV_MAX[a.n]) issue('err', 'adv', a.n + ' only goes up to rank ' + ADV_MAX[a.n] + ' at PL ' + PL + '.');
+    });
+
+    /* attacks */
+    function combatBonus(kind, spec) {
+      var skill = kind === 'close' ? 'Close Combat' : 'Ranged Combat', r = 0;
+      (ch.spec || []).forEach(function (x) { if (x.n === skill && spec && x.s === spec) r = Math.max(r, num(x.r)); });
+      var base = kind === 'close' ? eff.fgt + (advR['Close Attack'] || 0) : eff.dex + (advR['Ranged Attack'] || 0);
+      return base + r;
+    }
+    var attacks = [];
+    function addAttack(a) {
+      a.noRoll = !!a.noRoll;
+      a.bonus = a.noRoll ? null : combatBonus(a.ranged ? 'ranged' : 'close', a.spec) + (a.hit || 0);
+      a.effRank = a.r + (a.str ? eff.str : 0);
+      a.resist = a.resist || (a.eff === 'Damage' ? 'Toughness' : a.eff === 'Snare' ? 'Dodge' : a.eff === 'Dazzle' ? 'Fortitude or Will' : 'Fortitude');
+      a.dc = (a.resist === 'Toughness' ? 15 : 10) + a.effRank;
+      if (a.noRoll) { if (a.effRank > PL) issue('err', a.step, a.name + ': attacks with no roll to hit stop at rank ' + PL + ' (this one is ' + a.effRank + ').'); }
+      else if (a.bonus + a.effRank > CAP) issue('err', a.step, a.name + ': +' + a.bonus + ' to hit with rank ' + a.effRank + ' is ' + (a.bonus + a.effRank) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
+      attacks.push(a);
+    }
+    addAttack({ name: 'Unarmed', eff: 'Damage', r: 0, str: true, ranged: false, spec: ch.unarmed || '', step: 'abil', resist: 'Toughness' });
+    powers.forEach(function (p) {
+      if (!p.cat) return;
+      var c = p.cat, isAtk = c.c === 'attack' || /Attack/.test(c.tag);
+      if (!isAtk) return;
+      var pw = p.pw, range = (c.dl.Range || '') + ' ' + (c.dl['Built from'] || ''), mods = {};
+      (pw.mods || []).forEach(function (x) { mods[x.n] = x; });
+      var ranged = /Ranged|Perception/.test(range), perception = /Perception/.test(range);
+      if (mods['Increased Range']) { var n = Math.max(1, num(mods['Increased Range'].c, 1)); if (n >= 2 || ranged) perception = true; ranged = true; }
+      if (mods['Reduced Range'] && ranged && !perception) ranged = false;
+      var area = !!mods['Area'] || /cone|burst|line|cloud|Area/i.test(range);
+      var def = ranks[pw.n], text = '';
+      try { var f = def && (typeof def === 'function' ? def : def.f); text = f ? f(Math.max(1, num(pw.r, 1)))[0] : ''; } catch (e) { text = ''; }
+      var res = c.dl['Resisted by'] || ((text.match(/(Toughness|Fortitude or Will|Fortitude|Will|Dodge)/) || [])[1]) || '';
+      var str = pw.n === 'Damage' ? (pw.str !== false && !ranged) : /your Strength/.test(text);
+      var hit = 0;
+      if (mods['Accurate']) hit += 2 * Math.max(1, num(mods['Accurate'].c, 1));
+      if (mods['Inaccurate']) hit -= 2 * Math.max(1, num(mods['Inaccurate'].c, 1));
+      addAttack({ name: pw.name || pw.n, power: pw.n, eff: pw.n, r: Math.max(1, num(pw.r, 1)), str: str, ranged: ranged, noRoll: perception || area || pw.n === 'Energy Aura', area: area, hit: hit, spec: pw.spec || '', resist: res, step: 'powers' });
+    });
+    gearAtk.forEach(function (g) { g.step = 'gear'; g.spec = (ch.gearSpec || {})[g.item] || ''; addAttack(g); });
+
+    /* points */
+    var spent = {
+      ab: 2 * sum(ABIL.map(function (a) { return base[a[0]]; })),
+      pw: sum(powers.map(function (p) { return p.cost; })),
+      adv: sum((ch.adv || []).map(function (a) { return Math.max(1, num(a.r, 1)); })),
+      sk: Math.ceil(skRanks / 2),
+      def: sum(['dodge', 'parry', 'fort', 'will'].map(function (k) { return num(ch.def[k]); }))
+    };
+    spent.total = spent.ab + spent.pw + spent.adv + spent.sk + spent.def;
+    var budget = ch.pp.mode === 'gamble' ? (ch.pp.roll ? ch.pp.roll.total : rules.safe) : rules.safe;
+    var left = budget - spent.total;
+    if (left < 0) issue('err', 'points', 'You’ve spent ' + spent.total + ' of ' + budget + ' points: ' + (-left) + ' too many.');
+    else if (left > 0 && spent.total > 0) issue('warn', 'points', left + (left === 1 ? ' point' : ' points') + ' left to spend.');
+
+    /* the story */
+    var st = ch.story || {};
+    if (!String(ch.id.hero || ch.id.name).trim()) issue('todo', 'who', 'Give your character a name.');
+    if (!String(st.mutation).trim()) issue('todo', 'story', 'Describe your mutation.');
+    if (!st.motivation || !st.motivation.n) issue('err', 'story', 'Choose a motivation.');
+    if (!(st.complications || []).filter(function (c) { return c.n; }).length) issue('err', 'story', 'Add at least one complication besides your motivation.');
+    if (!ch.pp.mode) issue('todo', 'points', 'Choose Safe or Gamble.');
+    else if (ch.pp.mode === 'gamble' && !ch.pp.roll) issue('note', 'points', 'Gamble: you’re planning on 75 until your roll is made.');
+
+    var init = eff.agl + 4 * (advR['Improved Initiative'] || 0);
+    var order = { err: 0, todo: 1, warn: 2, note: 3 };
+    issues.sort(function (a, b) { return order[a.lvl] - order[b.lvl]; });
+
+    return {
+      pl: PL, budget: budget, spent: spent, left: left, base: base, ab: eff, defs: defs, toughNotes: toughNotes,
+      init: init, skills: skills, skRanks: skRanks, attacks: attacks, powers: powers,
+      ep: { have: epHave, spent: epSpent }, issues: issues,
+      ok: !issues.some(function (i) { return i.lvl === 'err' || i.lvl === 'todo'; })
+    };
+  }
+
+  // One line describing a power, the way a sheet writes it.
+  function powerLine(p, rules) {
+    var pw = p.pw, c = p.cat; if (!c) return pw.n;
+    var m = p.model, bits = [];
+    var core = m.kind === 'total' ? pw.n : m.kind === 'form' ? pw.n + ' (' + num(pw.formPts) + ' points of powers)' : pw.n + ' ' + num(pw.r, 1);
+    if (pw.trait) core += ' (' + traitLabel(pw.trait) + ')';
+    (pw.mods || []).forEach(function (x) {
+      var md = index(rules.mods)[x.n]; if (!md) return;
+      var mm = modModel(md), cnt = mm.each && num(x.c, 1) > 1 ? ' ' + num(x.c, 1) : '';
+      bits.push((md.k === 'flaw' ? '− ' : '+ ') + x.n + cnt + (x.note ? ': ' + x.note : ''));
+    });
+    return core + (bits.length ? '; ' + bits.join(', ') : '');
+  }
+
+  function traitLabel(t) {
+    var p = String(t).split(':'), k = p[1];
+    if (p[0] === 'ab') { for (var i = 0; i < ABIL.length; i++) if (ABIL[i][0] === k) return ABIL[i][1]; }
+    if (p[0] === 'def') { for (var j = 0; j < DEFS.length; j++) if (DEFS[j][0] === k) return DEFS[j][1]; }
+    return k;
+  }
+
+  root.ANTH_SHEET = {
+    ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, ADV_MAX: ADV_MAX,
+    blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
+    pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index
+  };
+})(typeof self !== 'undefined' ? self : globalThis);
