@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2520 1080" width="2520" height="1080">
+  <!-- PLACEHOLDER ART: back layer (wall + bookshelves). Replace with final art of the same size. -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#090706"/>
+      <stop offset=".55" stop-color="#17100b"/>
+      <stop offset="1" stop-color="#21160e"/>
+    </linearGradient>
+    <linearGradient id="plank" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a301c"/>
+      <stop offset="1" stop-color="#26170c"/>
+    </linearGradient>
+    <linearGradient id="post" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1f130a"/>
+      <stop offset=".45" stop-color="#3e2816"/>
+      <stop offset="1" stop-color="#1c1109"/>
+    </linearGradient>
+    <linearGradient id="bay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0705"/>
+      <stop offset="1" stop-color="#150e09"/>
+    </linearGradient>
+    <radialGradient id="warm" cx="1260" cy="900" r="1100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffb35c" stop-opacity=".16"/>
+      <stop offset=".6" stop-color="#ff9a40" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="62%" r="75%">
+      <stop offset=".45" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".85"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="2520" height="1080" fill="url(#wall)"/>
+
+  <!-- bookcase body -->
+  <rect x="100" y="70" width="2320" height="760" fill="url(#bay)"/>
+  <!-- crown -->
+  <rect x="80" y="36" width="2360" height="46" fill="url(#plank)"/>
+  <rect x="80" y="82" width="2360" height="10" fill="#0d0805"/>
+
+  <!-- shelves: tops at y=250, 430, 610, 790 -->
+  <g fill="url(#plank)">
+    <rect x="100" y="250" width="2320" height="20"/>
+    <rect x="100" y="430" width="2320" height="20"/>
+    <rect x="100" y="610" width="2320" height="20"/>
+    <rect x="100" y="790" width="2320" height="20"/>
+  </g>
+  <g fill="#0c0805" opacity=".9">
+    <rect x="100" y="270" width="2320" height="7"/>
+    <rect x="100" y="450" width="2320" height="7"/>
+    <rect x="100" y="630" width="2320" height="7"/>
+  </g>
+
+  <!-- posts -->
+  <g fill="url(#post)">
+    <rect x="100" y="70" width="60" height="780"/>
+    <rect x="660" y="70" width="60" height="780"/>
+    <rect x="1230" y="70" width="60" height="780"/>
+    <rect x="1800" y="70" width="60" height="780"/>
+    <rect x="2360" y="70" width="60" height="780"/>
+  </g>
+
+  <!-- a few books: the shelves are meant to look mostly bare until past seasons fill them -->
+  <g>
+    <!-- bay 1, top shelf -->
+    <rect x="200" y="122" width="26" height="128" fill="#4b2a22"/>
+    <rect x="228" y="132" width="20" height="118" fill="#2f3a30"/>
+    <rect x="250" y="116" width="30" height="134" fill="#3a2c45"/>
+    <rect x="300" y="128" width="24" height="122" fill="#55381f" transform="rotate(14 324 250)"/>
+    <g fill="#a8864f" opacity=".5">
+      <rect x="200" y="140" width="26" height="3"/><rect x="200" y="226" width="26" height="3"/>
+      <rect x="250" y="134" width="30" height="3"/><rect x="250" y="228" width="30" height="3"/>
+    </g>
+
+    <!-- bay 2, third shelf: a short row and a lying stack -->
+    <rect x="780" y="470" width="34" height="140" fill="#4a3020"/>
+    <rect x="816" y="486" width="24" height="124" fill="#263a37"/>
+    <rect x="842" y="478" width="28" height="132" fill="#43243a"/>
+    <rect x="960" y="588" width="150" height="22" fill="#3b2a1d"/>
+    <rect x="970" y="566" width="132" height="22" fill="#2a3040"/>
+    <rect x="980" y="548" width="112" height="18" fill="#4d2d22"/>
+    <g fill="#a8864f" opacity=".45">
+      <rect x="780" y="490" width="34" height="3"/><rect x="842" y="496" width="28" height="3"/>
+    </g>
+
+    <!-- bay 3, second shelf -->
+    <rect x="1360" y="300" width="28" height="130" fill="#55361f"/>
+    <rect x="1390" y="310" width="22" height="120" fill="#2b2e3d"/>
+    <rect x="1414" y="306" width="26" height="124" fill="#3e2a24"/>
+
+    <!-- bay 4, top shelf and bottom shelf -->
+    <rect x="2190" y="124" width="24" height="126" fill="#3e2a24"/>
+    <rect x="2216" y="134" width="30" height="116" fill="#33253f" transform="rotate(-10 2216 250)"/>
+    <rect x="1960" y="650" width="30" height="140" fill="#4a2a22"/>
+    <!-- candle stub on a shelf -->
+    <rect x="2240" y="700" width="34" height="90" fill="#cbbd9c"/>
+    <rect x="2228" y="786" width="58" height="6" fill="#6b5a3a"/>
+  </g>
+
+  <!-- cobweb in bay 4 corner -->
+  <g stroke="#9c8f7c" stroke-opacity=".18" stroke-width="2" fill="none">
+    <path d="M2360 92 L2240 92 M2360 92 L2360 210 M2360 92 L2265 185 M2360 92 L2300 210 M2360 92 L2245 140"/>
+    <path d="M2330 92 Q2335 120 2360 122 M2300 92 Q2308 150 2360 152 M2270 92 Q2282 182 2360 186"/>
+  </g>
+
+  <rect width="2520" height="1080" fill="url(#warm)"/>
+  <rect width="2520" height="1080" fill="url(#vignette)"/>
+</svg>

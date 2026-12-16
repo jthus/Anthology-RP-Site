@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2520 1080" width="2520" height="1080">
+  <!-- PLACEHOLDER ART: middle layer (table, candle, inkwell). Transparent above the table. Replace with final art of the same size. -->
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2414"/>
+      <stop offset=".5" stop-color="#55361d"/>
+      <stop offset="1" stop-color="#3b2413"/>
+    </linearGradient>
+    <linearGradient id="candle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b9a983"/>
+      <stop offset=".4" stop-color="#efe3c4"/>
+      <stop offset="1" stop-color="#a89873"/>
+    </linearGradient>
+    <radialGradient id="flameGlow" cx="620" cy="690" r="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/>
+      <stop offset=".35" stop-color="#ffa64a" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ff8a30" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tableLight" cx="1260" cy="800" r="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffbf70" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edgeFade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".75"/>
+      <stop offset=".22" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".78" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".75"/>
+    </linearGradient>
+  </defs>
+
+  <!-- table top in perspective -->
+  <polygon points="330,700 2190,700 2640,1000 -120,1000" fill="url(#top)"/>
+  <g stroke="#1e120a" stroke-opacity=".45" stroke-width="2.5" fill="none">
+    <path d="M520 700 L150 1000"/><path d="M760 700 L560 1000"/><path d="M1010 700 L930 1000"/>
+    <path d="M1510 700 L1590 1000"/><path d="M1760 700 L1960 1000"/><path d="M2000 700 L2370 1000"/>
+  </g>
+  <g stroke="#7a5532" stroke-opacity=".18" stroke-width="2" fill="none">
+    <path d="M400 760 Q900 752 1300 770 T2250 760"/><path d="M200 880 Q900 866 1400 890 T2430 874"/>
+  </g>
+  <line x1="330" y1="700" x2="2190" y2="700" stroke="#7d5733" stroke-opacity=".55" stroke-width="3"/>
+  <!-- front edge -->
+  <rect x="-120" y="1000" width="2760" height="80" fill="#1b1008"/>
+  <rect x="-120" y="1000" width="2760" height="5" fill="#6a4728" opacity=".5"/>
+  <polygon points="330,700 2190,700 2640,1000 -120,1000" fill="url(#tableLight)"/>
+  <polygon points="330,700 2190,700 2640,1080 -120,1080" fill="url(#edgeFade)"/>
+
+  <!-- candle, left -->
+  <ellipse cx="620" cy="868" rx="78" ry="20" fill="#3b2f1c"/>
+  <ellipse cx="620" cy="860" rx="74" ry="18" fill="#7b6640"/>
+  <rect x="592" y="716" width="56" height="146" fill="url(#candle)"/>
+  <ellipse cx="620" cy="716" rx="28" ry="7" fill="#f3e9cf"/>
+  <path d="M600 716 q-4 26 2 40 q5 -14 4 -40z" fill="#e9dcbb"/>
+  <line x1="620" y1="716" x2="620" y2="700" stroke="#2a1d12" stroke-width="3"/>
+  <path d="M620 640 C606 664 604 690 620 704 C636 690 634 664 620 640 Z" fill="#ffc861"/>
+  <path d="M620 664 C613 678 613 692 620 700 C627 692 627 678 620 664 Z" fill="#fff2c9"/>
+  <circle cx="620" cy="690" r="300" fill="url(#flameGlow)"/>
+
+  <!-- inkwell and quill, right -->
+  <ellipse cx="1900" cy="838" rx="56" ry="14" fill="#0b0d10"/>
+  <path d="M1850 784 h100 v52 a50 13 0 0 1 -100 0 z" fill="#161b21"/>
+  <ellipse cx="1900" cy="784" rx="50" ry="12" fill="#232a33"/>
+  <ellipse cx="1900" cy="782" rx="20" ry="5" fill="#05070a"/>
+  <path d="M1902 782 C1930 700 1980 620 2050 560" stroke="#d8cdb9" stroke-width="4" fill="none"/>
+  <path d="M1940 690 C1960 640 2000 590 2050 560 C2040 600 2010 650 1960 700 Z" fill="#e3d9c6" opacity=".85"/>
+
+  <!-- two closed books, far right -->
+  <polygon points="2020,790 2180,786 2230,824 2060,830" fill="#3a2230"/>
+  <polygon points="2060,830 2230,824 2230,842 2060,850" fill="#1f121a"/>
+  <polygon points="2032,760 2170,756 2214,788 2068,794" fill="#2d3a33"/>
+  <polygon points="2068,794 2214,788 2214,804 2068,810" fill="#15201b"/>
+</svg>

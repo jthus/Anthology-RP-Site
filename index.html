@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anthology RP</title>
+<meta name="description" content="Anthology is a Conan Exiles roleplay server that tells a different story every season. This season: superheroes.">
+<meta property="og:title" content="Anthology RP">
+<meta property="og:description" content="A different story every season. This season: superheroes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://anthology-rp.com/">
+<meta name="theme-color" content="#0b0806">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/art/shelves.svg">
+<link rel="preload" as="image" href="/art/table.svg">
+<link rel="preload" as="image" href="/art/book.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Comic+Neue:ital,wght@0,400;0,700;1,700&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gilt: #c8a45e;
+    --gilt-dim: #8f733f;
+    --night: #0b0806;
+    --paper: #eee3cc;
+    --leather: #4a2d1c;
+
+    --ink: #1b1612;
+    --red: #cf2e25;
+    --yellow: #f3c63a;
+    --cyan: #2a8cc4;
+
+    --fell: "IM Fell English", Georgia, serif;
+    --fell-sc: "IM Fell English SC", "IM Fell English", Georgia, serif;
+    --masthead: "Anton", "Impact", "Arial Narrow", sans-serif;
+    --letter: "Comic Neue", "Trebuchet MS", sans-serif;
+
+    --zoom: 1.7s;
+    --cam: cubic-bezier(.62,0,.22,1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--night); color: var(--ink); font-family: var(--letter); overflow: hidden; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+
+  /* ===================== THE LIBRARY ===================== */
+  .library {
+    position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto;
+    background: #120c09;
+    color: #d8c7a4;
+    font-family: var(--fell);
+    animation: lights-up 1.4s ease-out both;
+  }
+  body.zooming .library { overflow: hidden; }
+  @keyframes lights-up { from { opacity: 0; } to { opacity: 1; } }
+
+  /* first screen: the room itself */
+  .scene {
+    position: relative; overflow: hidden;
+    height: 100vh; height: 100svh;
+    background: linear-gradient(#0a0706, #140e0a 60%, #1b120c);
+  }
+
+  /* The stage holds every art layer at a fixed 21:9 shape so the layers always line up.
+     It covers the screen on wide monitors and sits at the bottom on tall phones. */
+  .stage {
+    --w: max(100vw, min(100vh * 21 / 9, 100vw * 3.05));
+    position: absolute; left: 50%; bottom: 0;
+    width: var(--w); height: calc(var(--w) * 9 / 21);
+    transform: translateX(-50%);
+    transition: transform var(--zoom) var(--cam);
+    container-type: size;
+  }
+  /* soften the top edge of the art into the dark of the room (shows on tall screens) */
+  .stage::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 16%; z-index: 1;
+    background: linear-gradient(#0a0706, rgba(10,7,6,0));
+    pointer-events: none;
+  }
+  body.zooming .stage { transform: translateX(-50%) translate(var(--dx, 0px), var(--dy, 0px)); }
+
+  .layer {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; user-select: none; pointer-events: none;
+    transform-origin: 50% 74%;  /* the open book */
+    transition: transform var(--zoom) var(--cam), filter var(--zoom) var(--cam);
+  }
+  body.zooming .layer-shelves { transform: scale(1.35); filter: blur(3px) brightness(.6); }
+  body.zooming .layer-table   { transform: scale(2.7);  filter: blur(1px); }
+  body.zooming .layer-book    { transform: scale(4.2); }
+
+  /* warm light pooled on the open book and the candle */
+  .glow {
+    position: absolute; pointer-events: none; border-radius: 50%;
+    mix-blend-mode: screen;
+    transform-origin: 50% 74%;
+    transition: transform var(--zoom) var(--cam), opacity .6s;
+  }
+  .glow-book {
+    left: 31%; top: 52%; width: 38%; height: 44%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(255,214,150,.32), rgba(255,180,90,.08) 45%, transparent 70%);
+    transform-origin: 50% 50%;
+  }
+  .glow-candle {
+    left: 14%; top: 40%; width: 21%; height: 48%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(255,190,100,.28), transparent 65%);
+    animation: flicker 5s infinite;
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: .9; } 17% { opacity: .75; } 23% { opacity: 1; } 48% { opacity: .82; } 54% { opacity: .95; } 77% { opacity: .78; }
+  }
+  .glow-book { opacity: .75; }
+  body.zooming .glow { opacity: 0; }
+
+  /* the click target sits exactly over the book in the art */
+  .open-book {
+    position: absolute; left: 35%; top: 63%; width: 30%; height: 21.5%;
+    background: transparent; border: 0; padding: 0; cursor: pointer;
+    border-radius: 8% / 20%;
+  }
+  .open-book:focus-visible { outline: 2px dashed var(--gilt); outline-offset: 6px; }
+  .book-label {
+    position: absolute; left: 50%; top: 87%; transform: translateX(-50%);
+    appearance: none; background: none; border: 0; padding: .2em 1em .3em; cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+    font-family: var(--fell); font-style: italic;
+    font-size: clamp(14px, 1.35cqw, 26px);
+    color: #d9bd83;
+    text-shadow: 0 2px 6px rgba(0,0,0,.9);
+    transition: opacity .4s, color .2s;
+  }
+  .book-label .small { display: block; font-family: var(--fell-sc); font-style: normal; letter-spacing: .2em; font-size: .7em; color: #a5884f; margin-top: .3em; }
+  body.zooming .book-label { opacity: 0; pointer-events: none; }
+
+  /* hovering the book or its label: it lifts, glows and rattles, asking to be opened */
+  .layer-book { transition: transform var(--zoom) var(--cam), filter .25s ease; }
+  .stage.hot .layer-book {
+    filter: drop-shadow(0 0 .9cqw rgba(255, 204, 120, .75)) brightness(1.1);
+  }
+  body:not(.zooming) .stage.hot .layer-book { animation: rattle 1.5s ease-in-out infinite; }
+  @keyframes rattle {
+    0%   { transform: translateY(0) rotate(0); }
+    8%   { transform: translateY(-.5%) rotate(-1.1deg); }
+    16%  { transform: translateY(-.7%) rotate(1deg); }
+    24%  { transform: translateY(-.6%) rotate(-.8deg); }
+    32%  { transform: translateY(-.5%) rotate(.5deg); }
+    40%  { transform: translateY(-.4%) rotate(0); }
+    100% { transform: translateY(-.4%) rotate(0); }
+  }
+  .stage.hot .glow-book { opacity: 1; transform: scale(1.12); }
+  .stage.hot .book-label { color: #ffe3a6; }
+  .stage.hot .book-label .small { color: #f0d79f; }
+
+  /* title, set in screen space so it never crops */
+  .marquee {
+    position: absolute; left: 0; right: 0; top: clamp(18px, 6vh, 80px);
+    text-align: center;
+    transition: opacity .5s;
+  }
+  body.zooming .marquee { opacity: 0; }
+  .marquee h1 {
+    margin: 0;
+    font-family: var(--fell-sc); font-weight: 400;
+    font-size: clamp(44px, min(8.5vw, 13vh), 150px);
+    letter-spacing: .05em; line-height: 1;
+    color: var(--gilt);
+    text-shadow: 0 2px 0 rgba(0,0,0,.6), 0 0 40px rgba(0,0,0,.9);
+  }
+  .to-about {
+    display: inline-block; margin-top: .9em;
+    font-family: var(--fell-sc); letter-spacing: .18em;
+    font-size: clamp(13px, min(1vw, 1.8vh), 18px);
+    color: #a5884f; text-decoration: none;
+    text-shadow: 0 1px 8px rgba(0,0,0,.9);
+    border-bottom: 1px solid rgba(165,136,79,.45); padding-bottom: .15em;
+    transition: color .2s, border-color .2s;
+  }
+  .to-about:hover { color: #f0d79f; border-color: #f0d79f; }
+
+  /* below the room: what the server is */
+  .about {
+    position: relative;
+    background:
+      linear-gradient(#1b120c, #120c09 240px);
+    padding: clamp(56px, 8vw, 140px) clamp(20px, 6vw, 140px) 0;
+    font-size: clamp(17px, 1.15vw, 23px); line-height: 1.55;
+  }
+  .about-inner {
+    max-width: 1500px; margin: 0 auto;
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(32px, 6vw, 120px); align-items: start;
+  }
+  .about h2 {
+    margin: 0 0 .5em;
+    font-family: var(--fell); font-weight: 400;
+    font-size: clamp(34px, 3.2vw, 64px); line-height: 1.08;
+    color: var(--gilt);
+  }
+  .about-lead p { margin: 0 0 1em; max-width: 40ch; }
+  .about-lead p:first-of-type::first-letter {
+    float: left; font-family: var(--fell-sc); color: var(--gilt);
+    font-size: 3.4em; line-height: .82; padding: .06em .1em 0 0;
+  }
+  .about h3 {
+    margin: 0 0 .9em;
+    font-family: var(--fell-sc); font-weight: 400; letter-spacing: .16em;
+    font-size: .95em; color: #a5884f;
+  }
+  .tenets { list-style: none; margin: 0; padding: 0; counter-reset: tenet; }
+  .tenets li {
+    counter-increment: tenet;
+    display: grid; grid-template-columns: 2.6em 1fr; gap: 0 .6em;
+    padding: 1em 0; border-top: 1px solid rgba(200,164,94,.28);
+  }
+  .tenets li::before {
+    content: counter(tenet, upper-roman) ".";
+    font-family: var(--fell-sc); color: var(--gilt-dim); font-size: 1.15em; line-height: 1.3;
+  }
+  .tenets b { display: block; font-weight: 400; font-size: 1.25em; color: #efe0bd; line-height: 1.3; margin-bottom: .2em; }
+  .tenets span { color: #bba882; }
+
+  .about-foot {
+    max-width: 1500px; margin: clamp(56px, 7vw, 120px) auto 0;
+    padding: 2.2em 0 2.6em;
+    border-top: 1px solid rgba(200,164,94,.28);
+    display: flex; justify-content: space-between; align-items: center; gap: 1.5em 3em; flex-wrap: wrap;
+  }
+  .about-foot p { margin: 0; font-style: italic; color: #a08a62; font-size: .9em; }
+  .plate {
+    display: inline-flex; align-items: center; gap: .6em;
+    padding: .65em 1.3em .6em;
+    background: linear-gradient(#5a3824, #3f2617);
+    border: 1px solid var(--gilt-dim);
+    box-shadow: inset 0 0 0 3px #3f2617, inset 0 0 0 4px rgba(200,164,94,.55), 0 6px 18px rgba(0,0,0,.5);
+    color: #f0d79f; text-decoration: none;
+    font-family: var(--fell-sc); letter-spacing: .12em; font-size: 1.05em;
+    transition: filter .2s;
+  }
+  .plate:hover { filter: brightness(1.15); }
+  .plate svg { width: 1.1em; height: 1.1em; flex: none; }
+
+  @media (max-width: 900px) {
+    .about-inner { grid-template-columns: 1fr; }
+  }
+
+  /* the moment the camera reaches the page */
+  .page-flash {
+    position: fixed; inset: 0; background: var(--paper); pointer-events: none;
+    opacity: 0; transition: opacity .45s ease;
+    z-index: 5;
+  }
+  body.zooming .page-flash { opacity: 1; transition-delay: calc(var(--zoom) - .5s); }
+
+  /* ===================== THIS SEASON ===================== */
+  .season {
+    position: fixed; inset: 0; z-index: 10;
+    overflow-y: auto; overscroll-behavior: contain;
+    background: var(--paper);
+    opacity: 0; visibility: hidden;
+    transition: opacity .5s ease, visibility 0s linear .5s;
+    font-size: clamp(16px, 1.05vw, 21px);
+    line-height: 1.45;
+  }
+  body.in-season .season { opacity: 1; visibility: visible; transition: opacity .5s ease; }
+
+  .season-bar {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .7em clamp(12px, 2vw, 40px);
+    background: rgba(238,227,204,.94);
+    border-bottom: 3px solid var(--ink);
+    font-family: var(--fell-sc); letter-spacing: .12em; font-size: .9em; color: #5a4128;
+  }
+  .back {
+    appearance: none; background: none; border: 0; cursor: pointer; padding: .2em 0;
+    font: inherit; letter-spacing: inherit; color: var(--leather);
+    display: inline-flex; align-items: center; gap: .5em;
+  }
+  .back:hover { color: var(--red); }
+  .back svg { width: 1.1em; height: 1.1em; }
+
+  .season-bar .bar-title { justify-self: end; }
+  .toc-toggle { display: none; }
+
+  .season-wrap {
+    max-width: 2600px; margin: 0 auto;
+    padding: clamp(8px, .8vw, 16px) clamp(12px, 2vw, 40px) 0;
+  }
+  .panel { border: 3px solid var(--ink); position: relative; overflow: hidden; padding: clamp(18px, 2vw, 40px); background: #faf5e8; }
+  .panel h2 {
+    font-family: var(--masthead); font-weight: 400; text-transform: uppercase;
+    font-size: clamp(30px, min(3vw, 6vh), 60px); line-height: 1; letter-spacing: .005em;
+    margin: 0 0 .55em;
+    display: flex; align-items: center; gap: .35em;
+  }
+  .panel h2 .no {
+    flex: none; display: inline-grid; place-items: center;
+    width: 1.3em; height: 1.3em; font-size: .62em; letter-spacing: 0;
+    background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); border-radius: 50%;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .panel p { margin: 0 0 .9em; max-width: 64ch; }
+  .panel p:last-child { margin-bottom: 0; }
+  .panel h3 {
+    font-family: var(--masthead); font-weight: 400; text-transform: uppercase; letter-spacing: .03em;
+    font-size: 1.35em; line-height: 1.1; margin: 0 0 .5em;
+  }
+
+  /* splash */
+  .splash {
+    min-height: min(70vh, 50vw);
+    display: flex; flex-direction: column; justify-content: space-between;
+    background:
+      radial-gradient(circle at 78% 30%, var(--yellow) 0 1.5px, transparent 2px) 0 0 / 9px 9px,
+      linear-gradient(160deg, #fff4cf 0%, #f6d978 55%, #eaa94a 100%);
+  }
+  .splash::after {
+    content: ""; position: absolute; right: -4%; bottom: -10%; width: 55%; height: 80%;
+    background: radial-gradient(circle, var(--red) 0 2.6px, transparent 3.1px) 0 0 / 12px 12px;
+    -webkit-mask-image: radial-gradient(ellipse at 70% 70%, #000 20%, transparent 68%);
+            mask-image: radial-gradient(ellipse at 70% 70%, #000 20%, transparent 68%);
+    opacity: .55; pointer-events: none;
+  }
+  .splash > * { position: relative; z-index: 1; }
+  .presents { font-family: var(--fell-sc); font-size: 1.15em; letter-spacing: .14em; color: var(--leather); margin: 0; }
+  .masthead {
+    font-family: var(--masthead); font-weight: 400; text-transform: uppercase;
+    font-size: min(15vw, 28vh, 330px);
+    line-height: .86; letter-spacing: -.01em;
+    color: var(--ink);
+    text-shadow: .03em .03em 0 var(--red);
+    margin: .1em 0 .15em -.03em;
+    transform: rotate(-2deg); transform-origin: left bottom;
+  }
+  .caption {
+    display: inline-block; align-self: flex-start;
+    background: var(--yellow); border: 2px solid var(--ink);
+    padding: .45em .8em .4em;
+    font-weight: 700; text-transform: uppercase; letter-spacing: .02em; line-height: 1.3;
+    max-width: 38ch;
+  }
+
+  /* chapters + contents */
+  .season-body {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(230px, 15vw, 320px);
+    gap: clamp(8px, .8vw, 16px) clamp(16px, 1.6vw, 32px);
+    align-items: start;
+    margin-top: clamp(8px, .8vw, 16px);
+  }
+  .chapters { display: flex; flex-direction: column; gap: clamp(8px, .8vw, 16px); min-width: 0; }
+  .chapter { scroll-margin-top: 4.2em; }
+
+  .toc {
+    position: sticky; top: 4.2em;
+    border: 3px solid var(--ink); background: #fff;
+    box-shadow: 5px 5px 0 var(--ink);
+    font-size: .95em;
+  }
+  .toc-head {
+    margin: 0; padding: .5em .9em .45em;
+    background: var(--ink); color: #fff;
+    font-family: var(--masthead); font-weight: 400; text-transform: uppercase; letter-spacing: .08em;
+  }
+  .toc ol { list-style: none; margin: 0; padding: .35em 0; counter-reset: toc; }
+  .toc li { counter-increment: toc; }
+  .toc a {
+    display: grid; grid-template-columns: 1.9em 1fr; align-items: baseline;
+    padding: .38em .9em .38em .6em;
+    text-decoration: none; font-weight: 700; line-height: 1.25;
+    border-left: 5px solid transparent;
+  }
+  .toc a::before { content: counter(toc); font-family: var(--masthead); font-weight: 400; color: #8a7f6f; }
+  .toc a:hover { background: #fff4cf; }
+  .toc a.on { background: var(--yellow); border-left-color: var(--red); }
+  .toc a.on::before { color: var(--ink); }
+
+  /* notes for things the team still has to settle */
+  .todo {
+    border: 2px dashed var(--ink); background: #fffbe9;
+    padding: .9em 1.1em; font-size: .92em;
+    transform: rotate(-.4deg);
+  }
+  .todo b { display: block; font-family: var(--masthead); font-weight: 400; text-transform: uppercase; letter-spacing: .06em; color: var(--red); margin-bottom: .3em; }
+  .todo ul { margin: 0; padding-left: 1.1em; }
+  .todo li + li { margin-top: .2em; }
+  .stamp {
+    position: absolute; top: clamp(14px, 1.6vw, 30px); right: clamp(14px, 1.6vw, 30px);
+    border: 3px solid var(--red); color: var(--red);
+    padding: .1em .55em; transform: rotate(6deg);
+    font-family: var(--masthead); text-transform: uppercase; letter-spacing: .1em; font-size: 1.1em;
+    opacity: .85;
+  }
+
+  .two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(20px, 3vw, 60px); align-items: start; }
+
+  /* 2. who you can play */
+  .cast { background: var(--cyan); color: #fff; }
+  .cast h2 { text-shadow: .08em .08em 0 var(--ink); }
+  .gallery { list-style: none; margin: 0; padding: 0 .5em .5em 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 2.2vw, 40px); }
+  .gallery li { position: relative; border: 3px solid var(--ink); background: var(--ink); box-shadow: 7px 7px 0 var(--ink); transform: rotate(-.6deg); }
+  .gallery li:nth-child(2), .gallery li:nth-child(3) { transform: rotate(.7deg); }
+  .gallery img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+  .gallery li:nth-child(3) img { object-position: 70% 50%; }
+  .gallery .cap {
+    position: absolute; left: -3px; bottom: -3px; max-width: 78%;
+    background: var(--yellow); color: var(--ink); border: 3px solid var(--ink);
+    padding: .35em .7em .3em;
+    font-weight: 700; text-transform: uppercase; font-size: .82em; letter-spacing: .02em; line-height: 1.25;
+  }
+  .gallery-note { margin: 1.2em 0 0; font-family: var(--fell); font-style: italic; font-size: 1.05em; }
+  .cast .todo { color: var(--ink); margin-top: 1.2em; max-width: 60ch; }
+
+  /* 3. rules */
+  .rules { background: #fff; }
+  .rule-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2em 1.6em; counter-reset: rule; }
+  .rule-list li { counter-increment: rule; border-top: 3px solid var(--ink); padding-top: .6em; }
+  .rule-list b { display: block; font-size: 1.08em; margin-bottom: .2em; }
+  .rule-list b::before { content: counter(rule) ". "; color: var(--red); }
+
+  /* 4. character creation */
+  .creation { background: #fff4cf; }
+  .steps { list-style: none; margin: 1.4em 0 2.2em; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.4vw, 26px); counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    background: #fff; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);
+    padding: 1.1em 1.2em 1.2em; line-height: 1.4;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9em; align-items: start; align-content: start;
+  }
+  .steps li::before {
+    content: counter(step); grid-row: 1 / span 2;
+    font-family: var(--masthead); font-size: 2.6em; line-height: .95; color: var(--red);
+    text-shadow: .04em .04em 0 var(--ink); padding-top: .06em;
+  }
+  .steps b { display: block; margin-bottom: .3em; font-size: 1.05em; }
+  .creation .sub p.pp-text { margin: 2em 0 0; max-width: 72ch; font-size: 1.05em; line-height: 1.55; }
+  .sub { border-top: 3px solid var(--ink); padding-top: 1.4em; margin-top: 1.8em; }
+  .sub:first-of-type { margin-top: 0; }
+
+  .sheet {
+    margin-top: 1.2em;
+    border: 3px solid var(--ink); background: var(--ink);
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
+    transform: rotate(.4deg);
+    box-shadow: 6px 6px 0 rgba(27,22,18,.85);
+  }
+  .sheet > * { background: #fff; min-width: 0; }
+  .sheet .grp { background: var(--ink); display: flex; flex-direction: column; }
+  .sheet .abil { grid-column: 1 / -1; }
+  .sheet .defs { grid-column: 1 / -1; }
+  .sheet .row-label {
+    background: var(--ink); color: #fff;
+    font-family: var(--masthead); text-transform: uppercase; letter-spacing: .06em;
+    padding: .25em .7em; font-size: .95em;
+  }
+  .sheet .cells { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+  .sheet .cell { background: #fff; padding: .55em .5em .7em; text-align: center; min-width: 0; }
+  .sheet .cell b { display: block; font-size: .78em; text-transform: uppercase; letter-spacing: .03em; }
+  .sheet .cell span { display: block; height: 1.5em; margin: .35em auto 0; max-width: 4em; border-bottom: 2px dotted #9a9184; }
+  .sheet .lines { padding: .6em .8em .8em; }
+  .sheet .lines b { display: block; font-size: .82em; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .2em; }
+  .sheet .lines i { display: block; height: 1.3em; border-bottom: 2px dotted #9a9184; }
+  .sheet .hp { grid-column: 1 / -1; display: flex; align-items: center; gap: .8em; padding: .6em .8em; background: var(--yellow); font-weight: 700; text-transform: uppercase; font-size: .85em; }
+  .sheet .hp i { width: 1.2em; height: 1.2em; border: 2px solid var(--ink); border-radius: 50%; background: #fff; display: inline-block; }
+
+  .pp-choice { display: grid; grid-template-columns: minmax(0, 4fr) auto minmax(0, 8fr); gap: clamp(12px, 1.6vw, 32px); align-items: stretch; margin-top: 1.2em; }
+  .pp-card { border: 3px solid var(--ink); background: #fff; padding: 1.1em 1.3em 1.2em; display: flex; flex-direction: column; min-width: 0; }
+  .pp-card.safe { background: var(--cyan); color: #fff; box-shadow: 6px 6px 0 var(--ink); }
+  .pp-card.gamble { box-shadow: 6px 6px 0 var(--red); }
+  .pp-tag { font-family: var(--masthead); font-weight: 400; text-transform: uppercase; letter-spacing: .08em; font-size: 1.1em; }
+  .pp-big { font-family: var(--masthead); font-size: clamp(56px, min(5.4vw, 12vh), 116px); line-height: 1; margin: .12em 0 .1em; }
+  .safe .pp-big { text-shadow: .05em .05em 0 var(--ink); }
+  .gamble .pp-big { font-size: clamp(44px, min(4.2vw, 10vh), 92px); color: var(--red); text-shadow: .04em .04em 0 var(--ink); }
+  .pp-unit { font-weight: 700; }
+  .pp-foot { margin-top: auto; padding-top: 1.2em; font-family: var(--fell); font-style: italic; font-size: 1.05em; line-height: 1.35; }
+  .pp-or { align-self: center; font-family: var(--fell); font-style: italic; font-size: 1.6em; color: #6c5233; }
+  .pp-chart { margin-top: 1.1em; }
+  .pp-bars { display: flex; align-items: flex-end; gap: 3px; height: clamp(70px, 8vw, 150px); border-bottom: 3px solid var(--ink); }
+  .pp-bars i { flex: 1; height: calc(var(--n) * 10%); background: #d8cfbd; border: 2px solid var(--ink); border-bottom: 0; }
+  .pp-bars i.lo, .pp-odds .lo { background: #e8b9b5; }
+  .pp-bars i.mid, .pp-odds .mid { background: var(--yellow); }
+  .pp-bars i.hi, .pp-odds .hi { background: #9fd1a3; }
+  .pp-axis { display: flex; justify-content: space-between; font-weight: 700; font-size: .85em; padding-top: .25em; }
+  .pp-odds { display: flex; flex-wrap: wrap; gap: .4em .6em; margin: .9em 0 0 !important; font-weight: 700; font-size: .9em; }
+  .pp-odds span { border: 2px solid var(--ink); padding: .15em .5em; }
+
+  /* 6. powers catalog */
+  .pw-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 30px); margin: 1em 0 1.8em; }
+  .pw-how > div { border-left: 5px solid var(--red); padding: .1em 0 .1em .9em; }
+  .pw-how b { display: block; font-family: var(--masthead); font-weight: 400; text-transform: uppercase; letter-spacing: .05em; font-size: 1.15em; }
+  .pw-how p { margin: .25em 0 0; line-height: 1.45; }
+  .pw-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8em 1.2em; margin-bottom: 1.2em; }
+  .pw-tabs { display: flex; flex-wrap: wrap; gap: .45em; }
+  .pw-tabs button {
+    appearance: none; cursor: pointer; border: 3px solid var(--ink); background: #fff; color: var(--ink);
+    font: inherit; font-weight: 700; text-transform: uppercase; font-size: .82em; letter-spacing: .04em;
+    padding: .4em .8em; box-shadow: 3px 3px 0 var(--ink); transition: transform .1s, box-shadow .1s;
+  }
+  .pw-tabs button:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .pw-tabs button.on { background: var(--ink); color: var(--yellow); box-shadow: 3px 3px 0 var(--red); }
+  .pw-search input {
+    font: inherit; font-size: .95em; border: 3px solid var(--ink); background: #fff; color: var(--ink);
+    padding: .45em .8em; width: min(280px, 100%);
+  }
+  .pw-search input:focus { outline: 3px solid var(--yellow); outline-offset: 1px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pw-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.4vw, 24px); }
+  .pw-list li {
+    --c: var(--ink);
+    position: relative; display: flex; flex-direction: column; min-width: 0;
+    background: #fff; border: 3px solid var(--ink); border-top: 10px solid var(--c);
+    padding: 1em 1.1em 0; box-shadow: 5px 5px 0 rgba(27,22,18,.85);
+  }
+  .pw-list li[hidden] { display: none; }
+  .pw-list li[data-cat="attack"] { --c: var(--red); }
+  .pw-list li[data-cat="defense"] { --c: var(--cyan); }
+  .pw-list li[data-cat="move"] { --c: var(--yellow); }
+  .pw-list li[data-cat="sense"] { --c: #5fae6a; }
+  .pw-list li[data-cat="control"] { --c: #7a4fa0; }
+  .pw-list li[data-cat="general"] { --c: var(--gilt, #c8a45e); }
+  .pw-list li[data-cat="supernatural"] { --c: #2d6b5a; }
+  .pw-cost em { float: right; font-style: normal; color: var(--yellow); }
+  .pw-list.adv { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1vw, 18px); }
+  .pw-list.adv li { padding-bottom: .9em; border-top-width: 7px; box-shadow: 4px 4px 0 rgba(27,22,18,.85); }
+  .pw-list.adv .pw-name { font-size: 1.2em; }
+  .pw-list.adv p { margin: 0; font-size: .92em; }
+  .pw-list.adv li[data-cat="combat"] { --c: var(--red); }
+  .pw-list.adv li[data-cat="fortune"] { --c: var(--yellow); }
+  .pw-list.adv li[data-cat="general"] { --c: var(--cyan); }
+  .pw-list.adv li[data-cat="skill"] { --c: #5fae6a; }
+  .gloss.skills em { font-style: normal; font-size: .85em; color: var(--red); margin-left: .3em; letter-spacing: .06em; }
+  .price { list-style: none; margin: .4em 0 0; padding: 0; border-top: 3px solid var(--ink); }
+  .price li { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; padding: .55em 0; border-bottom: 2px dotted #9a9184; }
+  .price b { font-family: var(--masthead); font-weight: 400; font-size: 1.6em; line-height: 1; color: var(--red); white-space: nowrap; }
+  .price small { font-family: inherit; font-size: .5em; color: var(--ink); text-transform: uppercase; letter-spacing: .05em; }
+  .price.limits b { color: var(--ink); background: var(--yellow); border: 2px solid var(--ink); min-width: 1.8em; text-align: center; padding: .08em .2em 0; font-size: 1.35em; }
+  .mods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 48px); margin-top: 1.2em; }
+  .mods h4, .sub h4 { margin: 0 0 .3em; font-family: var(--masthead); font-weight: 400; text-transform: uppercase; letter-spacing: .05em; font-size: 1.3em; }
+  .sub .gloss + h4, .gear + h4 { margin-top: 1.4em; }
+  .gear { width: 100%; border-collapse: collapse; border-top: 3px solid var(--ink); }
+  .gear td { padding: .5em .6em .5em 0; border-bottom: 2px dotted #9a9184; line-height: 1.3; vertical-align: baseline; }
+  .gear td:first-child { font-weight: 700; text-transform: uppercase; font-size: .88em; letter-spacing: .04em; white-space: nowrap; }
+  .gear td:last-child { padding-right: 0; text-align: right; font-family: var(--masthead); font-size: 1.3em; line-height: 1; color: var(--red); white-space: nowrap; }
+  .gloss.gear-rules { margin-top: 1.6em; }
+  .gear td:last-child small { font-family: inherit; font-size: .5em; color: var(--ink); text-transform: uppercase; letter-spacing: .05em; }
+  .modlist { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
+  .modlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1em; padding: .5em 0; border-bottom: 2px dotted #9a9184; line-height: 1.35; }
+  .modlist b { text-transform: uppercase; font-size: .88em; letter-spacing: .04em; }
+  .modlist i { font-style: normal; font-weight: 700; font-size: .85em; white-space: nowrap; padding: .05em .45em; border: 2px solid var(--ink); align-self: start; }
+  .modlist.plus i { background: #9fd1a3; }
+  .modlist.minus i { background: #e8b9b5; }
+  .modlist span { grid-column: 1 / -1; font-size: .93em; }
+  .pw-cat { font-size: .72em; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #6c5233; }
+  .pw-name { font-family: var(--masthead); font-weight: 400; font-size: 1.55em; line-height: 1.05; text-transform: uppercase; letter-spacing: .01em; margin: .1em 0 .3em; }
+  .pw-list p { margin: 0 0 .8em; line-height: 1.42; font-size: .97em; }
+  .pw-list dl { display: grid; grid-template-columns: auto 1fr; gap: .15em .7em; margin: auto 0 0; padding: .6em 0; border-top: 2px dotted #9a9184; font-size: .85em; }
+  .pw-list dt { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .9em; }
+  .pw-list dd { margin: 0; }
+  .pw-cost { margin: 0 -1.1em; padding: .45em 1.1em; background: var(--ink); color: #fff; font-weight: 700; font-size: .8em; text-transform: uppercase; letter-spacing: .05em; }
+  .pw-list .pw-at { margin: 0 -1.1em; padding: .55em 1.1em .6em; background: #f6efdf; border-top: 2px solid var(--ink); font-size: .9em; line-height: 1.35; min-height: 3.2em; }
+  .pw-at b { display: block; font-size: .78em; text-transform: uppercase; letter-spacing: .06em; color: #6c5233; }
+  .pw-at small { display: block; margin-top: .25em; font-size: .85em; color: #6c5233; font-style: italic; }
+  .pw-cost.stepper { display: flex; align-items: center; gap: .4em; padding-left: .8em; padding-right: .8em; }
+  .pw-cost.stepper em { float: none; margin-left: auto; white-space: nowrap; letter-spacing: .02em; }
+  .pw-step { appearance: none; border: 2px solid #fff; background: transparent; color: #fff; width: 1.9em; height: 1.9em; padding: 0; font: inherit; font-size: 1em; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+  .pw-step:hover:not(:disabled), .pw-step:focus-visible { background: var(--yellow); color: var(--ink); border-color: var(--yellow); outline: none; }
+  .pw-step:disabled { opacity: .3; cursor: default; }
+  .pw-rn { text-align: center; white-space: nowrap; }
+  .pw-rn b { font-family: var(--masthead); font-weight: 400; font-size: 1.5em; color: var(--yellow); vertical-align: -.08em; margin-left: .15em; }  .pw-empty { font-family: var(--fell); font-style: italic; font-size: 1.1em; margin: .5em 0 0; }
+
+  /* 5. abilities & defenses */
+  .tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: .7em; }
+  .tiles.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tiles.eight { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tiles.five { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 1em; }
+  .tiles li { border: 3px solid var(--ink); background: #fff; padding: .7em .8em .8em; line-height: 1.35; }
+  .tiles abbr { display: block; text-decoration: none; font-family: var(--masthead); font-size: 1.9em; line-height: 1; color: var(--red); }
+  .tiles b { display: block; text-transform: uppercase; font-size: .85em; letter-spacing: .04em; margin: .25em 0 .3em; }
+  .tiles span { font-size: .92em; }
+  .tiles.four abbr, .tiles.five abbr { color: var(--cyan); }
+  .formula {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .3em .5em;
+    font-family: var(--masthead); font-size: clamp(26px, 2.2vw, 44px); text-transform: uppercase; line-height: 1.1;
+    margin: 0 0 .5em;
+  }
+  .formula span { background: #fff; border: 3px solid var(--ink); padding: .08em .35em; }
+  .formula em { font-style: normal; color: var(--red); }
+
+  /* 6. skills, advantages, powers */
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 40px); margin-bottom: 1.6em; }
+  .three > div { border-top: 3px solid var(--ink); padding-top: .8em; }
+  .gloss { list-style: none; margin: .2em 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(16px, 2vw, 40px); }
+  .gloss li { padding: .5em 0 .55em; border-bottom: 2px dotted #9a9184; line-height: 1.35; min-width: 0; }
+  .gloss b { display: block; text-transform: uppercase; font-size: .85em; letter-spacing: .04em; }
+  .gloss span { font-size: .92em; }
+  .gloss.powers b { color: var(--red); }
+  .note { font-family: var(--fell); font-style: italic; font-size: 1.05em; color: #6c5233; margin: 1em 0 0; max-width: 70ch; }
+  .todo p { margin: 0; }
+  .keylist { list-style: none; margin: 0 0 1em; padding: 0; }
+  .keylist li { padding: .3em 0; border-bottom: 1px solid rgba(27,22,18,.18); line-height: 1.35; }
+  .keylist b { text-transform: uppercase; font-size: .85em; letter-spacing: .04em; margin-right: .35em; }
+  .ladder.three-step { grid-template-columns: 1.1fr 1.2fr 1.7fr; }
+  .ladder.three-step li:nth-child(3) { background: var(--red); color: #fff; }
+  .cast .cast-lede { font-size: 1.08em; margin: 0 0 1.4em; max-width: 68ch; }
+  .cast .cast-lede p { margin: 0 0 .7em; }
+
+  /* 7. how a scene plays out */
+  .ladder { list-style: none; margin: .4em 0 1em; padding: 0; display: grid; grid-template-columns: 1fr 1.1fr 1.3fr 1.7fr; gap: 0; }
+  .ladder li {
+    position: relative; padding: .6em .9em .6em 1.2em; font-weight: 700; text-transform: uppercase; font-size: .82em; white-space: nowrap;
+    border: 3px solid var(--ink); margin-left: -3px;
+    clip-path: polygon(0 0, calc(100% - .8em) 0, 100% 50%, calc(100% - .8em) 100%, 0 100%, .8em 50%);
+  }
+  .ladder li:nth-child(1) { background: #fff4cf; }
+  .ladder li:nth-child(2) { background: var(--yellow); }
+  .ladder li:nth-child(3) { background: #ef9a4a; }
+  .ladder li:nth-child(4) { background: var(--red); color: #fff; }
+
+  /* 9. faq */
+  .faq-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8em 1.4em; align-items: start; }
+  .faq-list details { border: 3px solid var(--ink); background: #fff; }
+  .faq-list summary { cursor: pointer; padding: .7em 1em; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 1em; }
+  .faq-list summary::-webkit-details-marker { display: none; }
+  .faq-list summary::after { content: "+"; font-family: var(--masthead); font-size: 1.3em; line-height: 1; color: var(--red); }
+  .faq-list details[open] summary::after { content: "\2013"; }
+  .faq-list details p { padding: 0 1em 1em; margin: 0; }
+
+  /* 10. join */
+  .join {
+    background: var(--ink); color: #f6efe0;
+    display: flex; justify-content: space-between; align-items: center; gap: 1.5em; flex-wrap: wrap;
+  }
+  .join h2 { color: var(--yellow); margin-bottom: .25em; }
+  .join h2 .no { background: var(--yellow); }
+  .join p { margin: 0; }
+  .discord {
+    display: inline-flex; align-items: center; gap: .55em;
+    background: var(--yellow); color: var(--ink); border: 3px solid var(--yellow);
+    padding: .5em .95em; text-decoration: none;
+    font-family: var(--masthead); font-size: clamp(22px, 1.7vw, 34px); letter-spacing: .02em; text-transform: uppercase;
+    transition: background-color .15s, color .15s;
+  }
+  .discord:hover { background: transparent; color: var(--yellow); }
+  .discord svg { width: 1.05em; height: 1.05em; flex: none; }
+
+  .colophon {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5em 2em;
+    padding: 1.6em 0 2.5em;
+    font-family: var(--fell); font-style: italic; font-size: .9em; color: #6c5233;
+  }
+
+  @media (max-width: 1500px) {
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1100px) {
+    .season-body { grid-template-columns: 1fr; }
+    .toc-toggle {
+      display: inline-flex; align-items: center; gap: .4em;
+      appearance: none; border: 2px solid var(--ink); background: var(--yellow); cursor: pointer;
+      font-family: var(--masthead); text-transform: uppercase; letter-spacing: .08em; font-size: 1em; color: var(--ink);
+      padding: .2em .7em;
+    }
+    .toc {
+      position: fixed; top: 3.4em; right: clamp(12px, 2vw, 40px); z-index: 3;
+      width: min(320px, calc(100vw - 24px)); max-height: calc(100vh - 5em); overflow-y: auto;
+      display: none;
+    }
+    body.toc-open .toc { display: block; }
+    .rule-list { grid-template-columns: 1fr 1fr; }
+    .two, .three { grid-template-columns: 1fr; }
+    .tiles.four { grid-template-columns: 1fr 1fr; }
+    .tiles.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pw-list.adv { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sheet .abil .cells { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .gloss { grid-template-columns: 1fr 1fr; }
+    .pw-list { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 900px) {
+    .splash { min-height: 54vh; }
+    .masthead { font-size: 15vw; }
+    .season-bar .bar-title { display: none; }
+    .pp-choice { grid-template-columns: 1fr; }
+    .pp-or { justify-self: center; }
+    .gallery { grid-template-columns: 1fr; }
+    .gallery .cap { max-width: 92%; }
+    .faq-list { grid-template-columns: 1fr; }
+    .ladder { grid-template-columns: 1fr 1fr; row-gap: 6px; }
+    .pw-how, .mods { grid-template-columns: 1fr; }
+    .tiles.eight { grid-template-columns: 1fr 1fr; }
+    .pw-list.adv { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .rule-list, .steps, .gloss, .pw-list, .pw-list.adv, .tiles.five { grid-template-columns: 1fr; }
+    .pw-search, .pw-search input { width: 100%; }
+    .gear td:first-child { white-space: normal; width: 34%; }
+    .tiles.six, .tiles.four { grid-template-columns: 1fr 1fr; }
+    .gallery .cap { position: static; display: block; max-width: none; border-width: 3px 0 0; }
+    .sheet { grid-template-columns: 1fr; }
+    .sheet .abil .cells { grid-template-columns: 1fr 1fr; }
+    .sheet .defs .cells { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+    .stamp { position: static; display: inline-block; margin-bottom: .8em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .library { animation: none; }
+    .stage, .layer, .glow { transition: none !important; }
+    body.zooming .stage { transform: translateX(-50%); }
+    body.zooming .layer { transform: none; filter: none; }
+    .glow-candle { animation: none; }
+    body:not(.zooming) .stage.hot .layer-book { animation: none; }
+    .page-flash { transition: opacity .3s !important; }
+  }
+</style>
+<noscript><style>body { overflow: auto; } .library { position: static; overflow: visible; } .season { position: static; opacity: 1; visibility: visible; } .back { display: none; }</style></noscript>
+</head>
+<body>
+
+<!-- ===================== THE LIBRARY ===================== -->
+<div class="library" id="library">
+ <div class="scene">
+  <div class="stage" id="stage">
+    <!-- Art layers. Replace these files with the final art at the same size (see ART-SPEC). -->
+    <img class="layer layer-shelves" src="/art/shelves.svg" alt="" draggable="false">
+    <img class="layer layer-table" src="/art/table.svg" alt="" draggable="false">
+    <img class="layer layer-book" src="/art/book.svg" alt="" draggable="false">
+
+    <div class="glow glow-candle" aria-hidden="true"></div>
+    <button type="button" class="open-book" id="open-book" aria-label="Open the book: this season, Superheroes"></button>
+    <div class="glow glow-book" aria-hidden="true"></div>
+    <button type="button" class="book-label" id="book-label" tabindex="-1" aria-hidden="true">This season: Superheroes<span class="small">Open the book</span></button>
+  </div>
+
+  <header class="marquee">
+    <h1>Anthology</h1>
+    <a class="to-about" href="#about">About the server</a>
+  </header>
+ </div>
+
+  <section class="about" id="about" aria-labelledby="about-title">
+    <div class="about-inner">
+      <div class="about-lead">
+        <h2 id="about-title">Why we called it Anthology</h2>
+        <p>An anthology is a single book full of stories that have nothing to do with each other. Each one has its own world, its own people and its own ending, and they all share the same cover.</p>
+        <p>This server started with two friends trying to decide what their Conan Exiles server should be, and getting nowhere. We had too many ideas and too many stories we wanted to tell. So we stopped trying to choose one.</p>
+        <p>Each season is a new story in a new genre. This season it's superheroes. Next time it might be outer space. When a season ends, its book goes up on these shelves and we open the next one together.</p>
+      </div>
+
+      <div>
+        <h3>What we're about</h3>
+        <ol class="tenets">
+          <li><div><b>Story first.</b><span>We're here for the plot. Scenes are built around characters who want something, in stories that are going somewhere.</span></div></li>
+          <li><div><b>Something new every season.</b><span>A new world and a fresh cast each time, so there's always something to discover and enjoy together.</span></div></li>
+          <li><div><b>Community at the heart.</b><span>More than anything, we want a group of roleplayers we love spending time with: people who turn up for each other's scenes and care where the story goes.</span></div></li>
+          <li><div><b>Nothing gets lost.</b><span>Finished seasons stay here in the library, so anyone can come back and read what happened.</span></div></li>
+        </ol>
+      </div>
+    </div>
+
+    <footer class="about-foot">
+      <!-- TODO: replace with the real Discord invite link -->
+      <a class="plate" href="https://discord.gg/YOUR-INVITE" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.1 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.7 19.7 0 0 0 6-3c.5-5.2-.9-9.7-3.5-13.7ZM8 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/></svg>
+        Join us on Discord
+      </a>
+      <p>Anthology RP is a fan-run community and is not affiliated with Funcom.</p>
+    </footer>
+  </section>
+</div>
+
+<div class="page-flash" aria-hidden="true"></div>
+
+<!-- ===================== THIS SEASON ===================== -->
+<main class="season" id="season" tabindex="-1" aria-labelledby="season-title">
+  <div class="season-bar">
+    <button type="button" class="back" id="back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      Back to the library
+    </button>
+    <button type="button" class="toc-toggle" id="toc-toggle" aria-expanded="false" aria-controls="toc">Contents</button>
+    <span class="bar-title">Anthology &middot; Superheroes</span>
+  </div>
+
+  <div class="season-wrap">
+    <header class="panel splash">
+      <p class="presents">Anthology presents</p>
+      <h1 class="masthead" id="season-title">Superheroes</h1>
+      <span class="caption">Powers, secret identities, and a city that needs saving. Whether it gets saved is up to you.</span>
+    </header>
+
+    <div class="season-body">
+      <div class="chapters">
+
+        <!-- 1 -->
+        <section class="panel chapter" id="setting" aria-labelledby="setting-title">
+          <h2 id="setting-title"><span class="no">1</span>The setting</h2>
+          <div class="two">
+            <div>
+              <p>Glass towers over old brick. Elevated trains rattling past fire escapes, steam rising from the subway grates, and a harbor full of ships nobody checks too closely. Millions of people live here, and most of them just want to get to work without a fight breaking out on their block.</p>
+              <p>Lately, that's getting harder.</p>
+            </div>
+            <div class="todo">
+              <b>More soon</b>
+              <p>The city's name, its neighborhoods, its history and the night the season begins will all be posted here.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 -->
+        <section class="panel chapter cast" id="who-you-can-play" aria-labelledby="cast-title">
+          <h2 id="cast-title"><span class="no">2</span>Who you can play</h2>
+          <div class="cast-lede">
+            <p>Heroes, villains, and everyone caught in between. Your powers might come from a lab accident, a mutation that showed up in your teens, a spirit that chose you, or a suit of armor you built or stole. You might have no powers at all, just years of training and a belt full of gadgets.</p>
+            <p>You could be a rookie still learning to control what you can do, a thief with a calling card, a monster that won't stay down, or a mastermind with a plan. Everyone is built to the same Power Level, so the detective with no powers stands as tall as the one who can fly.</p>
+          </div>
+          <ul class="gallery">
+            <li>
+              <img src="/img/flyer-800.jpg" srcset="/img/flyer-800.jpg 800w, /img/flyer-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 42vw" width="800" height="500" loading="lazy" alt="A caped hero in blue floats against a starry night sky, one hand raised toward the full moon.">
+              <span class="cap">The hero who can't hold down a day job.</span>
+            </li>
+            <li>
+              <img src="/img/villain-800.jpg" srcset="/img/villain-800.jpg 800w, /img/villain-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 42vw" width="800" height="500" loading="lazy" alt="A horned figure with glowing green eyes reaches toward the viewer, a pink light burning in its palm, lit purple through fog.">
+              <span class="cap">The villain who has a point.</span>
+            </li>
+            <li>
+              <img src="/img/archer-800.jpg" srcset="/img/archer-800.jpg 800w, /img/archer-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 42vw" width="800" height="500" loading="lazy" alt="A masked archer in green and red leaps from a rooftop, bow drawn and quiver full of arrows.">
+              <span class="cap">The vigilante the police want gone.</span>
+            </li>
+            <li>
+              <img src="/img/speedster-800.jpg" srcset="/img/speedster-800.jpg 800w, /img/speedster-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 42vw" width="800" height="500" loading="lazy" alt="A speedster in a yellow and grey suit and green visor crouches mid-sprint on a city street, a streak of light behind him.">
+              <span class="cap">The rookie still learning how to stop.</span>
+            </li>
+          </ul>
+          <p class="gallery-note">Every shot here was taken in Conan Exiles.</p>
+        </section>
+
+        <!-- 3 -->
+        <section class="panel chapter rules" id="rules" aria-labelledby="rules-title">
+          <span class="stamp" aria-hidden="true">Coming soon</span>
+          <h2 id="rules-title"><span class="no">3</span>Server rules</h2>
+          <p>The full server rules are being written. They'll be posted here and in the Discord before the season opens.</p>
+        </section>
+
+        <!-- 4 -->
+        <section class="panel chapter creation" id="character-creation" aria-labelledby="creation-title">
+          <h2 id="creation-title"><span class="no">4</span>Character creation</h2>
+          <p>Characters are built with <strong>Mutants &amp; Masterminds, Third Edition</strong> by Green Ronin. Every character this season is <strong>Power Level 5</strong>: low-powered on purpose, so tough and capable but still very breakable.</p>
+
+          <ol class="steps">
+            <li><b>Pick a concept.</b><span>Who are you in costume, and who are you when the mask comes off? Give them a motivation and at least one complication.</span></li>
+            <li><b>Choose Safe or Gamble.</b><span>Decide how you get your starting Power Points (below).</span></li>
+            <li><b>Spend your points.</b><span>Abilities, defenses, skills, advantages, powers and gear, all within the PL 5 limits below.</span></li>
+            <li><b>Suit up.</b><span>Put your look together in Conan Exiles. Your costume is the first thing anyone in the city sees.</span></li>
+          </ol>
+
+          <div class="sub">
+            <h3>Starting Power Points: play it safe or roll for it</h3>
+            <p>This is a house rule, so not every character starts out identical. Before you build, pick one option. It's entirely up to you.</p>
+            <div class="pp-choice">
+              <div class="pp-card safe">
+                <b class="pp-tag">Safe</b>
+                <span class="pp-big">75</span>
+                <span class="pp-unit">Power Points, guaranteed</span>
+                <span class="pp-foot">No roll and no surprises. You build on exactly 75.</span>
+              </div>
+              <span class="pp-or" aria-hidden="true">or</span>
+              <div class="pp-card gamble">
+                <b class="pp-tag">Gamble</b>
+                <span class="pp-big">2d10 + 64</span>
+                <span class="pp-unit">Anywhere from 66 to 84 PP. Whatever you roll, you keep.</span>
+                <div class="pp-chart" role="img" aria-label="Chance of each result. 66 and 84 are 1 in 100. 75 is the most likely at 10 in 100.">
+                  <div class="pp-bars"><i class="lo" style="--n:1" title="66 PP: 1 in 100"></i><i class="lo" style="--n:2" title="67 PP: 2 in 100"></i><i class="lo" style="--n:3" title="68 PP: 3 in 100"></i><i class="lo" style="--n:4" title="69 PP: 4 in 100"></i><i class="lo" style="--n:5" title="70 PP: 5 in 100"></i><i class="lo" style="--n:6" title="71 PP: 6 in 100"></i><i class="lo" style="--n:7" title="72 PP: 7 in 100"></i><i class="lo" style="--n:8" title="73 PP: 8 in 100"></i><i class="lo" style="--n:9" title="74 PP: 9 in 100"></i><i class="mid" style="--n:10" title="75 PP: 10 in 100"></i><i class="hi" style="--n:9" title="76 PP: 9 in 100"></i><i class="hi" style="--n:8" title="77 PP: 8 in 100"></i><i class="hi" style="--n:7" title="78 PP: 7 in 100"></i><i class="hi" style="--n:6" title="79 PP: 6 in 100"></i><i class="hi" style="--n:5" title="80 PP: 5 in 100"></i><i class="hi" style="--n:4" title="81 PP: 4 in 100"></i><i class="hi" style="--n:3" title="82 PP: 3 in 100"></i><i class="hi" style="--n:2" title="83 PP: 2 in 100"></i><i class="hi" style="--n:1" title="84 PP: 1 in 100"></i></div>
+                  <div class="pp-axis"><span>66</span><span>75</span><span>84</span></div>
+                </div>
+                <p class="pp-odds"><span class="lo">45% below 75</span> <span class="mid">10% exactly 75</span> <span class="hi">45% above 75</span></p>
+              </div>
+            </div>
+            <p class="pp-text">Make your choice before anything is rolled. Once the dice land, the result is yours to keep: there are no rerolls, and you can't switch back to Safe afterwards. Whatever you roll, your character is still Power Level 5 and the usual limits still apply, so a high roll gives you more to spend, not a higher ceiling. On average the Gamble comes out at exactly 75, the same as Safe. It just might land a little above it, or a little below.</p>
+          </div>
+
+          <div class="sub two">
+            <div>
+              <h3>What things cost</h3>
+              <ul class="price">
+                <li><span>Abilities</span><b>2 <small>per rank</small></b></li>
+                <li><span>Defenses</span><b>1 <small>per rank</small></b></li>
+                <li><span>Skills</span><b>1 <small>per 2 ranks</small></b></li>
+                <li><span>Advantages</span><b>1 <small>each</small></b></li>
+                <li><span>Powers</span><b>Varies <small>see section 6</small></b></li>
+              </ul>
+            </div>
+            <div>
+              <h3>Power Level 5 limits</h3>
+              <ul class="price limits">
+                <li><span>Attack bonus + that attack's rank</span><b>10</b></li>
+                <li><span>Rank of an attack that needs no roll to hit</span><b>5</b></li>
+                <li><span>Dodge + Toughness</span><b>10</b></li>
+                <li><span>Parry + Toughness</span><b>10</b></li>
+                <li><span>Fortitude + Will</span><b>10</b></li>
+                <li><span>Total bonus in any skill</span><b>15</b></li>
+              </ul>
+              <p class="note">Each pair can be split however you like. A +6 attack can carry a rank 4 blast, and a +2 attack can carry a rank 8.</p>
+            </div>
+          </div>
+
+          <div class="sub">
+            <h3>Complications</h3>
+            <p>Every character needs at least two: a motivation, and at least one other trouble in their life. They don't cost points and they don't give you any. Instead, whenever one of them makes life harder for you in a scene and you play it straight, you earn a Hero Point. Staff can turn down one that doesn't suit the season.</p>
+            <h4>Motivation: why you do it</h4>
+            <ul class="gloss">
+              <li><b>Acceptance</b><span>You're different, and you want to be treated as one of them.</span></li>
+              <li><b>Doing good</b><span>It's the right thing to do. That's the whole reason.</span></li>
+              <li><b>Greed</b><span>Heroics pay, and you mean to get paid.</span></li>
+              <li><b>Justice</b><span>The guilty should answer for it, with or without the law.</span></li>
+              <li><b>Duty</b><span>You serve a homeland, a people or a cause.</span></li>
+              <li><b>Recognition</b><span>You want to be seen, and a costume gets you noticed.</span></li>
+              <li><b>Responsibility</b><span>With what you can do, standing aside isn't an option.</span></li>
+              <li><b>Thrills</b><span>You're here for the danger.</span></li>
+            </ul>
+            <h4>Other complications</h4>
+            <ul class="gloss">
+              <li><b>Accident</b><span>Your powers cause collateral damage.</span></li>
+              <li><b>Addiction</b><span>Something you need, and will go out of your way to get.</span></li>
+              <li><b>Disability</b><span>A body or sense that doesn't work like everyone else's.</span></li>
+              <li><b>Enemy</b><span>Someone out there wants you hurt.</span></li>
+              <li><b>Fame</b><span>Everyone knows your face, and they won't leave you alone.</span></li>
+              <li><b>Hatred</b><span>Something you can't stand, even when you should let it go.</span></li>
+              <li><b>Honor</b><span>A code you won't break, even when breaking it is the smart move.</span></li>
+              <li><b>Identity</b><span>A second life under the mask that has to stay hidden.</span></li>
+              <li><b>Obsession</b><span>One thing you chase above everything else.</span></li>
+              <li><b>Phobia</b><span>A fear that makes you freeze, run or act rashly.</span></li>
+              <li><b>Power loss</b><span>Something that weakens your powers or takes them away.</span></li>
+              <li><b>Prejudice</b><span>People distrust what you are before you say a word.</span></li>
+              <li><b>Quirk</b><span>A habit or oddity that lands you in trouble.</span></li>
+              <li><b>Relationship</b><span>Someone you care about who can be dragged into it.</span></li>
+              <li><b>Reputation</b><span>People have heard bad things about you.</span></li>
+              <li><b>Responsibilities</b><span>A family, a job or a duty that won't wait.</span></li>
+              <li><b>Rivalry</b><span>Someone you have to beat, every time.</span></li>
+              <li><b>Secret</b><span>Something from your past that would ruin you if it came out.</span></li>
+              <li><b>Temper</b><span>Some things set you off, and you lash out.</span></li>
+              <li><b>Weakness</b><span>Something that hurts you far worse than it should, like fire or cold iron.</span></li>
+            </ul>
+          </div>
+
+          <div class="sub">
+            <h3>What's on a character sheet</h3>
+            <p>Every character's sheet holds the same things, and this page covers each of them.</p>
+            <div class="sheet" aria-label="Character sheet layout">
+              <div class="grp abil">
+                <div class="row-label">Abilities</div>
+                <div class="cells">
+                  <div class="cell"><b>Strength</b><span></span></div>
+                  <div class="cell"><b>Stamina</b><span></span></div>
+                  <div class="cell"><b>Agility</b><span></span></div>
+                  <div class="cell"><b>Dexterity</b><span></span></div>
+                  <div class="cell"><b>Fighting</b><span></span></div>
+                  <div class="cell"><b>Intellect</b><span></span></div>
+                  <div class="cell"><b>Awareness</b><span></span></div>
+                  <div class="cell"><b>Presence</b><span></span></div>
+                </div>
+              </div>
+              <div class="grp defs">
+                <div class="row-label">Defenses</div>
+                <div class="cells">
+                  <div class="cell"><b>Dodge</b><span></span></div>
+                  <div class="cell"><b>Parry</b><span></span></div>
+                  <div class="cell"><b>Fortitude</b><span></span></div>
+                  <div class="cell"><b>Toughness</b><span></span></div>
+                  <div class="cell"><b>Will</b><span></span></div>
+                </div>
+              </div>
+              <div class="lines"><b>Attacks</b><i></i><i></i><i></i></div>
+              <div class="lines"><b>Skills</b><i></i><i></i><i></i></div>
+              <div class="lines"><b>Advantages</b><i></i><i></i><i></i></div>
+              <div class="lines"><b>Powers</b><i></i><i></i><i></i></div>
+              <div class="lines"><b>Gear</b><i></i><i></i><i></i></div>
+              <div class="lines"><b>Complications</b><i></i><i></i><i></i></div>
+              <div class="hp">Hero Points <i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 -->
+        <section class="panel chapter" id="abilities" aria-labelledby="abilities-title">
+          <h2 id="abilities-title"><span class="no">5</span>Abilities &amp; defenses</h2>
+          <p>Eight abilities describe what your character is like before any powers or training. Zero is an ordinary adult, 2 is well above average, and 5 is among the best in the country. Everything else on the sheet builds on them, and each rank costs 2 points.</p>
+          <ul class="tiles eight">
+            <li><abbr title="Strength">STR</abbr><b>Strength</b><span>Lifting, carrying, and how hard you hit.</span></li>
+            <li><abbr title="Stamina">STA</abbr><b>Stamina</b><span>Health and endurance. Your Toughness and Fortitude start here.</span></li>
+            <li><abbr title="Agility">AGL</abbr><b>Agility</b><span>Balance, speed and reflexes. Your Dodge starts here.</span></li>
+            <li><abbr title="Dexterity">DEX</abbr><b>Dexterity</b><span>A steady hand and a good aim. Ranged attacks use it.</span></li>
+            <li><abbr title="Fighting">FGT</abbr><b>Fighting</b><span>Skill up close. Close attacks and your Parry use it.</span></li>
+            <li><abbr title="Intellect">INT</abbr><b>Intellect</b><span>Reasoning, memory and know-how.</span></li>
+            <li><abbr title="Awareness">AWE</abbr><b>Awareness</b><span>Instinct, common sense and willpower. Your Will starts here.</span></li>
+            <li><abbr title="Presence">PRE</abbr><b>Presence</b><span>Force of personality: charm, nerve, intimidation.</span></li>
+          </ul>
+
+          <div class="sub two">
+            <div>
+              <h3>Landing a hit</h3>
+              <p class="formula"><span>d20 + attack</span> <em>vs</em> <span>10 + defense</span></p>
+              <p>Up close you roll against the target's <strong>Parry</strong>. At range you roll against their <strong>Dodge</strong>. Your close attacks start from Fighting and your ranged attacks from Dexterity, plus any skill or advantage that adds to them.</p>
+            </div>
+            <div>
+              <h3>Defenses</h3>
+              <p>Each defense starts at the ability it's based on, and you can raise it for 1 point a rank. Toughness is the exception. Only an advantage like Defensive Roll or a power like Protection can raise it.</p>
+            </div>
+          </div>
+          <ul class="tiles five">
+            <li><abbr title="Dodge">DOD</abbr><b>Dodge</b><span>Agility. Ducking ranged attacks and diving clear of explosions.</span></li>
+            <li><abbr title="Parry">PAR</abbr><b>Parry</b><span>Fighting. Blocking and slipping blows up close.</span></li>
+            <li><abbr title="Fortitude">FOR</abbr><b>Fortitude</b><span>Stamina. Poison, sickness and exhaustion.</span></li>
+            <li><abbr title="Toughness">TOU</abbr><b>Toughness</b><span>Stamina. Taking a hit without going down.</span></li>
+            <li><abbr title="Will">WIL</abbr><b>Will</b><span>Awareness. Mind control, fear and tricks on the mind.</span></li>
+          </ul>
+        </section>
+
+        <!-- 6 -->
+        <section class="panel chapter" id="skills-and-powers" aria-labelledby="powers-title">
+          <h2 id="powers-title"><span class="no">6</span>Skills, advantages &amp; powers</h2>
+          <p>Your Power Points go into three kinds of trait: what you've trained at, the edges that set you apart, and the powers that make you more than human.</p>
+
+          <div class="sub">
+            <h3>Skills</h3>
+            <p>Training that anyone could pick up with enough practice. One point buys two ranks, and your bonus is your ranks plus the ability the skill uses. Some skills, marked here, can't be tried at all without training.</p>
+            <ul class="gloss skills">
+              <li><b>Acrobatics <em>AGL</em></b><span>Flips, balance and landing on your feet. Trained only.</span></li>
+              <li><b>Athletics <em>STR</em></b><span>Running, climbing, jumping and swimming.</span></li>
+              <li><b>Close Combat <em>FGT</em></b><span>+1 to hit per rank with one kind of close attack, like fists or a sword.</span></li>
+              <li><b>Deception <em>PRE</em></b><span>Lying, bluffing, disguises and feints.</span></li>
+              <li><b>Expertise <em>INT</em></b><span>Deep knowledge of one field you name. Mostly trained only.</span></li>
+              <li><b>Insight <em>AWE</em></b><span>Reading people and catching a lie.</span></li>
+              <li><b>Intimidation <em>PRE</em></b><span>Making people, or a whole gang, back down.</span></li>
+              <li><b>Investigation <em>INT</em></b><span>Finding evidence, asking around and running surveillance. Trained only.</span></li>
+              <li><b>Perception <em>AWE</em></b><span>Noticing what's going on around you, with any sense.</span></li>
+              <li><b>Persuasion <em>PRE</em></b><span>Talking people round to your side.</span></li>
+              <li><b>Ranged Combat <em>DEX</em></b><span>+1 to hit per rank with one kind of ranged attack, like a pistol or a blast.</span></li>
+              <li><b>Sleight of Hand <em>DEX</em></b><span>Pickpocketing, palming and slipping out of restraints. Trained only.</span></li>
+              <li><b>Stealth <em>AGL</em></b><span>Hiding and tailing someone unseen.</span></li>
+              <li><b>Technology <em>INT</em></b><span>Building, fixing, hacking and breaking into machines. Trained only.</span></li>
+              <li><b>Treatment <em>INT</em></b><span>First aid, and saving someone who's dying. Trained only.</span></li>
+              <li><b>Vehicles <em>DEX</em></b><span>Driving and piloting. Trained only.</span></li>
+            </ul>
+          </div>
+
+          <div class="sub catalog">
+            <h3>Advantages</h3>
+            <p>Smaller edges that set you apart: a trick in a fight, a knack, a bit of luck. Each one costs 1 point. Those marked <strong>ranked</strong> can be bought more than once.</p>
+            <div class="pw-tools">
+              <div class="pw-tabs" role="group" aria-label="Filter advantages">
+                <button type="button" class="on" data-cat="all">All</button>
+                <button type="button" data-cat="combat">Combat</button>
+                <button type="button" data-cat="fortune">Fortune</button>
+                <button type="button" data-cat="general">General</button>
+                <button type="button" data-cat="skill">Skill</button>
+              </div>
+              <label class="pw-search"><span class="sr">Search advantages</span><input type="search" placeholder="Search advantages" autocomplete="off"></label>
+            </div>
+            <ul class="pw-list adv">
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Accurate Attack</b><p>Trade up to 5 points of effect for up to +5 to hit.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">All-out Attack</b><p>Trade up to 5 points of defense for up to +5 to hit.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Chokehold</b><p>A foe you've grabbed and pinned starts to suffocate.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Close Attack</b><p>+1 to hit with close attacks, per rank.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Defensive Attack</b><p>Trade up to 5 points of attack for up to +5 to Dodge and Parry.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Defensive Roll</b><p>+1 Toughness per rank, as long as you can move to roll with the hit.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Evasion</b><p>+2 to Dodge against explosions and other area attacks (+5 at rank 2).</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Fast Grab</b><p>After you land an unarmed hit, try a free grab.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Favored Environment</b><p>+2 to attack or defense in one kind of place, like underwater or in the air.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Grabbing Finesse</b><p>Grab with Dexterity instead of Strength, and stay guarded while you hold on.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Improved Aim</b><p>Taking time to aim gives you twice the usual bonus.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Improved Critical</b><p>Score a critical hit on a 19 or 20 with one attack, widening per rank.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Improved Defense</b><p>+2 to your defenses when you spend your turn defending.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Improved Disarm</b><p>Disarm without a penalty, and without risking your own weapon.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Improved Grab</b><p>Grab one-handed, and stay guarded while you hold on.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Improved Hold</b><p>Foes take -5 trying to escape your grip.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Improved Initiative</b><p>+4 to initiative per rank.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Improved Smash</b><p>Break things someone is holding without a penalty.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Improved Trip</b><p>Trip without a penalty, and they can't trip you back.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Improvised Weapon</b><p>Fight with whatever's lying around, using your unarmed skill.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Move-by Action</b><p>Move both before and after your attack.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Power Attack</b><p>Trade up to 5 points of attack for up to +5 effect.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Precise Attack</b><p>Ignore cover or concealment with one kind of attack.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Prone Fighting</b><p>Fight from the ground with no penalty.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Quick Draw</b><p>Draw a weapon in no time at all.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Ranged Attack</b><p>+1 to hit with ranged attacks, per rank.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Redirect</b><p>Trick an enemy into hitting the person next to you.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Set-up</b><p>Pass the opening from a feint or taunt to an ally.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Takedown</b><p>Drop a henchman and hit the next one straight away.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat &middot; Ranked</span><b class="pw-name">Throwing Mastery</b><p>+1 damage with thrown weapons per rank. Anything you throw becomes a weapon.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Uncanny Dodge</b><p>You're never caught off guard by surprise attacks.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Weapon Bind</b><p>After blocking a weapon, try to take it off them.</p></li>
+              <li data-cat="combat"><span class="pw-cat">Combat</span><b class="pw-name">Weapon Break</b><p>After blocking a weapon, try to break it.</p></li>
+              <li data-cat="fortune"><span class="pw-cat">Fortune</span><b class="pw-name">Beginner's Luck</b><p>Spend a Hero Point to be good at a skill you barely know, for one scene.</p></li>
+              <li data-cat="fortune"><span class="pw-cat">Fortune &middot; Ranked</span><b class="pw-name">Inspire</b><p>Spend a Hero Point to give your allies a bonus on their rolls.</p></li>
+              <li data-cat="fortune"><span class="pw-cat">Fortune</span><b class="pw-name">Leadership</b><p>Spend a Hero Point to snap an ally out of being dazed, stunned or tired.</p></li>
+              <li data-cat="fortune"><span class="pw-cat">Fortune &middot; Ranked</span><b class="pw-name">Luck</b><p>A reroll as if you'd spent a Hero Point. At PL 5 you can take up to 2 ranks.</p></li>
+              <li data-cat="fortune"><span class="pw-cat">Fortune</span><b class="pw-name">Seize Initiative</b><p>Spend a Hero Point to act first when a fight breaks out.</p></li>
+              <li data-cat="fortune"><span class="pw-cat">Fortune</span><b class="pw-name">Ultimate Effort</b><p>Spend a Hero Point to treat one kind of roll as a 20.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Assessment</b><p>Size up a foe and learn how good they are in a fight.</p></li>
+              <li data-cat="general"><span class="pw-cat">General &middot; Ranked</span><b class="pw-name">Benefit</b><p>A perk such as wealth, a secret identity, a badge or diplomatic immunity.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Diehard</b><p>If you're dying, you stabilize on your own.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Eidetic Memory</b><p>You remember everything, and can use any Expertise as if trained.</p></li>
+              <li data-cat="general"><span class="pw-cat">General &middot; Ranked</span><b class="pw-name">Equipment</b><p>5 points of gear per rank: weapons, armor, a car, a hideout.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Extraordinary Effort</b><p>Get two Extra Effort benefits at once, at a heavier cost.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Fearless</b><p>Fear doesn't work on you.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Great Endurance</b><p>+5 against heat, cold, hunger, drowning and exhaustion.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Instant Up</b><p>Get back on your feet in no time.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Interpose</b><p>Once a round, take a hit meant for an ally.</p></li>
+              <li data-cat="general"><span class="pw-cat">General &middot; Ranked</span><b class="pw-name">Minion</b><p>A loyal follower built on 15 points per rank.</p></li>
+              <li data-cat="general"><span class="pw-cat">General &middot; Ranked</span><b class="pw-name">Second Chance</b><p>A reroll against one particular kind of danger.</p></li>
+              <li data-cat="general"><span class="pw-cat">General &middot; Ranked</span><b class="pw-name">Sidekick</b><p>A partner built on 5 points per rank.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Teamwork</b><p>+5 when you help someone else's roll.</p></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Trance</b><p>Slip into a deathlike trance that's hard to tell from the real thing.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Agile Feint</b><p>Feint with acrobatics or speed instead of lies.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Animal Empathy</b><p>Talk animals round as easily as people.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Artificer</b><p>Make temporary magic items.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill &middot; Ranked</span><b class="pw-name">Attractive</b><p>A bonus to charm and deceive people who like the look of you.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Connected</b><p>Know someone who can help, and call in the favor.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Contacts</b><p>Ask around and get answers in a minute.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill &middot; Ranked</span><b class="pw-name">Daze</b><p>Use a lie or a threat to leave someone briefly dazed.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill &middot; Ranked</span><b class="pw-name">Fascinate</b><p>Hold people spellbound with a performance or a speech.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Favored Foe</b><p>A bonus to read and outwit one kind of enemy.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Hide in Plain Sight</b><p>Disappear even while someone's watching you.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Improvised Tools</b><p>Work without the right tools and barely notice.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Inventor</b><p>Build temporary gadgets.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Jack-of-all-trades</b><p>Try any skill, even ones you've never trained.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill &middot; Ranked</span><b class="pw-name">Languages</b><p>Speak more languages, doubling with each rank.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Ritualist</b><p>Perform magic rituals.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Skill Mastery</b><p>Stay cool and steady with one skill, even under pressure.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Startle</b><p>Use a threat to throw someone off guard.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Taunt</b><p>Use insults to rattle someone.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Tracking</b><p>Follow tracks by sight.</p></li>
+              <li data-cat="skill"><span class="pw-cat">Skill</span><b class="pw-name">Well-informed</b><p>You've usually heard of the people you meet.</p></li>
+            </ul>
+            <p class="pw-empty" hidden>No advantages match that search.</p>
+            <p class="note">Fortune advantages run on Hero Points. You can also borrow almost any advantage for a turn by spending a Hero Point. That's called a heroic feat.</p>
+          </div>
+
+          <div class="sub catalog">
+            <h3>Powers</h3>
+            <div class="pw-how">
+              <div><b>When you get them</b><p>You choose your powers when you make your character, paying for them with the same Power Points as everything else.</p></div>
+              <div><b>Ranks</b><p>Every power has a rank. Multiply the rank by the cost per rank to get its price, so a rank 5 Blast costs 10 points. Use the arrows on each card to see what a rank gets you and what it costs.</p></div>
+              <div><b>Your way</b><p>The rules say what a power does, and you decide what it looks like. The same Blast could be lightning, a laser or a thrown car.</p></div>
+            </div>
+
+            <div class="pw-tools">
+              <div class="pw-tabs" role="group" aria-label="Filter powers">
+                <button type="button" class="on" data-cat="all">All</button>
+                <button type="button" data-cat="attack">Attacks</button>
+                <button type="button" data-cat="defense">Defenses</button>
+                <button type="button" data-cat="move">Movement</button>
+                <button type="button" data-cat="sense">Senses</button>
+                <button type="button" data-cat="control">Control</button>
+                <button type="button" data-cat="general">General</button>
+                <button type="button" data-cat="supernatural">Supernatural</button>
+              </div>
+              <label class="pw-search"><span class="sr">Search powers</span><input type="search" placeholder="Search powers" autocomplete="off"></label>
+            </div>
+            <ul class="pw-list">
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Damage</b><p>Hurt a target up close. Your Strength already counts as close Damage, and this adds to it or stands on its own.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Close</dd><dt>Resisted by</dt><dd>Toughness</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Blast</b><p>Damage at range: a lightning bolt, a gunshot, a beam from your eyes. Most magic and energy powers start here, with extra spells or tricks added as alternate effects.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Resisted by</dt><dd>Toughness</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Strike</b><p>Claws, blades or fists that hit harder than they should. Built on your Strength, it adds to it.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Close</dd><dt>Resisted by</dt><dd>Toughness</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Energy Aura</b><p>Anyone who touches you, or whom you touch, gets burned, shocked or frozen. It goes off by itself.</p><dl><dt>Action</dt><dd>Reaction</dd><dt>Range</dt><dd>Close</dd><dt>Resisted by</dt><dd>Toughness</dd></dl><span class="pw-cost">4 PP per rank <em>Rank 5: 20 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Affliction</b><p>Pile on conditions instead of injuries, like dazed, then stunned, then out cold. You choose the three steps when you build it.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Close</dd><dt>Resisted by</dt><dd>Fortitude or Will</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Dazzle</b><p>Take away one sense, like sight or hearing, a little more with every failure until it's gone.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Resisted by</dt><dd>Fortitude or Will</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Snare</b><p>Nets, ice or webbing. It slows them and leaves them open, then pins them in place.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Resisted by</dt><dd>Dodge</dd></dl><span class="pw-cost">3 PP per rank <em>Rank 5: 15 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Sleep</b><p>Wear them down until they're tired, then exhausted, then fast asleep.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Resisted by</dt><dd>Fortitude</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Suffocation</b><p>Steal the air from their lungs. They're dazed, then stunned, then unconscious.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Resisted by</dt><dd>Fortitude</dd></dl><span class="pw-cost">4 PP per rank <em>Rank 5: 20 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Mental Blast</b><p>Hurt someone with your mind alone. There's no attack roll; you only need to see them.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Perception</dd><dt>Resisted by</dt><dd>Will</dd></dl><span class="pw-cost">4 PP per rank <em>Rank 5: 20 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Mind Control</b><p>Daze them, then give them orders, then take them over completely.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Perception</dd><dt>Resisted by</dt><dd>Will</dd></dl><span class="pw-cost">4 PP per rank <em>Rank 5: 20 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Weaken</b><p>Drain someone's strength, speed or even a power. The lost points come back a round at a time.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Close</dd><dt>Resisted by</dt><dd>Fortitude or Will</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="attack"><span class="pw-cat">Attack</span><b class="pw-name">Nullify</b><p>Switch off powers of one kind, like all magic or all fire, for as long as you win the contest.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Resisted by</dt><dd>Their power or Will</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="defense"><span class="pw-cat">Defense</span><b class="pw-name">Protection</b><p>Tough skin, plating or armor that's always on. Each rank adds 1 Toughness.</p><dl><dt>Action</dt><dd>None</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Always on</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="defense"><span class="pw-cat">Defense</span><b class="pw-name">Force Field</b><p>Protection you can switch on in an instant and keep up for as long as you like.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="defense"><span class="pw-cat">Defense</span><b class="pw-name">Immunity</b><p>Something simply can't touch you. Small things like disease or aging take 1 rank; huge ones like all mind attacks take 30.</p><dl><dt>Action</dt><dd>None</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Always on</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="defense"><span class="pw-cat">Defense</span><b class="pw-name">Regeneration</b><p>Heal fast: each rank shakes off one injury every minute.</p><dl><dt>Action</dt><dd>None</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Always on</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="defense"><span class="pw-cat">Defense</span><b class="pw-name">Immortality</b><p>Come back after you're killed. More ranks bring you back sooner.</p><dl><dt>Action</dt><dd>None</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Always on</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="defense"><span class="pw-cat">Defense</span><b class="pw-name">Deflect</b><p>Knock away an attack that's aimed at someone else nearby.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Lasts</dt><dd>Instant</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="move"><span class="pw-cat">Movement</span><b class="pw-name">Flight</b><p>Fly and hover. Each rank makes you faster.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you fly</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="move"><span class="pw-cat">Movement</span><b class="pw-name">Speed</b><p>Run faster than any normal person can.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you run</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="move"><span class="pw-cat">Movement</span><b class="pw-name">Super-Speed</b><p>The full speedster: faster on your feet, faster at everything you do, and quicker to act in a fight.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you run</dd></dl><span class="pw-cost">3 PP per rank <em>Rank 5: 15 PP</em></span></li>
+              <li data-cat="move"><span class="pw-cat">Movement</span><b class="pw-name">Leaping</b><p>Jump across streets and over buildings, and land without getting hurt.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>One jump</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="move"><span class="pw-cat">Movement</span><b class="pw-name">Swimming</b><p>Cut through the water and never struggle to stay afloat.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you swim</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="move"><span class="pw-cat">Movement</span><b class="pw-name">Teleport</b><p>Vanish and reappear somewhere else, carrying up to 50 lb.</p><dl><dt>Action</dt><dd>Move</dd><dt>Range</dt><dd>By rank</dd><dt>Lasts</dt><dd>Instant</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="move"><span class="pw-cat">Movement</span><b class="pw-name">Burrowing</b><p>Tunnel through the ground, slower through clay and rock.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you dig</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="move"><span class="pw-cat">Movement</span><b class="pw-name">Movement</b><p>Special ways to get around, one per rank: wall-crawling, water-walking, swinging on a line, safe falls and more.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you use it</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="sense"><span class="pw-cat">Senses</span><b class="pw-name">Senses</b><p>Extra senses: seeing in the dark, picking up radio, sensing danger, detecting magic. Each option has its own price.</p><dl><dt>Action</dt><dd>None</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Always on</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="sense"><span class="pw-cat">Senses</span><b class="pw-name">Communication</b><p>Talk over distance: a hundred feet at rank 1, a mile at rank 2, anywhere in the world at rank 4.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>By rank</dd><dt>Lasts</dt><dd>While you talk</dd></dl><span class="pw-cost">4 PP per rank <em>Rank 5: 20 PP</em></span></li>
+              <li data-cat="sense"><span class="pw-cat">Senses</span><b class="pw-name">Comprehend</b><p>Understand and talk to animals, machines, spirits or any language.</p><dl><dt>Action</dt><dd>None</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Always on</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="sense"><span class="pw-cat">Senses</span><b class="pw-name">Concealment</b><p>Hide from one sense per rank. Fooling sight costs double.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="sense"><span class="pw-cat">Senses</span><b class="pw-name">Invisibility</b><p>Unseen by ordinary sight for 4 points, or by every kind of vision for 8.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">4 or 8 PP total</span></li>
+              <li data-cat="sense"><span class="pw-cat">Senses</span><b class="pw-name">Mind Reading</b><p>Hear surface thoughts, then private ones, then dig through memories.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Perception</dd><dt>Resisted by</dt><dd>Will</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="sense"><span class="pw-cat">Senses</span><b class="pw-name">Remote Sensing</b><p>Send your senses somewhere else and see or hear what's happening there.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>By rank</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">1 to 5 PP per rank</span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Move Object</b><p>Telekinesis: lift and throw things with an effective Strength equal to your rank.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Element Control</b><p>Move Object limited to one element, like water or earth. You only need to see it.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Perception</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Create</b><p>Make solid things out of nothing: walls, cages, bridges, shields.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Ranged</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Environment</b><p>Change the area around you: heat, cold, light, darkness or ground that's hard to move on.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>By rank</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">1 to 2 PP per rank</span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Illusion</b><p>Make people see or hear things that aren't there. The more senses it fools, the more it costs.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Perception</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">1 to 5 PP per rank</span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Transform</b><p>Change one thing into another. The wider the range of things, the more it costs.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Close</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">2 to 5 PP per rank</span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Summon</b><p>Call up a minion to fight at your side.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Close</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Duplication</b><p>Split into copies of yourself.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Close</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">3 PP per rank <em>Rank 5: 15 PP</em></span></li>
+              <li data-cat="control"><span class="pw-cat">Control</span><b class="pw-name">Luck Control</b><p>Hand out Hero Points, borrow someone else's luck, or spoil theirs.</p><dl><dt>Action</dt><dd>Reaction</dd><dt>Range</dt><dd>Perception</dd><dt>Lasts</dt><dd>Instant</dd></dl><span class="pw-cost">3 PP per rank <em>Rank 5: 15 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Healing</b><p>Mend someone's injuries. Every degree of success clears one, and it can pull someone back from dying.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Close</dd><dt>Lasts</dt><dd>Instant</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Enhanced Trait</b><p>Boost an ability, skill or defense with a power. It costs what the trait itself would.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">Same as the trait</span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Alternate Form</b><p>Become something other than flesh: living stone, fire, water, sand, shadow, a swarm of insects. You build the form from other powers.</p><dl><dt>Action</dt><dd>Move or standard</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><p class="pw-at"><b>How it works</b>Pick the powers your form gives you, like Protection and Enhanced Strength for stone, or Insubstantial and Flight for mist. Add up their cost, then take off 1 point if changing takes a move action, or 2 if it takes your standard action.</p><span class="pw-cost">Its powers&#39; total, minus 1 or 2</span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Energy Absorption</b><p>Soak up one kind of attack, like electricity or kinetic force, and turn it into a boost.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Fades a point a turn</dd></dl><span class="pw-cost">Same as the trait</span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Growth</b><p>Get bigger: stronger and tougher, but easier to hit and hard to hide.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Shrinking</b><p>Get smaller: harder to hit and easy to hide, but weaker.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">2 PP per rank <em>Rank 5: 10 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Elongation</b><p>Stretch your body to reach across a room, then across a street.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Insubstantial</b><p>Turn to liquid, then gas, then energy, then a ghost that walks through walls.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">5 PP per rank <em>Rank 5: 25 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Morph</b><p>Change how you look, from one other face to any shape your size. Perfect for disguises.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">5 PP per rank <em>Rank 5: 25 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Shapeshift</b><p>Become other creatures and take on their abilities.</p><dl><dt>Action</dt><dd>Move</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">8 PP per rank <em>Rank 5: 40 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Mimic</b><p>Copy powers and abilities from someone you can see.</p><dl><dt>Action</dt><dd>Move</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">8 PP per rank <em>Rank 5: 40 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Extra Limbs</b><p>More arms, tentacles or a tail. Handy for grabbing.</p><dl><dt>Action</dt><dd>None</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Always on</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Quickness</b><p>Get everyday tasks done at blinding speed. It doesn't add attacks.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Power-Lifting</b><p>Lift far more than your Strength says, without hitting any harder.</p><dl><dt>Action</dt><dd>Free</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Variable</b><p>A pool of points you can reshape into different powers when you need them.</p><dl><dt>Action</dt><dd>Standard</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>While you keep it up</dd></dl><span class="pw-cost">7 PP per rank <em>Rank 5: 35 PP</em></span></li>
+              <li data-cat="general"><span class="pw-cat">General</span><b class="pw-name">Feature</b><p>One small, useful trick per rank, like a hidden compartment or a voice that carries.</p><dl><dt>Action</dt><dd>None</dd><dt>Range</dt><dd>Personal</dd><dt>Lasts</dt><dd>Always on</dd></dl><span class="pw-cost">1 PP per rank <em>Rank 5: 5 PP</em></span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Acidic Secretions</b><p>Acid on your skin, claws or teeth that keeps eating in after it lands.</p><dl><dt>Built from</dt><dd>Damage that hits again next round</dd><dt>Range</dt><dd>Close</dd></dl><span class="pw-cost">2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Acidic Spit</b><p>Spit acid across the room. It keeps burning a round later.</p><dl><dt>Built from</dt><dd>Damage that hits again next round</dd><dt>Range</dt><dd>Ranged</dd></dl><span class="pw-cost">3 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Acidic Spray</b><p>A cone of acid that catches everyone in front of you.</p><dl><dt>Built from</dt><dd>Area Damage that hits again next round</dd><dt>Range</dt><dd>Close, cone</dd></dl><span class="pw-cost">3 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Slice</b><p>Blades or talons that find the gaps. +2 to hit.</p><dl><dt>Built from</dt><dd>Strength-based Damage, Accurate</dd><dt>Range</dt><dd>Close</dd></dl><span class="pw-cost">1 PP + 1 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Powerful Bite</b><p>Jaws strong enough to bite through armor.</p><dl><dt>Built from</dt><dd>Strength-based Damage, Penetrating</dd><dt>Range</dt><dd>Close</dd></dl><span class="pw-cost">1 to 2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Scorpion Stinger</b><p>A tail that strikes from 10 feet away and poisons as it wounds.</p><dl><dt>Built from</dt><dd>Damage linked to Weaken, reach 10 ft</dd><dt>Range</dt><dd>Close</dd></dl><span class="pw-cost">4 PP + 2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Paralyzing Bite</b><p>Venom that slows them, then roots them, then locks them up completely.</p><dl><dt>Built from</dt><dd>Affliction, gets worse each failure</dd><dt>Range</dt><dd>Close</dd></dl><span class="pw-cost">2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Diseased Bite</b><p>A bite that leaves a sickness behind, and it gets worse by the hour.</p><dl><dt>Built from</dt><dd>Weaken that keeps going</dd><dt>Range</dt><dd>Close</dd></dl><span class="pw-cost">2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Entangle</b><p>Webbing, vines or sinew that leaves them open, then stuck fast.</p><dl><dt>Built from</dt><dd>Affliction resisted by Dodge</dd><dt>Range</dt><dd>Ranged</dd></dl><span class="pw-cost">3 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Mire</b><p>Turn mud, snow or undergrowth into something that grabs and holds.</p><dl><dt>Built from</dt><dd>Affliction, needs mud, snow or plants</dd><dt>Range</dt><dd>Close</dd></dl><span class="pw-cost">1 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Lull</b><p>A look or a voice that drags them into a stupor.</p><dl><dt>Built from</dt><dd>Affliction, no roll to hit</dd><dt>Range</dt><dd>Perception</dd></dl><span class="pw-cost">3 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Screech</b><p>A shriek that deafens everyone around the target.</p><dl><dt>Built from</dt><dd>Area Affliction on hearing</dd><dt>Range</dt><dd>Ranged, burst</dd></dl><span class="pw-cost">3 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Suffocating Spit</b><p>A glob that clogs their mouth and nose, and it gets worse every round.</p><dl><dt>Built from</dt><dd>Affliction resisted by Dodge, then Fortitude</dd><dt>Range</dt><dd>Ranged</dd></dl><span class="pw-cost">4 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Cold Aura</b><p>The air around you turns bitter and freezing.</p><dl><dt>Built from</dt><dd>Environment, extreme cold</dd><dt>Range</dt><dd>By rank</dd></dl><span class="pw-cost">2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; General</span><b class="pw-name">Appendage Grab</b><p>Tentacles or extra arms built for grabbing, without leaving you open.</p><dl><dt>Built from</dt><dd>Extra Limbs, Improved Grab</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">1 PP + 1 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; General</span><b class="pw-name">Phantom Army of Limbs</b><p>Hands that reach out of walls, floors or shadows anywhere near you.</p><dl><dt>Built from</dt><dd>Extra Limbs that can appear at a distance</dd><dt>Range</dt><dd>Ranged</dd></dl><span class="pw-cost">2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Fast Healer</b><p>Wounds close in front of people's eyes, even ones that should leave a mark.</p><dl><dt>Built from</dt><dd>Regeneration that heals lasting injuries</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">1 PP + 1 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Scaly Tough</b><p>Scales, hide or bark that weak blows can't get through at all.</p><dl><dt>Built from</dt><dd>Impervious Protection</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Protection Field</b><p>A barrier you hold up around yourself that weak blows can't get through.</p><dl><dt>Built from</dt><dd>Impervious Protection, while you keep it up</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Damage Berserker</b><p>Getting hurt makes you stronger, and harder to hurt the same way twice.</p><dl><dt>Built from</dt><dd>Enhanced Strength and Impervious Protection, set off by one kind of harm</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">3 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Super-Dense</b><p>All the strength and toughness of a giant packed into your normal size.</p><dl><dt>Built from</dt><dd>Growth that doesn't change your size</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">3 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Superior Deflection</b><p>Knock an attack away from someone else and send it straight back.</p><dl><dt>Built from</dt><dd>Deflect, Reflect</dd><dt>Range</dt><dd>Ranged</dd></dl><span class="pw-cost">2 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Chameleon</b><p>Your skin takes on the colors around you.</p><dl><dt>Built from</dt><dd>Concealment from all sight, blending</dd><dt>Range</dt><dd>Personal</dd></dl><p class="pw-at"><b>What you get</b>Hidden from every kind of sight while you blend into your surroundings.</p><span class="pw-cost">4 PP total</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Shimmer</b><p>You're hazy and hard to pin down, like a heat haze.</p><dl><dt>Built from</dt><dd>Partial concealment from all sight</dd><dt>Range</dt><dd>Personal</dd></dl><p class="pw-at"><b>What you get</b>Never fully hidden, but always hard to aim at.</p><span class="pw-cost">4 PP total</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Unseen &amp; Unheard</b><p>Ordinary eyes and ears slide right past you.</p><dl><dt>Built from</dt><dd>Concealment from normal sight and hearing</dd><dt>Range</dt><dd>Personal</dd></dl><p class="pw-at"><b>What you get</b>Hidden from normal sight and normal hearing. Special senses can still find you.</p><span class="pw-cost">6 PP total</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Superior Invisibility</b><p>Nothing that sees or hears can find you.</p><dl><dt>Built from</dt><dd>Concealment from all sight and hearing</dd><dt>Range</dt><dd>Personal</dd></dl><p class="pw-at"><b>What you get</b>Hidden from every kind of sight and hearing.</p><span class="pw-cost">12 PP total</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Ink Cloud</b><p>Spew darkness, smoke or ink that fills the area.</p><dl><dt>Built from</dt><dd>Area Concealment attack</dd><dt>Range</dt><dd>Ranged, cloud</dd></dl><p class="pw-at"><b>What you get</b>Nobody can see through the cloud with normal sight.</p><span class="pw-cost">6 PP total</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Reflexive Immunity</b><p>Whatever hurts you once won't hurt you the same way again.</p><dl><dt>Built from</dt><dd>Variable 1, as a reaction</dd><dt>Range</dt><dd>Personal</dd></dl><p class="pw-at"><b>What you get</b>When something harms you, shift 5 points of immunity to cover it on the spot.</p><span class="pw-cost">10 PP total</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Tongue Lash</b><p>A tongue or tendril that whips out and hits from a distance.</p><dl><dt>Built from</dt><dd>Strength-based Damage with Reach</dd><dt>Range</dt><dd>Close</dd></dl><span class="pw-cost">1 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Tongue Snare</b><p>Snag something with a long tongue or tendril and reel it in.</p><dl><dt>Built from</dt><dd>Move Object that only pulls toward you, while you concentrate</dd><dt>Range</dt><dd>Ranged</dd></dl><span class="pw-cost">1 PP per 2 ranks</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Attack</span><b class="pw-name">Possession</b><p>Slip into someone's body and take the wheel.</p><dl><dt>Built from</dt><dd>Affliction, no roll to hit, merges you with them</dd><dt>Range</dt><dd>Perception</dd></dl><span class="pw-cost">1 PP + 5 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Control</span><b class="pw-name">Telekinesis</b><p>Move and hurl things with your mind, precisely enough to work a lock, hard enough to hurt.</p><dl><dt>Built from</dt><dd>Move Object that can damage and reach the solid world</dd><dt>Range</dt><dd>Ranged</dd></dl><span class="pw-cost">1 PP + 4 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Regenerative Absorption</b><p>Hits of one kind, physical or energy, feed you instead of hurting you.</p><dl><dt>Built from</dt><dd>Regeneration set off by one kind of harm, plus Impervious Protection against it</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">3 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Regenerative Absorption Plus</b><p>Every hit, whatever it is, feeds you instead of hurting you.</p><dl><dt>Built from</dt><dd>Regeneration set off by any harm, plus Impervious Protection</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">4 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Damage Berserker Plus</b><p>Any hit at all makes you stronger and harder to hurt.</p><dl><dt>Built from</dt><dd>Enhanced Strength and Impervious Protection, set off by any harm</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">4 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Improved Reflexive Immunity</b><p>Your body adapts to anything that hurts it, and adapts further the more you invest.</p><dl><dt>Built from</dt><dd>Variable, as a reaction</dd><dt>Range</dt><dd>Personal</dd></dl><span class="pw-cost">10 PP per rank</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Matter Deflection</b><p>Bullets, arrows and thrown things can't hurt you, and they bounce back at whoever fired them.</p><dl><dt>Built from</dt><dd>Immunity 20, Reflect</dd><dt>Range</dt><dd>Personal</dd></dl><p class="pw-at"><b>What you get</b>Immune to physical ranged attacks, and you can send them back.</p><span class="pw-cost">40 PP total</span></li>
+              <li data-cat="supernatural"><span class="pw-cat">Supernatural &middot; Defense</span><b class="pw-name">Energy Deflection</b><p>Blasts of fire, lightning or light can't hurt you, and they bounce back at whoever fired them.</p><dl><dt>Built from</dt><dd>Immunity 20, Reflect</dd><dt>Range</dt><dd>Personal</dd></dl><p class="pw-at"><b>What you get</b>Immune to energy attacks, and you can send them back.</p><span class="pw-cost">40 PP total</span></li>
+            </ul>
+            <p class="pw-empty" hidden>No powers match that search.</p>
+            <p class="note">Supernatural powers are ready-made versions of the powers above, with their extras and flaws already priced in. You can take them as they are, or use them as a starting point for your own.</p>
+          </div>
+
+          <div class="sub">
+            <h3>Making a power your own</h3>
+            <p>Extras make a power do more and raise its cost. Flaws hold it back and make it cheaper. Most change the cost of every rank; a few are a flat cost added once.</p>
+            <p class="formula"><span>(cost + extras &minus; flaws) &times; rank</span> <em>+</em> <span>flat costs</span></p>
+            <div class="mods">
+              <div>
+                <h4>Extras</h4>
+                <ul class="modlist plus">
+                  <li><b>Accurate</b><i>+1 flat each</i><span>+2 to hit with this power, per point.</span></li>
+                  <li><b>Affects Corporeal</b><i>+1 flat each</i><span>While you're a ghost or mist, this power can still reach the solid world.</span></li>
+                  <li><b>Affects Insubstantial</b><i>+1 or +2 flat</i><span>Also works on ghosts and mist: at half strength for 1, full strength for 2.</span></li>
+                  <li><b>Affects Objects</b><i>+0 or +1 / rank</i><span>Works on things as well as people. +0 if it only works on things.</span></li>
+                  <li><b>Affects Others</b><i>+0 or +1 / rank</i><span>Give your power, like flight, to someone else. +0 if it only works on others, not on you.</span></li>
+                  <li><b>Alternate Effect</b><i>+1 flat each</i><span>A second power that shares the first one's points. Use one at a time, or pay +2 each to run several at once, splitting the points.</span></li>
+                  <li><b>Alternate Resistance</b><i>+0 or +1 / rank</i><span>Resisted by a different defense. +1 if that makes it harder to resist.</span></li>
+                  <li><b>Area</b><i>+1 / rank</i><span>Hits everyone in a burst, cone, line or cloud. No attack roll, but they can dive clear for half. Each extra +1 makes the area bigger.</span></li>
+                  <li><b>Attack</b><i>+0 / rank</i><span>Turn a power that works on you, like Teleport, into one you use on someone else up close.</span></li>
+                  <li><b>Contagious</b><i>+1 / rank</i><span>Anyone who touches the target catches it too.</span></li>
+                  <li><b>Dimensional</b><i>+1 to +3 flat</i><span>Reach into another dimension, a group of them, or any of them.</span></li>
+                  <li><b>Extended Range</b><i>+1 flat each</i><span>Doubles the power's range, per point.</span></li>
+                  <li><b>Feature</b><i>+1 flat each</i><span>A small extra trick added on.</span></li>
+                  <li><b>Homing</b><i>+1 flat each</i><span>If it misses, it gets another try on your next turn, per point.</span></li>
+                  <li><b>Impervious</b><i>+1 / rank</i><span>Weak attacks can't get through your defense at all.</span></li>
+                  <li><b>Increased Duration</b><i>+1 / rank</i><span>It lasts longer before you have to renew it.</span></li>
+                  <li><b>Increased Mass</b><i>+1 flat each</i><span>Carry more with you, like when you teleport.</span></li>
+                  <li><b>Increased Range</b><i>+1 / rank</i><span>Close becomes ranged; ranged becomes anything you can see. Close to sight takes +2.</span></li>
+                  <li><b>Incurable</b><i>+1 flat</i><span>Healing powers can't undo what it did. Only rest can.</span></li>
+                  <li><b>Indirect</b><i>+1 to +4 flat</i><span>The power comes from somewhere other than you, so it can go around cover.</span></li>
+                  <li><b>Innate</b><i>+1 flat</i><span>Part of what you are, so other powers can't cancel it.</span></li>
+                  <li><b>Insidious</b><i>+1 flat</i><span>They don't notice what it did to them.</span></li>
+                  <li><b>Linked</b><i>+0</i><span>Two powers that always go off together, as one action.</span></li>
+                  <li><b>Multiattack</b><i>+1 / rank</i><span>Hit several targets at once, or one target over and over.</span></li>
+                  <li><b>Penetrating</b><i>+1 flat each</i><span>Gets through defenses that weak attacks can't.</span></li>
+                  <li><b>Precise</b><i>+1 flat</i><span>Fine control, like picking a lock with telekinesis.</span></li>
+                  <li><b>Reach</b><i>+1 flat each</i><span>5 more feet of reach per point.</span></li>
+                  <li><b>Reaction</b><i>+1 or +3 / rank</i><span>Goes off by itself when something happens, like being touched. +1 for powers that take a free action, +3 for a standard one.</span></li>
+                  <li><b>Reversible</b><i>+1 flat</i><span>Undo what it did whenever you like.</span></li>
+                  <li><b>Ricochet</b><i>+1 flat each</i><span>Bounce it off a wall or around a corner, once per point.</span></li>
+                  <li><b>Secondary Effect</b><i>+1 / rank</i><span>Hits them again at the end of your next turn.</span></li>
+                  <li><b>Selective</b><i>+1 / rank</i><span>Choose who it affects, so your friends are safe.</span></li>
+                  <li><b>Sleep</b><i>+0</i><span>They fall asleep instead of being knocked out.</span></li>
+                  <li><b>Split</b><i>+1 flat each</i><span>Divide the rank between more than one target.</span></li>
+                  <li><b>Subtle</b><i>+1 or +2 flat</i><span>Hard to notice for 1 point, impossible to notice for 2.</span></li>
+                  <li><b>Sustained</b><i>+0</i><span>An always-on power you can switch off and push with Extra Effort.</span></li>
+                  <li><b>Triggered</b><i>+1 flat each</i><span>Set it to go off later, like a trap.</span></li>
+                  <li><b>Variable Descriptor</b><i>+1 or +2 flat</i><span>Change what it's made of, like fire to cold, as you go.</span></li>
+                </ul>
+              </div>
+              <div>
+                <h4>Flaws</h4>
+                <ul class="modlist minus">
+                  <li><b>Activation</b><i>&minus;1 or &minus;2 flat</i><span>You have to switch it on first, like a transformation. &minus;1 if that takes a move action, &minus;2 if it takes your standard action.</span></li>
+                  <li><b>Check Required</b><i>&minus;1 flat each</i><span>You have to pass a skill roll to use it.</span></li>
+                  <li><b>Concentration</b><i>&minus;1 / rank</i><span>Keeping it going takes your whole attention.</span></li>
+                  <li><b>Diminished Range</b><i>&minus;1 flat each</i><span>Its range is shorter than normal.</span></li>
+                  <li><b>Distracting</b><i>&minus;1 / rank</i><span>You're easier to hit while you use it.</span></li>
+                  <li><b>Fades</b><i>&minus;1 / rank</i><span>It gets weaker every time you use it, until you rest or recharge.</span></li>
+                  <li><b>Feedback</b><i>&minus;1 / rank</i><span>If what it makes gets hurt, so do you.</span></li>
+                  <li><b>Grab-Based</b><i>&minus;1 / rank</i><span>Only works once you've got hold of them.</span></li>
+                  <li><b>Inaccurate</b><i>&minus;1 flat each</i><span>&minus;2 to hit with it, per point.</span></li>
+                  <li><b>Increased Action</b><i>&minus;1 to &minus;3 / rank</i><span>Takes a slower action to use than normal.</span></li>
+                  <li><b>Limited</b><i>&minus;1 / rank</i><span>Only works in certain situations or on certain things, like only at night or only on metal.</span></li>
+                  <li><b>Noticeable</b><i>&minus;1 flat</i><span>Anyone can tell when it's working.</span></li>
+                  <li><b>Permanent</b><i>&minus;1 / rank</i><span>Always on. You can't switch it off or push it with Extra Effort.</span></li>
+                  <li><b>Quirk</b><i>&minus;1 flat each</i><span>A small annoyance that comes with it.</span></li>
+                  <li><b>Reduced Range</b><i>&minus;1 or &minus;2 / rank</i><span>Shorter reach than usual.</span></li>
+                  <li><b>Removable</b><i>&minus;1 per 5 pts</i><span>It's a device, like a suit or a ring, that can be taken off you once you're helpless. If it can be knocked out of your hand mid-fight, like a sword, it's &minus;2 per 5.</span></li>
+                  <li><b>Resistible</b><i>&minus;1 / rank</i><span>They get a roll to shake it off, or a second roll if they already had one.</span></li>
+                  <li><b>Sense-Dependent</b><i>&minus;1 / rank</i><span>Only works if they can see or hear it. Looking away can save them.</span></li>
+                  <li><b>Side Effect</b><i>&minus;1 or &minus;2 / rank</i><span>Something bad happens when it fails (&minus;1), or every time you use it (&minus;2).</span></li>
+                  <li><b>Tiring</b><i>&minus;1 / rank</i><span>Using it wears you out.</span></li>
+                  <li><b>Uncontrolled</b><i>&minus;1 / rank</i><span>Staff decide when and how it works.</span></li>
+                  <li><b>Unreliable</b><i>&minus;1 / rank</i><span>Roll a d20 each time; it only works on 11 or higher.</span></li>
+                </ul>
+              </div>
+            </div>
+            <p class="note">Flaws can push a power below 1 point per rank. From there they buy extra ranks instead: 1 point for 2 ranks, then 3, and so on. Flat flaws can't take a power below 1 point in total.</p>
+            <p class="note">Some powers also have extras and flaws of their own, like making an Affliction build up over several hits. You'll find them under each power in the <a href="https://www.d20herosrd.com/" target="_blank" rel="noopener">open rules reference</a>.</p>
+          </div>
+
+          <div class="sub">
+            <h3>Weapons, armor &amp; gear</h3>
+            <p>Gear is bought with the <strong>Equipment</strong> advantage. Each rank gives you 5 points to spend on the tables below. A heavy pistol and a bulletproof vest come to 11, so Equipment 3 covers them with 4 to spare for a knife and the rest of your kit. Unlike a power, anything you carry can be dropped, broken or taken off you.</p>
+            <div class="mods">
+              <div>
+                <h4>Close weapons</h4>
+                <table class="gear">
+                  <tr><td>Brass knuckles</td><td>Damage 1</td><td>1 <small>pt</small></td></tr>
+                  <tr><td>Knife</td><td>Damage 1, crits on 19&ndash;20</td><td>2 <small>pts</small></td></tr>
+                  <tr><td>Club or bat</td><td>Damage 2</td><td>2 <small>pts</small></td></tr>
+                  <tr><td>Pepper spray</td><td>Dazzle 4. Blinds them instead of hurting them</td><td>2 <small>pts</small></td></tr>
+                  <tr><td>Axe</td><td>Damage 3</td><td>3 <small>pts</small></td></tr>
+                  <tr><td>Hammer</td><td>Damage 3, can be thrown</td><td>3 <small>pts</small></td></tr>
+                  <tr><td>Sword</td><td>Damage 3, crits on 19&ndash;20</td><td>4 <small>pts</small></td></tr>
+                  <tr><td>Spear</td><td>Damage 3, crits on 19&ndash;20, can be thrown</td><td>4 <small>pts</small></td></tr>
+                  <tr><td>Stun gun</td><td>Affliction 5. A shock that can daze, stun or knock them out</td><td>5 <small>pts</small></td></tr>
+                  <tr><td>Whip</td><td>No damage. Reaches 15 ft and counts as Improved Grab and Improved Trip</td><td>5 <small>pts</small></td></tr>
+                  <tr><td>Chain</td><td>Damage 2, reaches 10 ft, counts as Improved Grab and Improved Trip</td><td>6 <small>pts</small></td></tr>
+                </table>
+                <h4>Bows &amp; thrown weapons</h4>
+                <table class="gear">
+                  <tr><td>Throwing stars</td><td>Damage 1, hits several targets at once</td><td>3 <small>pts</small></td></tr>
+                  <tr><td>Javelin</td><td>Damage 2</td><td>4 <small>pts</small></td></tr>
+                  <tr><td>Bow</td><td>Damage 3</td><td>6 <small>pts</small></td></tr>
+                  <tr><td>Bolas</td><td>Snare 3. Tangles them up instead of hurting them</td><td>6 <small>pts</small></td></tr>
+                  <tr><td>Crossbow</td><td>Damage 3, crits on 19&ndash;20</td><td>7 <small>pts</small></td></tr>
+                </table>
+              </div>
+              <div>
+                <h4>Guns</h4>
+                <table class="gear">
+                  <tr><td>Holdout pistol</td><td>Damage 2</td><td>4 <small>pts</small></td></tr>
+                  <tr><td>Pistol</td><td>Damage 3</td><td>6 <small>pts</small></td></tr>
+                  <tr><td>Heavy pistol</td><td>Damage 4</td><td>8 <small>pts</small></td></tr>
+                  <tr><td>Shotgun</td><td>Damage 5 and +2 to hit. Only Damage 3 against anyone armored</td><td>10 <small>pts</small></td></tr>
+                  <tr><td>Taser</td><td>Affliction 5 at range, like a stun gun</td><td>10 <small>pts</small></td></tr>
+                  <tr><td>Hunting rifle</td><td>Damage 5, crits on 19&ndash;20</td><td>11 <small>pts</small></td></tr>
+                  <tr><td>Submachine gun</td><td>Damage 4, sprays several targets at once</td><td>12 <small>pts</small></td></tr>
+                  <tr><td>Assault rifle</td><td>Damage 5, sprays several targets at once</td><td>15 <small>pts</small></td></tr>
+                </table>
+                <h4>Armor</h4>
+                <table class="gear">
+                  <tr><td>Leather</td><td>+1 Toughness</td><td>1 <small>pt</small></td></tr>
+                  <tr><td>Undershirt vest</td><td>+2 Toughness against bullets only. Can't be seen under clothes</td><td>2 <small>pts</small></td></tr>
+                  <tr><td>Chain</td><td>+3 Toughness</td><td>3 <small>pts</small></td></tr>
+                  <tr><td>Bulletproof vest</td><td>+4 Toughness against bullets only. Easy to hide</td><td>3 <small>pts</small></td></tr>
+                  <tr><td>Plate</td><td>+5 Toughness</td><td>5 <small>pts</small></td></tr>
+                  <tr><td>Full plate</td><td>+6 Toughness</td><td>6 <small>pts</small></td></tr>
+                </table>
+                <h4>Shields</h4>
+                <table class="gear">
+                  <tr><td>Small</td><td>+1 Dodge and Parry</td><td>2 <small>pts</small></td></tr>
+                  <tr><td>Medium</td><td>+2 Dodge and Parry</td><td>4 <small>pts</small></td></tr>
+                  <tr><td>Large</td><td>+3 Dodge and Parry</td><td>6 <small>pts</small></td></tr>
+                </table>
+              </div>
+            </div>
+            <ul class="gloss gear-rules">
+              <li><b>Strength counts</b><span>Close weapons, and anything you throw by hand, add your Strength to their damage. Bows, crossbows, guns and throwing stars don't.</span></li>
+              <li><b>Armor doesn't stack</b><span>Only your best piece counts, and it doesn't add to a Protection power.</span></li>
+              <li><b>Limits still apply</b><span>Weapons, armor and shields all count toward your PL 5 limits. Put full plate on a quick fighter and their Dodge has to come down to make room.</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 7 -->
+        <section class="panel chapter" id="how-a-scene-plays-out" aria-labelledby="play-title">
+          <h2 id="play-title"><span class="no">7</span>How a scene plays out</h2>
+          <p>Scenes play out live on the server. You're in the world as your character, standing in the street with everyone else in the scene, and when it's time to find out whether the punch lands or the lie holds, the dice come out right there.</p>
+          <div class="sub two">
+            <div>
+              <h3>The roll</h3>
+              <p class="formula"><span>d20 + trait</span> <em>vs</em> <span>difficulty</span></p>
+              <p>When the outcome is in doubt, you roll a d20 and add the trait that fits, whether that's an ability, skill, defense or power. Meet the difficulty and you succeed.</p>
+              <p>Every 5 points you beat it by is another degree of success, and every 5 you miss by is another degree of failure. A natural 20 counts as one degree better. On an attack, a natural 20 always hits and a natural 1 always misses.</p>
+              <p>If a natural 20 on an attack would have hit anyway, it's a critical hit. Pick one: +5 to the attack's rank, a small extra effect on top, or a different effect from the same power.</p>
+            </div>
+            <div>
+              <h3>Taking a hit</h3>
+              <p>When an attack lands, you roll Toughness against 15 plus the attack's rank. Make it and you shrug it off. Miss it and you're hurt, and every failure leaves you a little easier to hurt next time:</p>
+              <ol class="ladder"><li>Bruised</li><li>Dazed</li><li>Staggered</li><li>Incapacitated</li></ol>
+              <ul class="keylist">
+                <li><b>Bruised</b>Failed by 1 degree. &minus;1 on your Toughness rolls until you recover. Bruises stack.</li>
+                <li><b>Dazed</b>Failed by 2. A bruise, and only one action on your next turn.</li>
+                <li><b>Staggered</b>Failed by 3. A bruise, half speed and one action a turn until you recover. A second Staggered takes you down.</li>
+                <li><b>Incapacitated</b>Failed by 4 or more. You're out of the fight.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="sub two">
+            <div>
+              <h3>Hero Points</h3>
+              <p>You start every session with one. Spend it to:</p>
+              <ul class="keylist">
+                <li><b>Improve a roll</b>Roll again and keep the better. A 1&ndash;10 on the new roll counts as 11&ndash;20.</li>
+                <li><b>Heroic feat</b>Use an advantage you don't have, until the end of your next turn.</li>
+                <li><b>Recover</b>Shake off being dazed, stunned or tired, or skip the cost of Extra Effort.</li>
+                <li><b>Edit the scene</b>Add a small, reasonable detail, like a fire escape right where you need one.</li>
+                <li><b>Inspiration</b>Get a hint when you're stuck.</li>
+                <li><b>Instant counter</b>Use one of your powers to cancel an attack as it comes in.</li>
+              </ul>
+              <p>You earn them when your complications cause you trouble, when you do something truly heroic, and for good roleplay.</p>
+            </div>
+            <div>
+              <h3>Extra Effort</h3>
+              <p>Once a turn you can push past your limits for one of these:</p>
+              <ul class="keylist">
+                <li><b>Action</b>An extra action this turn.</li>
+                <li><b>Bonus</b>+2 on one roll, or turn a +2 you already have into +5.</li>
+                <li><b>Power</b>+1 rank to one of your powers until your next turn. Not for powers that are always on.</li>
+                <li><b>Power stunt</b>A one-off new trick with a power you already have, for the rest of the scene. Not for powers that are always on.</li>
+                <li><b>Resist</b>An extra roll to throw off something that's affecting you.</li>
+                <li><b>Speed or Strength</b>+1 to either until your next turn.</li>
+              </ul>
+              <p>It costs you afterwards: you start your next turn Fatigued, and pushing again makes it worse. Section 8 covers what that means.</p>
+            </div>
+          </div>
+
+          <div class="sub">
+            <h3>Moves in a fight</h3>
+            <p>On your turn you get a standard action (usually your attack) and a move action (usually moving), plus any free actions and reactions.</p>
+            <ul class="gloss">
+              <li><b>Grab</b><span>Get hold of someone. A good grab pins them completely.</span></li>
+              <li><b>Trip</b><span>Knock someone off their feet. Miss and they can trip you back.</span></li>
+              <li><b>Disarm</b><span>Knock the weapon out of their hand.</span></li>
+              <li><b>Demoralize</b><span>An Intimidation roll that shakes their nerve and puts them off their game.</span></li>
+              <li><b>Feint</b><span>A Deception roll that leaves them wide open to your next attack.</span></li>
+              <li><b>Aid</b><span>Spend your attack setting up a teammate's.</span></li>
+              <li><b>Charge &amp; slam</b><span>Run in and hit, or slam into them with your whole body.</span></li>
+              <li><b>Defend</b><span>Spend your turn guarding, and turn every attack into a contest.</span></li>
+              <li><b>Accurate attack</b><span>Easier to hit, but it does less.</span></li>
+              <li><b>Power attack</b><span>Harder to hit, but it does more.</span></li>
+              <li><b>All-out attack</b><span>Easier to hit, but easier to be hit.</span></li>
+              <li><b>Defensive attack</b><span>Harder to be hit, but harder to hit.</span></li>
+              <li><b>Team attack</b><span>Pile in together to land one bigger hit.</span></li>
+              <li><b>Recover</b><span>Once a fight, catch your breath to shake off your worst injury.</span></li>
+              <li><b>Minions</b><span>Henchmen still roll to resist, but any failure takes them straight out.</span></li>
+            </ul>
+            <p class="note">The four attack trades swap up to 2 points one way for 2 the other, or up to 5 with the matching advantage.</p>
+          </div>
+        </section>
+
+        <!-- 8 -->
+        <section class="panel chapter" id="injury-and-death" aria-labelledby="consequences-title">
+          <h2 id="consequences-title"><span class="no">8</span>Injury, death &amp; consequences</h2>
+          <p>There are no hit points. Every blow that gets through leaves an injury from section 7, and they pile up until you can't keep going. Incapacitated means you're beaten: down, out of the fight, and at the mercy of whoever is still standing.</p>
+          <div class="sub two">
+            <div>
+              <h3>Recovering</h3>
+              <p>Rest heals one injury a minute, worst first: Incapacitated, then Staggered, then Dazed, then your bruises one at a time.</p>
+              <p>Healing powers and the Treatment skill work faster. Regeneration heals you even while you're still fighting. Broken bones and other lasting injuries are played as complications, which earn you Hero Points.</p>
+              <h3>Dying</h3>
+              <p>If you're already Incapacitated and fail another Toughness roll, you're dying. Each round you roll Fortitude against 15:</p>
+              <ul class="keylist">
+                <li><b>Stable</b>Beat it by 5 or more and you stop dying.</li>
+                <li><b>Holding on</b>Make it by less and nothing changes.</li>
+                <li><b>Dead</b>Each failure counts toward three, and missing by 5 or more counts as two. Reach three and you're gone.</li>
+              </ul>
+              <p>A friend can save you with the Treatment skill or a Healing power. If you fail a Toughness roll while dying, you're dead. An enemy can also try to finish you off once you're helpless.</p>
+            </div>
+            <div>
+              <h3>Pushing too hard</h3>
+              <p>Every Extra Effort wears you down a step:</p>
+              <ol class="ladder three-step"><li>Fatigued</li><li>Exhausted</li><li>Incapacitated</li></ol>
+              <ul class="keylist">
+                <li><b>Fatigued</b>Half speed. Goes away after an hour's rest.</li>
+                <li><b>Exhausted</b>Half speed and &minus;2 on your rolls. Goes away after an hour's rest somewhere comfortable.</li>
+                <li><b>Incapacitated</b>You've pushed yourself until you dropped.</li>
+              </ul>
+              <p>Spending a Hero Point at the start of your turn lets you skip this cost.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9 -->
+        <section class="panel chapter" id="faq" aria-labelledby="faq-title">
+          <h2 id="faq-title"><span class="no">9</span>FAQ</h2>
+          <div class="faq-list">
+            <details><summary>Do I need the Mutants &amp; Masterminds books?</summary><p>No. The Third Edition rules are free online in the <a href="https://www.d20herosrd.com/" target="_blank" rel="noopener">open rules reference</a>, with every power, advantage and cost. It calls Power Points &ldquo;Character Points&rdquo; and Hero Points &ldquo;Victory Points&rdquo;, but they're the same thing. If you get stuck, ask in the Discord.</p></details>
+            <details><summary>Can I play a villain?</summary><p>Yes. Villains are built exactly like heroes, with the same points and the same Power Level. What makes them villains is what they do with it.</p></details>
+            <details><summary>Can I play someone with no powers?</summary><p>Yes. Everyone is PL 5 and starts with the same points, or rolls for them. Without powers, those points go into abilities, skills and advantages instead.</p></details>
+            <details><summary>What if I take the Gamble and roll low?</summary><p>You keep it. Taking the Gamble means accepting the result, high or low. No rerolls.</p></details>
+            <details><summary>Is the Gamble a better deal?</summary><p>Not on average. The roll averages exactly 75, the same as Safe. The Gamble only changes how far from 75 you might land.</p></details>
+            <details><summary>Why is 75 the Safe number?</summary><p>It's what the rules give a Power Level 5 character: 15 points for every level.</p></details>
+          </div>
+        </section>
+
+        <!-- 10 -->
+        <section class="panel chapter join" id="join" aria-labelledby="join-title">
+          <div>
+            <h2 id="join-title"><span class="no">10</span>Join the cast</h2>
+            <p>Season news, lore, character approval and start dates go out in our Discord first.</p>
+          </div>
+          <!-- TODO: replace with the real Discord invite link -->
+          <a class="discord" href="https://discord.gg/YOUR-INVITE" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.1 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.7 19.7 0 0 0 6-3c.5-5.2-.9-9.7-3.5-13.7ZM8 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/></svg>
+            Join the Discord
+          </a>
+        </section>
+      </div>
+
+      <nav class="toc" id="toc" aria-label="Contents">
+        <p class="toc-head">Contents</p>
+        <ol>
+          <li><a href="#setting">The setting</a></li>
+          <li><a href="#who-you-can-play">Who you can play</a></li>
+          <li><a href="#rules">Server rules</a></li>
+          <li><a href="#character-creation">Character creation</a></li>
+          <li><a href="#abilities">Abilities &amp; defenses</a></li>
+          <li><a href="#skills-and-powers">Skills, advantages &amp; powers</a></li>
+          <li><a href="#how-a-scene-plays-out">How a scene plays out</a></li>
+          <li><a href="#injury-and-death">Injury, death &amp; consequences</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#join">Join the cast</a></li>
+        </ol>
+      </nav>
+    </div>
+
+    <footer class="colophon">
+      <span>Anthology RP, 2026. A fan-run community.</span>
+      <span>Not affiliated with Funcom or Green Ronin Publishing. Mutants &amp; Masterminds is a trademark of Green Ronin Publishing.</span>
+    </footer>
+  </div>
+</main>
+
+<script>
+  (function () {
+    var body = document.body;
+    var stage = document.getElementById('stage');
+    var library = document.getElementById('library');
+    var bookBtn = document.getElementById('open-book');
+    var backBtn = document.getElementById('back');
+    var season = document.getElementById('season');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var ZOOM_MS = reduce ? 250 : 1700;
+    var timer = null;
+
+    // Each season has its own address. Change these two lines when the next season opens.
+    var SEASON_PATH = '/superheroes';
+    var SEASON_TITLE = 'Superheroes | Anthology RP';
+    var LIBRARY_TITLE = document.title;
+    function atSeason() {
+      return location.pathname.replace(/\/+$/, '').toLowerCase() === SEASON_PATH || location.hash === '#season';
+    }
+
+    function aimCamera() {
+      // move the stage so the open book ends up in the middle of the screen
+      body.classList.remove('zooming');
+      var r = bookBtn.getBoundingClientRect();
+      var dx = window.innerWidth / 2 - (r.left + r.width / 2);
+      var dy = window.innerHeight / 2 - (r.top + r.height / 2);
+      stage.style.setProperty('--dx', dx + 'px');
+      stage.style.setProperty('--dy', dy + 'px');
+    }
+
+    function enter(fromHistory) {
+      clearTimeout(timer);
+      // the camera only works from the room itself, so glide back up to it first
+      if (library.scrollTop > 2) {
+        library.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+        timer = setTimeout(function () { library.scrollTop = 0; enter(fromHistory); }, reduce ? 0 : 500);
+        return;
+      }
+      stage.classList.remove('hot');
+      aimCamera();
+      void stage.offsetWidth;
+      body.classList.add('zooming');
+      if (!fromHistory && !atSeason()) history.pushState({ season: true }, '', SEASON_PATH);
+      document.title = SEASON_TITLE;
+      timer = setTimeout(function () {
+        body.classList.add('in-season');
+        season.scrollTop = 0;
+        season.focus({ preventScroll: true });
+      }, ZOOM_MS);
+    }
+
+    function leave(fromHistory) {
+      if (!body.classList.contains('zooming')) return;
+      clearTimeout(timer);
+      body.classList.remove('in-season');
+      if (!fromHistory && atSeason()) {
+        // step back only if we opened the season from the library; a visitor who arrived on the link stays on the site
+        if (history.state && history.state.season) history.back();
+        else history.replaceState(null, '', '/');
+      }
+      document.title = LIBRARY_TITLE;
+      timer = setTimeout(function () {
+        body.classList.remove('zooming');
+        bookBtn.focus({ preventScroll: true });
+      }, 450);
+    }
+
+    document.querySelector('.to-about').addEventListener('click', function (e) {
+      e.preventDefault();
+      document.getElementById('about').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    });
+    // the book and its caption both open the season, and both wake the book up on hover
+    var bookLabel = document.getElementById('book-label');
+    [bookBtn, bookLabel].forEach(function (el) {
+      el.addEventListener('click', function () { enter(false); });
+      el.addEventListener('mouseenter', function () { if (!body.classList.contains('zooming')) stage.classList.add('hot'); });
+      el.addEventListener('mouseleave', function () { stage.classList.remove('hot'); });
+    });
+    bookBtn.addEventListener('focus', function () { if (bookBtn.matches(':focus-visible') && !body.classList.contains('zooming')) stage.classList.add('hot'); });
+    bookBtn.addEventListener('blur', function () { stage.classList.remove('hot'); });
+    backBtn.addEventListener('click', function () { leave(false); });
+
+    // contents: scroll inside the season page (a plain #link would close it) and track where you are
+    var toc = document.getElementById('toc');
+    var tocToggle = document.getElementById('toc-toggle');
+    var tocLinks = Array.prototype.slice.call(toc.querySelectorAll('a'));
+    function setToc(open) {
+      body.classList.toggle('toc-open', open);
+      tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    tocToggle.addEventListener('click', function (e) { e.stopPropagation(); setToc(!body.classList.contains('toc-open')); });
+    season.addEventListener('click', function (e) {
+      if (body.classList.contains('toc-open') && !toc.contains(e.target)) setToc(false);
+    });
+    tocLinks.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var id = a.getAttribute('href').slice(1);
+        document.getElementById(id).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        // shareable link to this section, e.g. /superheroes#character-creation
+        history.replaceState(history.state, '', SEASON_PATH + '#' + id);
+        setToc(false);
+      });
+    });
+    var chapters = tocLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    function markCurrent() {
+      var line = season.getBoundingClientRect().top + season.clientHeight * 0.3;
+      var current = 0;
+      chapters.forEach(function (c, i) { if (c.getBoundingClientRect().top <= line) current = i; });
+      if (season.scrollTop + season.clientHeight >= season.scrollHeight - 4) current = chapters.length - 1;
+      tocLinks.forEach(function (a, i) { a.classList.toggle('on', i === current); });
+    }
+    var ticking = false;
+    season.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; markCurrent(); });
+    });
+    markCurrent();
+    window.addEventListener('popstate', function () {
+      if (atSeason()) { if (!body.classList.contains('zooming')) enter(true); }
+      else leave(true);
+    });
+
+    // Arriving straight at the season's address skips the camera move.
+    if (atSeason()) {
+      var deep = location.hash && location.hash !== '#season' ? document.getElementById(location.hash.slice(1)) : null;
+      if (location.hash === '#season' || location.pathname.toLowerCase() !== SEASON_PATH) {
+        history.replaceState(null, '', SEASON_PATH);  // tidy old #season links and trailing slashes
+      }
+      document.title = SEASON_TITLE;
+      if (deep) requestAnimationFrame(function () { deep.scrollIntoView({ block: 'start' }); markCurrent(); });
+      aimCamera();
+      document.querySelectorAll('.stage, .layer, .glow, .page-flash, .season').forEach(function (el) { el.style.transition = 'none'; });
+      body.classList.add('zooming', 'in-season');
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        document.querySelectorAll('.stage, .layer, .glow, .page-flash, .season').forEach(function (el) { el.style.transition = ''; });
+      }); });
+    }
+  })();
+
+  // power cards: rank stepper
+  (function () {
+    // Measurements, rank -5 upward
+    var DIST = ['6 inches','1 foot','3 feet','6 feet','15 feet','30 feet','60 feet','120 feet','250 feet','500 feet','900 feet','1,800 feet','half a mile','1 mile','2 miles','4 miles','8 miles','16 miles','30 miles','60 miles','120 miles','250 miles','500 miles','1,000 miles','2,000 miles','4,000 miles'];
+    var MASS = ['1.5 lb','3 lb','6 lb','12 lb','25 lb','50 lb','100 lb','200 lb','400 lb','800 lb','1,600 lb','3,200 lb','3 tons','6 tons','12 tons','25 tons','50 tons','100 tons','200 tons','400 tons','800 tons','1,600 tons'];
+    var TIME = ['an eighth of a second','a quarter second','half a second','1 second','3 seconds','6 seconds','12 seconds','30 seconds','1 minute','2 minutes','4 minutes','8 minutes','15 minutes','30 minutes','1 hour','2 hours','4 hours','8 hours','16 hours','1 day','2 days','4 days','1 week','2 weeks','1 month'];
+    var VOL = ['1/32','1/16','1/8','1/4','1/2','1','2','4','8','15','30','60','125','250','500','1,000'];
+    var MPH = ['2','4','8','16','30','60','120','250','500','1,000','2,000','4,000'];
+    function at(arr, r) { return arr[Math.max(0, Math.min(arr.length - 1, r + 5))]; }
+    function mph(r) { return r < 0 ? 'under 2 mph, slower than walking' : 'about ' + MPH[Math.min(r, 11)] + ' mph'; }
+    function s(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+    function hitCap(r) { return 'At PL 5 your attack bonus with it can be +' + (10 - r) + ' at most.'; }
+    var NOROLL = 'At PL 5, attacks with no roll to hit stop at rank 5.';
+    var DEF = 'Counts toward your Dodge + Toughness and Parry + Toughness limits of 10.';
+
+    var R = {
+      'Damage': function (r) { return ['Target rolls Toughness against DC ' + (15 + r) + ' on its own. If it adds to your Strength, add your Strength too.', 'At PL 5, your attack bonus plus the total damage can\'t go over 10.']; },
+      'Blast': function (r) { return ['Target rolls Toughness against DC ' + (15 + r) + '.', hitCap(r)]; },
+      'Strike': function (r) { return ['Target rolls Toughness against DC 15 + your Strength + ' + r + '.', 'At PL 5, your attack bonus plus Strength plus this can\'t go over 10.']; },
+      'Energy Aura': { max: 5, f: function (r) { return ['Anyone touching you rolls Toughness against DC ' + (15 + r) + '.', NOROLL]; } },
+      'Affliction': function (r) { return ['Target rolls Fortitude or Will against DC ' + (10 + r) + '.', hitCap(r)]; },
+      'Dazzle': function (r) { return ['Target rolls Fortitude or Will against DC ' + (10 + r) + ' to keep the sense.', hitCap(r)]; },
+      'Snare': function (r) { return ['Target rolls Dodge against DC ' + (10 + r) + ' to stay free.', hitCap(r)]; },
+      'Sleep': function (r) { return ['Target rolls Fortitude against DC ' + (10 + r) + '.', hitCap(r)]; },
+      'Suffocation': function (r) { return ['Target rolls Fortitude against DC ' + (10 + r) + ', and it gets worse each time they fail.', hitCap(r)]; },
+      'Mental Blast': { max: 5, f: function (r) { return ['Target rolls Will against DC ' + (15 + r) + '.', NOROLL]; } },
+      'Mind Control': { max: 5, f: function (r) { return ['Target rolls Will against DC ' + (10 + r) + '.', NOROLL]; } },
+      'Weaken': function (r) { return ['Target rolls against DC ' + (10 + r) + ' and can lose up to ' + r + ' points of the trait. One comes back each round.', hitCap(r)]; },
+      'Nullify': function (r) { return ['You roll d20 + ' + r + ' against d20 + their power\'s rank, or their Will if that\'s higher.', hitCap(r)]; },
+
+      'Energy Absorption': function (r) { return ['When that kind of attack hits you, one trait goes up by its rank or ' + r + ', whichever is lower, then fades a point a turn.', 'Costs what the boosted trait normally costs.']; },
+      'Protection': function (r) { return ['+' + r + ' Toughness, always on.', DEF]; },
+      'Force Field': function (r) { return ['+' + r + ' Toughness while it\'s up.', DEF]; },
+      'Immunity': { steps: [1, 2, 5, 10, 20, 30], f: function (r) {
+        var t = { 1: 'One small thing, like disease, poison, aging or one kind of harsh weather.', 2: 'Critical hits, or never needing to breathe.', 5: 'One kind of harm, like fire or bullets, or all emotion effects.', 10: 'A whole family, like everything cold or everything fire, or never needing food, air or sleep.', 20: 'A very common kind of harm, like all blunt force or all energy.', 30: 'Everything resisted by Fortitude, or everything resisted by Will.' };
+        return [t[r], 'Ranks can also be split across several smaller immunities.']; } },
+      'Regeneration': function (r) { return [r >= 10 ? 'Shake off an injury every round, worst first.' : 'Shake off ' + s(r, 'injury', 'injuries') + ' a minute, worst first.']; },
+      'Immortality': { max: 20, f: function (r) { return [r >= 20 ? 'Back from death at the start of every round.' : 'Back from death after ' + at(TIME, 19 - r) + '.', 'You come back unhurt, but with no Hero Points.']; } },
+      'Deflect': function (r) { return ['Knock away an attack on someone else using ' + r + ' as your defense.', '−2 at medium range, −5 at long range.']; },
+
+      'Flight': function (r) { return ['Fly at ' + mph(r) + '.']; },
+      'Speed': function (r) { return ['Run at ' + mph(r) + '.', 'An ordinary person walks about 2 mph.']; },
+      'Super-Speed': function (r) { return ['Run at ' + mph(r) + ', +' + (4 * r) + ' initiative, and an hour\'s work done in ' + at(TIME, 9 - r) + '.']; },
+      'Leaping': function (r) { return ['Jump up to ' + at(DIST, r - 2) + ' from a standing start.']; },
+      'Swimming': function (r) { return ['Swim at ' + mph(r - 2) + '.']; },
+      'Teleport': function (r) { return ['Jump up to ' + at(DIST, r) + ' in an instant, carrying 50 lb.']; },
+      'Burrowing': function (r) { return ['Dig through soil at ' + mph(r - 5) + '.', 'One step slower through clay, two through rock.']; },
+      'Movement': function (r) { return [s(r, 'way', 'ways') + ' of getting around.', 'A few, like walking through walls, take 2 or 3 ranks.']; },
+
+      'Senses': function (r) { return [s(r, 'point', 'points') + ' of extra senses.', 'Low-light vision costs 1. Seeing in total darkness costs 2.']; },
+      'Communication': { max: 5, f: function (r) { return [['Up to 100 feet away.', 'Up to a mile away.', 'Across a whole region.', 'Anywhere in the world.', 'Anywhere at all.'][r - 1]]; } },
+      'Comprehend': function (r) { return [s(r, 'rank', 'ranks') + ' of understanding.', 'Talking with animals takes 2. Every spoken language takes 2.']; },
+      'Concealment': function (r) { return ['Hidden from ' + s(r, 'sense', 'senses') + '.', 'Sight costs double, so hiding from every kind of sight takes 4.']; },
+      'Mind Reading': function (r) { return ['You roll d20 + ' + r + ' against their Will. Each degree you win by reaches a layer deeper.']; },
+      'Remote Sensing': function (r) { return ['Send your senses up to ' + at(DIST, r) + ' away.', 'Each extra sense you send raises the price per rank.']; },
+
+      'Move Object': function (r) { return ['Lift up to ' + at(MASS, r) + ' from a distance, as if with Strength ' + r + '.']; },
+      'Element Control': function (r) { return ['Move up to ' + at(MASS, r) + ' of your element, as if with Strength ' + r + '.']; },
+      'Create': function (r) { return ['Objects up to ' + at(VOL, r) + ' cubic feet, with Toughness ' + r + '.']; },
+      'Environment': function (r) { return ['Changes everything within ' + at(DIST, r - 1) + ' of you.']; },
+      'Illusion': function (r) { return ['Fills up to ' + at(VOL, r) + ' cubic feet. Seeing through it takes Insight against DC ' + (10 + r) + '.']; },
+      'Transform': function (r) { return ['Changes up to ' + at(MASS, r - 6) + ' at a time.']; },
+      'Summon': function (r) { return ['One minion built on ' + (15 * r) + ' points, up to PL ' + r + '.']; },
+      'Duplication': function (r) { return ['A copy built on ' + (15 * r) + ' points, up to PL ' + r + '.', 'A full copy of a 75-point character takes rank 5.']; },
+      'Luck Control': { max: 4, f: function (r) { return [s(r, 'trick', 'tricks') + ' from the list: spend Hero Points for others, hand yours over, cancel someone\'s luck, or force a reroll.']; } },
+
+      'Healing': function (r) { return ['Roll d20 + ' + r + ' against DC 10 and clear one injury per degree.', '+' + r + ' to their next roll against disease or poison.']; },
+      'Enhanced Trait': function (r) { return ['+' + r + ' to one ability, skill or defense.', 'Costs what that trait normally costs.']; },
+      'Growth': function (r) { return ['+' + r + ' Strength and Stamina, −' + Math.ceil(r / 2) + ' Dodge and Parry, −' + r + ' Stealth.', r >= 8 ? 'Around 30 feet tall.' : 'Every 4 ranks you\'re a size bigger.']; },
+      'Shrinking': function (r) { return ['+' + Math.floor(r / 2) + ' Dodge and Parry, +' + r + ' Stealth' + (r >= 4 ? ', −' + Math.floor(r / 4) + ' Strength' : '') + '.', 'Every 4 ranks you\'re a size smaller.']; },
+      'Elongation': function (r) { return ['Reach up to ' + at(DIST, r - 2) + ', and +' + r + ' to grab.']; },
+      'Insubstantial': { max: 4, f: function (r) { return [['Liquid. Flow through gaps and slip out of holds.', 'Gas. Physical blows pass through you.', 'Energy. Physical blows pass through, and so do some walls.', 'Ghost. Walk through walls. Only mental and sensory attacks reach you.'][r - 1]]; } },
+      'Morph': { max: 4, f: function (r) { return [['One other look.', 'Any of a narrow group, like people your size.', 'Any of a broad group, like all animals.', 'Any shape the same weight as you.'][r - 1], '+20 to Deception when disguised.']; } },
+      'Shapeshift': function (r) { return ['Take on ' + (5 * r) + ' points of the creature\'s traits.']; },
+      'Mimic': function (r) { return ['Copy up to ' + (5 * r) + ' points of someone\'s traits.']; },
+      'Extra Limbs': function (r) { return [s(r, 'extra limb', 'extra limbs') + '.', 'They help you grab. They don\'t give you more actions.']; },
+      'Quickness': function (r) { return ['An hour\'s routine work done in ' + at(TIME, 9 - r) + '.']; },
+      'Power-Lifting': function (r) { return ['Lift as if your Strength were ' + r + ' higher. Every rank doubles the weight.']; },
+      'Variable': function (r) { return ['A pool of ' + (5 * r) + ' points to reshape into powers.']; },
+      'Feature': function (r) { return [s(r, 'small trick', 'small tricks') + '.']; },
+
+      'Acidic Secretions': function (r) { return ['Toughness against DC ' + (15 + r) + ', then again next round.', hitCap(r)]; },
+      'Acidic Spit': function (r) { return ['Toughness against DC ' + (15 + r) + ', then again next round.', hitCap(r)]; },
+      'Acidic Spray': { max: 5, f: function (r) { return ['Everyone in the cone rolls Toughness against DC ' + (15 + r) + ', then again next round. A good Dodge roll halves it.', 'Area attacks need no roll to hit, so they stop at rank 5 at PL 5.']; } },
+      'Slice': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + ', with +2 to hit.', 'At PL 5, your attack bonus plus Strength plus this can\'t go over 10.']; },
+      'Powerful Bite': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + ', and it bites through armor that would stop weaker hits.', 'Costs 1 per rank up to your Strength, then 2 per rank.']; },
+      'Scorpion Stinger': function (r) { return ['Toughness against DC ' + (15 + r) + ', and Fortitude against DC ' + (10 + r) + ' or lose up to ' + r + ' points of one ability.', hitCap(r)]; },
+      'Paralyzing Bite': function (r) { return ['Fortitude against DC ' + (10 + r) + '. Slowed, then rooted, then paralyzed.', hitCap(r)]; },
+      'Diseased Bite': function (r) { return ['Fortitude against DC ' + (10 + r) + ' or lose up to ' + r + ' points of one ability. It worsens every hour.', hitCap(r)]; },
+      'Entangle': function (r) { return ['Dodge against DC ' + (10 + r) + '. Slowed and open, then stuck and helpless.', hitCap(r)]; },
+      'Mire': function (r) { return ['Dodge against DC ' + (10 + r) + '. Slowed and open, then stuck and helpless.', 'Only where there\'s mud, snow or plants to work with.']; },
+      'Lull': { max: 5, f: function (r) { return ['Will against DC ' + (10 + r) + '. Dazed, then stunned, then out.', NOROLL]; } },
+      'Screech': { max: 5, f: function (r) { return ['Everyone in the burst rolls Fortitude against DC ' + (10 + r) + '. Hearing dulled, then gone.', 'Area attacks need no roll to hit, so they stop at rank 5 at PL 5.']; } },
+      'Suffocating Spit': function (r) { return ['Dodge against DC ' + (10 + r) + ' to avoid it. Then dazed, stunned and out, worse each round.', hitCap(r)]; },
+      'Cold Aura': function (r) { return ['Freezing cold everywhere within ' + at(DIST, r - 1) + ' of you.']; },
+      'Appendage Grab': function (r) { return [s(r, 'grasping limb', 'grasping limbs') + ', and you can grab without being left open.']; },
+      'Phantom Army of Limbs': function (r) { return [s(r, 'limb', 'limbs') + ' that can reach out from anywhere nearby.']; },
+      'Fast Healer': function (r) { return [r >= 10 ? 'Shake off an injury every round, even lasting ones.' : 'Shake off ' + s(r, 'injury', 'injuries') + ' a minute, even lasting ones.']; },
+      'Scaly Tough': function (r) { return ['+' + r + ' Toughness, and weak hits can\'t get through at all.', DEF]; },
+      'Protection Field': function (r) { return ['+' + r + ' Toughness while it\'s up, and weak hits can\'t get through at all.', DEF]; },
+      'Damage Berserker': function (r) { return ['Each hit of that kind gives you up to +' + r + ' Strength for a while, and +' + r + ' Toughness against it that weak hits can\'t pass.', DEF]; },
+      'Super-Dense': function (r) { return ['+' + r + ' Strength and Stamina, and much heavier, without getting any bigger.']; },
+      'Tongue Lash': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + '.', 'Reach costs 1 more point per 5 feet.']; },
+      'Tongue Snare': { cost: function (r) { return r + ' ranks \u00F7 2 = ' + Math.ceil(r / 2) + ' PP'; }, f: function (r) { return ['Pull up to ' + at(MASS, r) + ' toward you, as if with Strength ' + r + '.']; } },
+      'Possession': { max: 5, f: function (r) { return ['Will against DC ' + (10 + r) + '. Dazed, then following your orders, then yours completely.', NOROLL]; } },
+      'Telekinesis': function (r) { return ['Lift up to ' + at(MASS, r) + ' with Strength ' + r + ', or hit with it for Toughness DC ' + (15 + r) + '.']; },
+      'Regenerative Absorption': function (r) { return ['Hits of that kind heal you, up to ' + r + ' extra, fading. +' + r + ' Toughness against them that weak hits can\'t pass.', DEF]; },
+      'Regenerative Absorption Plus': function (r) { return ['Any hit heals you, up to ' + r + ' extra, fading. +' + r + ' Toughness that weak hits can\'t pass.', DEF]; },
+      'Damage Berserker Plus': function (r) { return ['Any hit gives you up to +' + r + ' Strength for a while, and +' + r + ' Toughness that weak hits can\'t pass.', DEF]; },
+      'Improved Reflexive Immunity': function (r) { return [(5 * r) + ' points of immunity, shifted on the spot to whatever is hurting you.']; },
+      'Superior Deflection': function (r) { return ['Knock away an attack on someone else using ' + r + ' as your defense, and send it back at the attacker.', '\u22122 at medium range, \u22125 at long range.']; }
+    };
+
+    document.querySelectorAll('.pw-list:not(.adv) > li').forEach(function (li) {
+      var name = li.querySelector('.pw-name').textContent.trim();
+      var def = R[li.dataset.rk || name]; if (!def) return;
+      var f = typeof def === 'function' ? def : def.f;
+      var steps = def.steps || [];
+      if (!steps.length) for (var i = 1; i <= (def.max || 10); i++) steps.push(i);
+      var cost = li.querySelector('.pw-cost');
+      var m = cost.textContent.match(/^(?:(\d+) PP \+ )?(\d+)(?: to (\d+))? PP per rank/);
+      var flat = m && m[1] ? +m[1] : 0, lo = m ? +m[2] : 0, hi = m && m[3] ? +m[3] : lo;
+      var idx = Math.max(0, steps.indexOf(Math.min(5, steps[steps.length - 1])));
+
+      var box = document.createElement('p'); box.className = 'pw-at'; box.setAttribute('aria-live', 'polite');
+      cost.parentNode.insertBefore(box, cost);
+      var base = cost.firstChild.nodeValue || cost.textContent;
+      cost.textContent = ''; cost.classList.add('stepper');
+      var down = document.createElement('button'), up = document.createElement('button');
+      down.type = up.type = 'button'; down.className = up.className = 'pw-step';
+      down.textContent = '◀'; up.textContent = '▶';
+      down.setAttribute('aria-label', 'Lower ' + name + ' rank'); up.setAttribute('aria-label', 'Raise ' + name + ' rank');
+      var rn = document.createElement('span'); rn.className = 'pw-rn';
+      var em = document.createElement('em');
+      cost.append(down, rn, up, em);
+      function show() {
+        var r = steps[idx], out = f(r);
+        box.innerHTML = '';
+        var b = document.createElement('b'); b.textContent = 'At rank ' + r; box.appendChild(b);
+        box.appendChild(document.createTextNode(out[0]));
+        if (out[1]) { var sm = document.createElement('small'); sm.textContent = out[1]; box.appendChild(sm); }
+        rn.innerHTML = 'Rank <b>' + r + '</b>';
+        var pre = flat ? flat + ' + ' : '';
+        if (def.cost) { em.textContent = def.cost(r); } else
+        em.textContent = !lo ? base.trim() : (hi > lo ? pre + lo + '\u2013' + hi + ' \u00D7 ' + r + ' = ' + (flat + lo * r) + '\u2013' + (flat + hi * r) + ' PP' : pre + lo + ' \u00D7 ' + r + ' = ' + (flat + lo * r) + ' PP');
+        down.disabled = idx === 0; up.disabled = idx === steps.length - 1;
+      }
+      down.addEventListener('click', function () { if (idx > 0) { idx--; show(); } });
+      up.addEventListener('click', function () { if (idx < steps.length - 1) { idx++; show(); } });
+      show();
+    });
+  })();
+
+  // advantage + power catalogs: category tabs + search
+  document.querySelectorAll('.catalog').forEach(function (box) {
+    var tabs = box.querySelectorAll('.pw-tabs button');
+    var input = box.querySelector('.pw-search input');
+    var items = box.querySelectorAll('.pw-list > li');
+    var empty = box.querySelector('.pw-empty');
+    if (!tabs.length || !input) return;
+    var cat = 'all';
+    function apply() {
+      var q = input.value.trim().toLowerCase(), shown = 0;
+      items.forEach(function (li) {
+        var ok = (cat === 'all' || li.dataset.cat === cat) && (!q || li.textContent.toLowerCase().indexOf(q) !== -1);
+        li.hidden = !ok; if (ok) shown++;
+      });
+      empty.hidden = shown > 0;
+    }
+    tabs.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.classList.contains('on'));
+      b.addEventListener('click', function () {
+        cat = b.dataset.cat;
+        tabs.forEach(function (t) { t.classList.toggle('on', t === b); t.setAttribute('aria-pressed', t === b); });
+        apply();
+      });
+    });
+    input.addEventListener('input', apply);
+  });
+</script>
+</body>
+</html>

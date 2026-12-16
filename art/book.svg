@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2520 1080" width="2520" height="1080">
+  <!-- PLACEHOLDER ART: front layer (the open book on the table). Transparent everywhere else. Replace with final art of the same size. -->
+  <defs>
+    <linearGradient id="pageL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#efe4c8"/>
+      <stop offset=".8" stop-color="#e2d3b0"/>
+      <stop offset="1" stop-color="#b9a780"/>
+    </linearGradient>
+    <linearGradient id="pageR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b9a780"/>
+      <stop offset=".2" stop-color="#e2d3b0"/>
+      <stop offset="1" stop-color="#efe4c8"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="1260" cy="915" r="420" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1 0 0 .18 0 750)">
+      <stop offset="0" stop-color="#000" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- shadow on the table -->
+  <ellipse cx="1260" cy="915" rx="420" ry="40" fill="#000" opacity=".45"/>
+
+  <!-- leather cover under the pages -->
+  <path d="M938 712 Q1100 688 1260 700 Q1420 688 1582 712 L1642 916 Q1450 892 1260 908 Q1070 892 878 916 Z" fill="#3c2114"/>
+  <path d="M878 916 Q1070 892 1260 908 Q1450 892 1642 916 L1642 926 Q1450 902 1260 918 Q1070 902 878 926 Z" fill="#20110a"/>
+
+  <!-- page block edges -->
+  <path d="M952 708 Q1105 686 1256 699 L1256 896 Q1100 880 904 904 Z" fill="#c9b994"/>
+  <path d="M1264 699 Q1415 686 1568 708 L1616 904 Q1420 880 1264 896 Z" fill="#c9b994"/>
+
+  <!-- pages -->
+  <path d="M960 702 Q1110 680 1256 694 L1256 888 Q1100 872 912 896 Z" fill="url(#pageL)"/>
+  <path d="M1264 694 Q1410 680 1560 702 L1608 896 Q1420 872 1264 888 Z" fill="url(#pageR)"/>
+  <rect x="1255" y="692" width="10" height="198" fill="#9f8c66" opacity=".6"/>
+
+  <!-- left page: a heading mark and lines of text -->
+  <g stroke="#6e5a3c" stroke-linecap="round" fill="none">
+    <path d="M1020 722 Q1080 714 1150 717" stroke-width="7" opacity=".55"/>
+    <g stroke-width="3.2" opacity=".42" stroke-dasharray="46 9 24 9 60 9 30 9 40 9">
+      <path d="M970 748 Q1110 734 1238 744"/>
+      <path d="M966 766 Q1108 752 1238 762"/>
+      <path d="M961 784 Q1106 770 1238 780"/>
+      <path d="M957 802 Q1104 788 1238 798"/>
+      <path d="M952 820 Q1102 806 1238 816"/>
+      <path d="M948 838 Q1100 824 1238 834"/>
+      <path d="M943 856 Q1098 842 1238 852"/>
+      <path d="M939 874 Q1096 860 1200 868"/>
+    </g>
+  </g>
+
+  <!-- right page: a few lines and a sketch of a caped figure (this season) -->
+  <g stroke="#6e5a3c" stroke-linecap="round" fill="none" stroke-width="3.2" opacity=".42" stroke-dasharray="38 9 52 9 26 9 44 9">
+    <path d="M1282 724 Q1410 712 1552 724"/>
+    <path d="M1282 742 Q1412 730 1556 742"/>
+    <path d="M1282 760 Q1414 748 1560 760"/>
+  </g>
+  <g fill="#4e3b25" opacity=".75">
+    <circle cx="1430" cy="790" r="9"/>
+    <path d="M1430 799 L1452 806 L1474 780 L1478 784 L1458 816 L1450 846 L1482 880 L1378 880 L1410 846 L1404 816 L1382 784 L1386 780 L1408 806 Z"/>
+  </g>
+  <path d="M1380 880 Q1430 868 1480 880" stroke="#4e3b25" stroke-width="2" fill="none" opacity=".5"/>
+</svg>
