@@ -387,7 +387,7 @@
   .page .skills col.rk { width: 3.8em; }
   .page .skills col.tt { width: 3.4em; }
   .page .skills td.tt { font: 400 1.1em/1 var(--head); }
-  .page .skills tr.none td { color: #888; }
+  .page .skills tr.nil td { color: #888; }
   .page .skills tr.grp td { font-weight: 700; }
   .page .skills tr.sub td:first-child { padding-left: 1.4em; }
   .page .skills .trn { font-size: .85em; margin-left: .2em; }
@@ -1154,14 +1154,14 @@
       var abl = s.ab.toUpperCase();
       if (S.SPECIALIZED[s.n]) {
         var subs = c.skills.filter(function (x) { return x.n === s.n && x.s !== undefined; });
-        rows += '<tr class="grp' + (subs.length ? '' : ' none') + '"><td>' + esc(s.n) + '</td><td class="r">' + abl + ' ' + c.ab[s.ab] + '</td><td></td><td class="r tt">' + (subs.length ? '' : '&mdash;') + '</td></tr>';
+        rows += '<tr class="grp' + (subs.length ? '' : ' nil') + '"><td>' + esc(s.n) + '</td><td class="r">' + abl + ' ' + c.ab[s.ab] + '</td><td></td><td class="r tt">' + (subs.length ? '' : '&mdash;') + '</td></tr>';
         subs.forEach(function (x) {
           rows += '<tr class="sub"><td>' + esc(x.s || '(not named yet)') + '</td><td></td><td class="r">' + x.r + (x.other ? ' +' + x.other : '') + '</td><td class="r tt">' + sgn(x.total) + '</td></tr>';
         });
       } else {
         var x = c.skills.find(function (y) { return y.n === s.n && y.s === undefined; });
         var usable = x.r > 0 || !s.trained; if (s.trained) trainedOnly = true;
-        rows += '<tr' + (x.has ? '' : ' class="none"') + '><td>' + esc(s.n) + (s.trained ? '<span class="trn" title="Needs ranks to use">&dagger;</span>' : '') + '</td><td class="r">' + abl + ' ' + x.abv + '</td>' +
+        rows += '<tr' + (x.has ? '' : ' class="nil"') + '><td>' + esc(s.n) + (s.trained ? '<span class="trn" title="Needs ranks to use">&dagger;</span>' : '') + '</td><td class="r">' + abl + ' ' + x.abv + '</td>' +
           '<td class="r">' + (x.r ? x.r + (x.other ? ' +' + x.other : '') : x.other ? '+' + x.other : '') + '</td><td class="r tt">' + (usable ? sgn(x.total) : '&mdash;') + '</td></tr>';
       }
     });
