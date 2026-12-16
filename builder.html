@@ -584,7 +584,10 @@
     return named || busy ? x : null;
   }
   function roster(msg) {
-    return flush().then(function () { return api('GET', '/api/characters'); }).then(function (r) {
+    return flush().then(function () {
+      return Promise.all([api('GET', '/api/characters'), api('GET', '/api/me')]);
+    }).then(function (x) {
+      var r = x[0]; if (x[1].ok && x[1].data.signedIn) me = x[1].data;
       if (r.status === 401) return showGate('signin');
       if (!r.ok) throw new Error(r.status);
       enterGate('roster');
