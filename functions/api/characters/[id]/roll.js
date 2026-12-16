@@ -1,0 +1,22 @@
+import { json, fail, requireUser, loadChar, die, withServerFacts, check } from '../../../../lib/server.js';
+
+// The Gamble: 2d10 + 64, rolled once, here, and kept.
+export async function onRequestPost({ request, env, params }) {
+  const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
+  const row = await loadChar(env, params.id);
+  if (!row || row.steamid !== u.s.sid) return fail(404, 'No character here.');
+  if (row.roll_total) return fail(409, 'This character has already rolled.', { roll: { a: row.roll_a, b: row.roll_b, total: row.roll_total } });
+  if (row.status === 'approved') return fail(409, 'This character is already approved.');
+  const a = die(10), b = die(10), total = a + b + 64, now = Date.now();
+  // Only the first roll can land, even if two requests race.
+  const r = await env.DB.prepare(
+    'UPDATE characters SET roll_a = ?, roll_b = ?, roll_total = ?, rolled_at = ?, updated_at = ? WHERE id = ? AND roll_total IS NULL'
+  ).bind(a, b, total, now, now, row.id).run();
+  if (!r.meta || r.meta.changes !== 1) return fail(409, 'This character has already rolled.');
+  const fresh = await loadChar(env, row.id);
+  const data = withServerFacts(fresh, JSON.parse(fresh.data));
+  const c = check(data);
+  await env.DB.prepare('UPDATE characters SET data = ?, budget = ?, spent = ?, ok = ?, issues = ? WHERE id = ?')
+    .bind(JSON.stringify(data), c.budget, c.spent, c.ok ? 1 : 0, JSON.stringify(c.issues), row.id).run();
+  return json({ roll: { a, b, total } });
+}

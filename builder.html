@@ -39,13 +39,42 @@
   .top h1 b { font-weight: 400; color: #f3ead6; text-shadow: -.06em 0 0 var(--magenta), .06em .04em 0 var(--acid); margin-right: .35em; }
   .top h1 span { color: #b7a6d8; }
   .tally-pill {
-    margin-left: auto; display: flex; align-items: baseline; gap: .35em;
+    display: flex; align-items: baseline; gap: .35em;
     background: #f3ead6; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px;
     padding: .2em .9em; font-family: var(--head); font-size: 1.15em; white-space: nowrap; text-decoration: none;
   }
   .tally-pill small { font-family: var(--body); font-weight: 700; font-size: .62em; }
   .tally-pill.over { background: var(--red); color: #fff; }
   .tally-pill.done { background: var(--acid); }
+  .acct { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: .86em; color: #c8b8e6; white-space: nowrap; min-width: 0; }
+  .acct img { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #6b55a0; }
+  .acct .who { overflow: hidden; text-overflow: ellipsis; max-width: 14em; }
+  .acct .lnk { background: none; border: 0; padding: 0; font: inherit; color: #c8b8e6; text-decoration: underline; cursor: pointer; }
+  .acct .lnk:hover { color: #fff; }
+  .acct .saved { color: #9f8fc4; }
+  .acct .saved.bad { color: #ff9c8c; }
+
+  /* signed out, and the list of characters */
+  .gate-mode .tally-pill, .gate-mode .steps, .gate-mode .side { display: none; }
+  .gate-mode .app { grid-template-columns: minmax(0, 1fr); }
+  .signin { max-width: 760px; }
+  .btn.steam { display: inline-block; text-decoration: none; font-size: 1.1em; padding: .6em 1.2em; margin: .3em 0 .8em; }
+  .roster-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 1em 0; }
+  .roster { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .roster > li { border: 2px solid var(--ink); border-left: 8px solid var(--sc, var(--line)); border-radius: 8px; background: #fff; padding: .8em 1em; display: grid; gap: 4px; align-content: start; }
+  .roster .rn { font: 400 1.5em/1.05 var(--head); text-transform: uppercase; overflow-wrap: anywhere; }
+  .roster .rp, .roster .rd, .roster .ro { font-size: .88em; color: #4f4536; }
+  .roster .rnote { margin: 4px 0 0; font-size: .9em; padding: .4em .6em; background: #fdf0ee; border-radius: 6px; }
+  .roster .ra { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+  .stt { display: inline-block; font-size: .74em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .15em .6em; border: 2px solid var(--ink); border-radius: 999px; background: var(--sc, #fff); width: max-content; }
+  .st-draft { --sc: #e7dfcc; } .st-submitted { --sc: var(--yellow); } .st-changes { --sc: #f2a097; } .st-approved { --sc: var(--acid); }
+  .status { display: grid; gap: 8px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 2px dashed var(--line); }
+  .status p { margin: 0; }
+  .status .btn { justify-self: start; }
+  .status textarea { min-height: 4.5em; }
+  .status .ra { display: flex; gap: 10px; flex-wrap: wrap; }
+  .only-narrow { display: none; }
+  .roll-btn { margin-top: 1em; font-size: 1.1em; }
 
   /* layout */
   .app {
@@ -361,6 +390,9 @@
     .app { grid-template-columns: minmax(0, 1fr); padding: 10px; }
     .top { gap: 10px; }
     .top h1 span { display: none; }
+    .acct .who, .acct img, .acct .saved { display: none; }
+    .stage .only-narrow { display: grid; }
+    body:has(.stage .only-narrow) .side .status { display: none; }
     .top .back span { display: none; }
     .side { position: static; max-height: none; overflow: visible; padding: 0; }
     .side .tally-panel { display: none; }
@@ -399,12 +431,13 @@
 <header class="top">
   <a class="back" href="/mutants#character-creation">&lsaquo; <span>Back to the season</span></a>
   <h1><b>Mutants</b><span>Character builder</span></h1>
+  <div class="acct" id="acct"></div>
   <a class="tally-pill" href="#" data-a="step" data-v="sheet" id="pill"><span id="pill-n">0</span><small id="pill-of">of 75 points</small></a>
 </header>
 
 <div class="app">
   <ol class="steps" id="steps" aria-label="Steps"></ol>
-  <main class="stage" id="stage" aria-live="off"><div class="panel"><p>Loading the rules&hellip;</p></div></main>
+  <main class="stage" id="stage" aria-live="off"><div class="panel"><p>Loading&hellip;</p></div></main>
   <aside class="side" id="side" aria-label="Your character so far"></aside>
 </div>
 
@@ -418,10 +451,11 @@
   'use strict';
   var S = window.ANTH_SHEET, RANKS = window.ANTH_RANKS || {};
   var KEY = 'anthology.mutants.character';
-  var rules, ch, calc, step = 'who';
+  var rules, ch, calc, step = 'points';
+  // Build first, then decide who this person is.
   var STEPS = [
-    ['who', 'Who you are'], ['story', 'Your story'], ['points', 'Starting points'], ['abil', 'Abilities'],
-    ['def', 'Defenses'], ['skills', 'Skills'], ['adv', 'Advantages'], ['powers', 'Powers'], ['gear', 'Gear'], ['sheet', 'Your sheet']
+    ['points', 'Starting points'], ['abil', 'Abilities'], ['def', 'Defenses'], ['skills', 'Skills'], ['adv', 'Advantages'],
+    ['powers', 'Powers'], ['gear', 'Gear'], ['who', 'Who you are'], ['story', 'Your story'], ['sheet', 'Your sheet']
   ];
   var ABDESC = {
     str: 'Lifting, carrying, and how hard you hit.', sta: 'Health and endurance. Your Toughness and Fortitude start here.',
@@ -466,11 +500,205 @@
   function rankMax(n) { var d = ranksDef(n); return d && d.max ? d.max : d && d.steps ? d.steps[d.steps.length - 1] : 20; }
   function uid() { return Math.random().toString(36).slice(2, 9); }
 
-  /* ---------- storage ---------- */
-  function load() {
-    var base = S.blank();
-    try { var raw = localStorage.getItem(KEY); if (raw) return merge(base, JSON.parse(raw)); } catch (e) {}
-    return base;
+  /* ---------- the account, and saving to it ---------- */
+  var me = null, cur = null, locked = false, gate = '';
+  var dirty = false, inflight = null, saveT, retryT;
+  var STATUS = { draft: 'Draft', submitted: 'With staff', changes: 'Sent back', approved: 'Approved' };
+  // Actions that still work on a sheet you can only look at.
+  var FREE = { step: 1, advcat: 1, pwcat: 1, print: 1, copy: 1, download: 1, submit: 1, review: 1, roster: 1, signout: 1, open: 1, 'new': 1, delchar: 1, load: 1, 'import-local': 1, 'discard-local': 1 };
+  function api(method, path, data) {
+    var o = { method: method, credentials: 'same-origin', headers: {} };
+    if (data !== undefined) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(data); }
+    return fetch(path, o).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, data: j }; });
+    });
+  }
+  function when(ms) {
+    if (!ms) return '';
+    var d = new Date(ms), now = new Date();
+    return d.toDateString() === now.toDateString() ? 'today at ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) :
+      d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+  }
+  function setSaved(msg, bad) { var el = $('#saved'); if (el) { el.textContent = msg; el.className = 'saved' + (bad ? ' bad' : ''); } }
+  function save() {
+    if (!cur || locked) return;
+    dirty = true; setSaved('Saving…');
+    clearTimeout(saveT); saveT = setTimeout(flush, 900);
+  }
+  // Send the latest version now. Resolves true once nothing is waiting to be saved.
+  function flush() {
+    clearTimeout(saveT); clearTimeout(retryT);
+    if (inflight) return inflight.then(flush);
+    if (!cur || !dirty || locked) return Promise.resolve(!dirty);
+    dirty = false;
+    var id = cur.id;
+    inflight = api('PUT', '/api/characters/' + encodeURIComponent(id), { data: ch }).then(function (r) {
+      inflight = null;
+      if (r.ok) {
+        if (cur && cur.id === id && cur.status !== r.data.status) { cur.status = r.data.status; paintStatus(); }
+        if (!dirty) setSaved('Saved');
+        return true;
+      }
+      if (r.status === 401) { showGate('signin'); return false; }
+      if (r.status === 409) { openChar(id, step); return false; }
+      if (r.status >= 500 || r.status === 429) throw new Error(r.status);
+      dirty = true; setSaved(r.data.error || 'Not saved', true); return false;
+    }).catch(function () {
+      inflight = null; dirty = true; setSaved('Not saved yet. Trying again…', true);
+      retryT = setTimeout(flush, 5000); return false;
+    });
+    return inflight;
+  }
+  function paintAcct() {
+    $('#acct').innerHTML = me && me.signedIn ? (cur ? '<span class="saved" id="saved"></span><button type="button" class="lnk" data-a="roster">Your characters</button>' : '') +
+      (me.avatar ? '<img src="' + esc(me.avatar) + '" alt="">' : '') + '<span class="who">' + esc(me.name || 'Signed in') + '</span>' +
+      '<button type="button" class="lnk" data-a="signout">Sign out</button>' : '';
+  }
+  function enterGate(kind) {
+    gate = kind; cur = null; locked = false; dirty = false;
+    document.body.classList.add('gate-mode'); document.body.classList.remove('locked');
+    $('#steps').innerHTML = ''; $('#side').innerHTML = '';
+    paintAcct();
+  }
+  function showGate(kind) {
+    enterGate(kind);
+    var why = new URLSearchParams(location.search).get('signin'), h;
+    if (kind === 'closed') {
+      h = '<div class="panel signin"><h2>Not open yet</h2><p class="lede">Characters are kept on your Steam account, and that part of the site is still being switched on. Check back soon, or ask in the Discord.</p></div>';
+    } else {
+      var back = '/builder' + (new URLSearchParams(location.search).get('c') ? '?c=' + encodeURIComponent(new URLSearchParams(location.search).get('c')) : '');
+      h = '<div class="panel signin"><h2>Sign in to make a character</h2>' +
+        '<p class="lede">Every character is kept on your Steam account. That way staff can read it, you can pick it up on any computer, and it follows you into the game.</p>' +
+        (why === 'cancelled' ? '<p class="note">You came back from Steam without signing in.</p>' : why ? '<p class="note">Steam didn’t confirm the sign-in. Try again.</p>' : '') +
+        '<a class="btn go steam" href="/api/auth/steam/login?next=' + encodeURIComponent(back) + '">Sign in through Steam</a>' +
+        '<p class="hint">You sign in on Steam’s own page, so we never see your password. We get your Steam ID, your Steam name and your profile picture.</p></div>';
+    }
+    $('#stage').innerHTML = h;
+  }
+  function fatal(msg) { enterGate('error'); $('#stage').innerHTML = '<div class="panel"><h2>Something went wrong</h2><p>' + esc(msg) + '</p></div>'; }
+
+  function localDraft() {
+    try { var x = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
+    if (!x || typeof x !== 'object') return null;
+    var named = x.id && (x.id.hero || x.id.name), busy = (x.powers || []).length || (x.story && x.story.mutation);
+    return named || busy ? x : null;
+  }
+  function roster(msg) {
+    return flush().then(function () { return api('GET', '/api/characters'); }).then(function (r) {
+      if (r.status === 401) return showGate('signin');
+      if (!r.ok) throw new Error(r.status);
+      enterGate('roster');
+      try { history.replaceState(null, '', '/builder'); } catch (e) {}
+      var list = r.data.characters, old = localDraft();
+      var h = '<div class="panel"><h2>Your characters</h2><p class="lede">' + (list.length ? 'Everyone you’ve made, kept on your Steam account. Pick up where you left off, or start someone new.' :
+        'You haven’t made anyone yet. A character is kept on your Steam account from the first thing you type.') + '</p>';
+      if (msg) h += '<p class="note">' + esc(msg) + '</p>';
+      if (old) h += '<p class="note">You started <b>' + esc(old.id.hero || old.id.name || 'a character') + '</b> on this computer before characters were kept on accounts. ' +
+        '<button type="button" class="btn small go" data-a="import-local">Save it to my account</button> <button type="button" class="btn x" data-a="discard-local">Throw it away</button></p>';
+      h += '<div class="roster-top"><button type="button" class="btn go" data-a="new"' + (list.length >= 10 ? ' disabled' : '') + '>Make a new character</button>' +
+        '<button type="button" class="btn" data-a="load">Bring in a downloaded copy</button></div>';
+      if (list.length) h += '<ul class="roster">' + list.map(function (c) {
+        return '<li class="st-' + c.status + '"><span class="stt">' + STATUS[c.status] + '</span><b class="rn">' + esc(c.name) + '</b>' +
+          '<span class="rp">' + c.spent + ' of ' + c.budget + ' points' + (c.rolled ? ' (rolled)' : '') + '</span><span class="rd">Changed ' + when(c.updated_at) + '</span>' +
+          (c.status === 'changes' && c.staff_note ? '<p class="rnote"><b>Staff:</b> ' + esc(c.staff_note) + '</p>' : '') +
+          '<div class="ra"><button type="button" class="btn small go" data-a="open" data-v="' + esc(c.id) + '">' + (c.status === 'approved' ? 'View' : 'Open') + '</button>' +
+          (c.status !== 'approved' ? '<button type="button" class="btn x" data-a="delchar" data-v="' + esc(c.id) + '">Delete</button>' : '') + '</div></li>';
+      }).join('') + '</ul>';
+      $('#stage').innerHTML = h + '</div>';
+      if (me.staff) staffQueue();
+    }).catch(function () { fatal('Your characters didn’t load. Refresh the page to try again.'); });
+  }
+  function staffQueue() {
+    api('GET', '/api/staff/characters?status=submitted').then(function (r) {
+      if (!r.ok || gate !== 'roster') return;
+      var n = r.data.counts || {}, list = r.data.characters;
+      var h = '<div class="panel"><h2>Waiting for staff</h2><p class="lede">' + (list.length ? list.length + ' sent in and not looked at yet.' : 'Nothing waiting.') +
+        ' Approved so far: ' + (n.approved || 0) + '. Sent back: ' + (n.changes || 0) + '.</p>';
+      if (list.length) h += '<ul class="roster">' + list.map(function (c) {
+        return '<li class="st-submitted"><b class="rn">' + esc(c.name) + '</b><span class="ro">' + esc((c.owner && c.owner.name) || 'Unknown player') + '</span>' +
+          '<span class="rd">Sent ' + when(c.submitted_at) + ', ' + c.spent + ' of ' + c.budget + ' points</span>' +
+          '<div class="ra"><button type="button" class="btn small go" data-a="open" data-v="' + esc(c.id) + '">Read it</button></div></li>';
+      }).join('') + '</ul>';
+      $('#stage').insertAdjacentHTML('beforeend', h + '</div>');
+    });
+  }
+  function created(r) {
+    if (r.ok) { useChar(r.data.character, true, 'points'); return true; }
+    if (r.status === 401) { showGate('signin'); return false; }
+    roster(r.data.error || 'That didn’t work. Try again.'); return false;
+  }
+  function openChar(id, st) {
+    return flush().then(function () { return api('GET', '/api/characters/' + encodeURIComponent(id)); }).then(function (r) {
+      if (r.status === 401) return showGate('signin');
+      if (!r.ok) return roster(r.data.error || 'That character couldn’t be opened.');
+      useChar(r.data.character, r.data.mine, st);
+    }).catch(function () { fatal('That character didn’t load. Refresh the page to try again.'); });
+  }
+  function useChar(c, mine, st) {
+    cur = { id: c.id, status: c.status, note: c.staff_note, mine: mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at };
+    ch = merge(S.blank(), c.data); gate = ''; dirty = false;
+    locked = !mine || c.status === 'approved';
+    document.body.classList.remove('gate-mode'); document.body.classList.toggle('locked', locked);
+    step = st && VIEWS[st] ? st : (mine ? 'points' : 'sheet');
+    try { history.replaceState(null, '', '/builder?c=' + encodeURIComponent(c.id) + '#' + step); } catch (e) {}
+    paintAcct(); render(); window.scrollTo(0, 0);
+    setSaved(locked ? (mine ? 'Locked' : 'Reading only') : 'Saved');
+  }
+  function statusBox(cls) {
+    if (!cur) return '';
+    var s = cur.status, h = '<div class="status keep st-' + s + (cls ? ' ' + cls : '') + '"><span class="stt">' + STATUS[s] + '</span>';
+    if (!cur.mine) h += '<p>' + esc((cur.owner && cur.owner.name) || 'A player') + '’s character.' + (cur.submitted_at ? ' Sent ' + when(cur.submitted_at) + '.' : '') + '</p>';
+    else if (s === 'draft') h += '<p>' + (calc.ok ? 'Everything checks out. Send it to staff when you’re happy with it.' : 'Once the list below is clear, you can send it to staff.') + '</p>';
+    else if (s === 'submitted') h += '<p>Sent ' + when(cur.submitted_at) + '. If you change anything now, it comes back to you as a draft and you’ll need to send it again.</p>';
+    else if (s === 'changes') h += '<p><b>Staff asked for changes:</b> ' + esc(cur.note) + '</p><p>Make them, then send it again.</p>';
+    else if (s === 'approved') h += '<p>Approved ' + when(cur.reviewed_at) + '. The sheet is locked now. Ask staff if something needs to change.</p>' + (cur.note ? '<p>' + esc(cur.note) + '</p>' : '');
+    if (cur.mine && (s === 'draft' || s === 'changes')) h += '<button type="button" class="btn go" data-a="submit"' + (calc.ok ? '' : ' disabled') + '>Send to staff</button>';
+    if (me && me.staff && s !== 'draft') h += '<label class="f">' + (s === 'approved' ? 'Note to the player, if you open it back up' : 'Note to the player') +
+      '<textarea class="review-note" placeholder="' + (s === 'approved' ? 'What needs to change' : 'Required if you send it back') + '"></textarea></label><div class="ra">' +
+      (s !== 'approved' ? '<button type="button" class="btn go" data-a="review" data-v="approve">Approve</button>' : '') +
+      '<button type="button" class="btn" data-a="review" data-v="changes">' + (s === 'approved' ? 'Open it for changes' : 'Send it back') + '</button></div>';
+    return h + '</div>';
+  }
+  function paintStatus() {
+    paintSide();
+    var b = $('#stage .status'); if (b) b.outerHTML = statusBox('only-narrow');
+  }
+  function roll(el) {
+    if (!el.dataset.sure) {
+      el.dataset.sure = '1'; el.textContent = 'Roll now. You keep what comes up.';
+      setTimeout(function () { if (el.isConnected && !el.disabled) { delete el.dataset.sure; el.textContent = 'Roll 2d10 + 64'; } }, 5000);
+      return;
+    }
+    el.disabled = true; el.textContent = 'Rolling…';
+    flush().then(function () { return api('POST', '/api/characters/' + encodeURIComponent(cur.id) + '/roll'); }).then(function (r) {
+      if (r.ok || r.data.roll) { ch.pp.mode = 'gamble'; ch.pp.roll = r.data.roll; render(); return; }
+      el.disabled = false; delete el.dataset.sure; el.textContent = 'Roll 2d10 + 64'; alertBox(r.data.error || 'The roll didn’t go through. Try again.');
+    }).catch(function () { el.disabled = false; el.textContent = 'Roll 2d10 + 64'; alertBox('The roll didn’t go through. Try again.'); });
+  }
+  function submit(el) {
+    el.disabled = true;
+    flush().then(function (ok) {
+      if (!ok) { el.disabled = false; alertBox('Your latest changes haven’t saved yet. Wait a moment and try again.'); return; }
+      return api('POST', '/api/characters/' + encodeURIComponent(cur.id) + '/submit').then(function (r) {
+        if (r.ok) { cur.status = 'submitted'; cur.submitted_at = r.data.submitted_at || Date.now(); render(); return; }
+        el.disabled = false; alertBox(r.data.error || 'That didn’t go through. Try again.');
+      });
+    });
+  }
+  function review(decision, el) {
+    var box = el.closest('.status'), note = $('.review-note', box).value;
+    if (decision === 'changes' && !note.trim()) { $('.review-note', box).focus(); $('.review-note', box).placeholder = 'Say what needs changing first'; return; }
+    el.disabled = true;
+    api('POST', '/api/characters/' + encodeURIComponent(cur.id) + '/review', { decision: decision, note: note }).then(function (r) {
+      if (r.ok) { cur.status = r.data.status; cur.note = r.data.staff_note; cur.reviewed_at = r.data.reviewed_at; render(); return; }
+      el.disabled = false; alertBox(r.data.error || 'That didn’t go through.');
+    });
+  }
+  function twice(el, label, again) {
+    if (el.dataset.sure) return true;
+    el.dataset.sure = '1'; var o = el.textContent; el.textContent = again;
+    setTimeout(function () { if (el.isConnected) { delete el.dataset.sure; el.textContent = o; } }, 4000);
+    return false;
   }
   function merge(base, x) {
     if (!x || typeof x !== 'object') return base;
@@ -482,8 +710,6 @@
     Object.keys(x).forEach(function (k) { if (base[k] === undefined) base[k] = x[k]; });
     return base;
   }
-  var saveT;
-  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(ch)); } catch (e) {} }, 250); }
 
   /* ---------- steps ---------- */
   function stepIssues(id) { return calc.issues.filter(function (i) { return i.step === id || (id === 'abil' && i.step === 'abil'); }); }
@@ -519,7 +745,7 @@
 
   /* ---------- step 1: who ---------- */
   function vWho() {
-    return '<div class="panel"><h2>Who you are</h2><p class="lede">Start with the person, not the powers. Everything here goes on the top of your sheet.</p>' +
+    return '<div class="panel"><h2>Who you are</h2><p class="lede">You know what you can do. Now, who are you? Everything here goes on the top of your sheet.</p>' +
       '<div class="fields">' +
       field('Hero or street name', text('id.hero', 'What the city calls you'), '', false) +
       field('Real name', text('id.name', 'What your family calls you')) +
@@ -566,7 +792,7 @@
     }).join('') + '</ul>' : '';
     h += '<button type="button" class="btn small" data-a="add-person">+ Add someone</button>';
     h += '<h3>Backstory</h3><div class="story-grid">' + field('Where you came from', area('story.backstory', 'Where you grew up, what happened when your mutation showed, and what you’ve been doing since.', 'tall'), '', true) + '</div>';
-    h += '<h3>Picture</h3><p class="hint">A screenshot of your character in game. It stays on this device and goes on your sheet.</p>' +
+    h += '<h3>Picture</h3><p class="hint">A screenshot of your character in game. It’s kept with your character and goes on your sheet.</p>' +
       '<div class="ctl" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
       (st.art ? '<img src="' + st.art + '" alt="Your character" style="width:200px;border:2px solid var(--ink);border-radius:8px">' : '') +
       '<button type="button" class="btn small" data-a="art">' + (st.art ? 'Change picture' : 'Add a picture') + '</button>' +
@@ -576,14 +802,15 @@
 
   /* ---------- step 3: points ---------- */
   function vPoints() {
-    var g = ch.pp.mode === 'gamble';
-    var h = '<div class="panel"><h2>Starting points</h2><p class="lede">Every character is Power Level 5. Before you spend anything, choose how many Power Points you start with.</p>' +
+    var g = ch.pp.mode === 'gamble', rolled = !!ch.pp.roll;
+    var h = '<div class="panel"><h2>Starting points</h2><p class="lede">You don’t need to know who you’re making yet. Every character is Power Level 5, and everything you build comes out of your Power Points. First, choose how you get them.</p>' +
       '<div class="pp">' +
-      '<label><input type="radio" name="pp" data-k="pp.mode" value="safe" data-re="1"' + (ch.pp.mode === 'safe' ? ' checked' : '') + '><span class="tag">Safe</span><span class="big">75</span><p>Power Points, guaranteed. No roll and no surprises.</p></label>' +
+      '<label><input type="radio" name="pp" data-k="pp.mode" value="safe" data-re="1"' + (ch.pp.mode === 'safe' ? ' checked' : '') + (rolled ? ' disabled' : '') + '><span class="tag">Safe</span><span class="big">75</span><p>Power Points, guaranteed. No roll and no surprises.</p></label>' +
       '<label><input type="radio" name="pp" data-k="pp.mode" value="gamble" data-re="1"' + (g ? ' checked' : '') + '><span class="tag">Gamble</span><span class="big">2d10 + 64</span><p>Anywhere from 66 to 84. Whatever you roll, you keep, and you can’t switch back to Safe.</p></label>' +
       '</div>';
-    if (g) h += '<p class="note">' + (ch.pp.roll ? 'You rolled <b>' + ch.pp.roll.a + ' + ' + ch.pp.roll.b + ' + 64 = ' + ch.pp.roll.total + '</b>.' :
-      'Your roll is made once, by the site, when you save your character to your account. Accounts arrive with Steam sign-in. Until then the builder plans on 75, the average roll.') + '</p>';
+    if (g) h += rolled ? '<p class="note">You rolled <b>' + ch.pp.roll.a + ' + ' + ch.pp.roll.b + ' + 64 = ' + ch.pp.roll.total + '</b>. That’s yours to spend, and it stays with this character.</p>' :
+      '<p class="note">The site makes your roll, once, and keeps it on your account, so nobody can roll again for a better number. You can roll now or plan first: until you roll, the builder counts on 75.</p>' +
+      (locked ? '' : '<button type="button" class="btn go roll-btn" data-a="roll">Roll 2d10 + 64</button>');
     h += '<p class="hint" style="margin-top:1.2em">A high roll gives you more to spend, not a higher ceiling: the Power Level 5 limits are the same for everyone.</p>';
     return h + nextRow() + '</div>';
   }
@@ -784,8 +1011,8 @@
   function vSheet() {
     var h = '<div class="panel"><h2>Your sheet</h2><p class="lede">Everything you’ve chosen, laid out the way a sheet is printed. Check the list on the right first: anything in red needs fixing before staff can approve it.</p>' +
       '<div class="sheet-tools"><button type="button" class="btn go" data-a="print">Print or save as PDF</button><button type="button" class="btn" data-a="copy">Copy as text</button>' +
-      '<button type="button" class="btn" data-a="download">Download a copy</button><button type="button" class="btn" data-a="load">Open a saved copy</button><button type="button" class="btn x" data-a="reset">Start over</button></div>' +
-      '<p class="hint no-print">Your character is saved in this browser as you go. Download a copy to move it to another computer. Saving to your account comes with Steam sign-in.</p>' +
+      '<button type="button" class="btn" data-a="download">Download a copy</button></div>' + statusBox('only-narrow') +
+      '<p class="hint no-print">Your character saves to your Steam account as you go.</p>' +
       '<div class="sheets">' + sheetPages() + '</div>';
     return h + nextRow() + '</div>';
   }
@@ -865,7 +1092,7 @@
       '<div class="mini five">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(function (d) { return '<div><b>' + c.defs[d[0]] + '</b><small>' + d[1] + '</small></div>'; }).join('') + '</div>' +
       '<ul class="atk-mini"><li><span>Initiative</span><span>' + sgn(c.init) + '</span></li>' + c.attacks.map(function (a) { return '<li><span>' + esc(a.name) + '</span><span>' + (a.noRoll ? 'no roll' : sgn(a.bonus)) + (a.dc ? ', DC ' + a.dc : '') + '</span></li>'; }).join('') + '</ul></div>';
     var list = c.issues.filter(function (i) { return i.lvl !== 'note' || true; });
-    h += '<div class="panel"><h2>Before you submit</h2>' + (list.length ? '<ul class="checks">' + list.map(function (i) {
+    h += '<div class="panel"><h2>' + (cur && cur.mine && cur.status === 'draft' ? 'Before you submit' : 'Where it stands') + '</h2>' + statusBox() + (list.length ? '<ul class="checks">' + list.map(function (i) {
       return '<li class="' + i.lvl + '"><button type="button" data-a="step" data-v="' + i.step + '">' + esc(i.msg) + '</button></li>'; }).join('') + '</ul>' : '<p class="allgood">Everything adds up.</p>') + '</div>';
     $('#side').innerHTML = h;
     $('#pill-n').textContent = c.spent.total;
@@ -924,12 +1151,21 @@
   /* ---------- render ---------- */
   var VIEWS = { who: vWho, story: vStory, points: vPoints, abil: vAbil, def: vDef, skills: vSkills, adv: vAdv, powers: vPowers, gear: vGear, sheet: vSheet };
   function recalc() { calc = S.compute(ch, rules); }
+  // A sheet you can only read: switch off everything that would change it.
+  function lockStage() {
+    if (!locked) return;
+    $$('#stage input, #stage select, #stage textarea, #stage button').forEach(function (x) {
+      if (x.closest('.keep') || x.id === 'adv-q' || x.id === 'pw-q') return;
+      if (x.tagName === 'BUTTON' && FREE[x.getAttribute('data-a')]) return;
+      x.disabled = true;
+    });
+  }
   function render() {
     recalc();
     $('#stage').innerHTML = VIEWS[step]();
     if (step === 'adv') fillAdv();
     if (step === 'powers') fillPowers();
-    outs(); paintSteps(); paintSide();
+    outs(); paintSteps(); paintSide(); lockStage();
   }
   function refresh() {
     recalc(); outs(); paintSteps(); paintSide();
@@ -950,7 +1186,7 @@
     var el = e.target, k = el.getAttribute('data-k');
     if (el.id === 'adv-q') { view.advQ = el.value; fillAdv(); return; }
     if (el.id === 'pw-q') { view.pwQ = el.value; fillPowers(); return; }
-    if (!k) return;
+    if (!k || !cur || locked) return;
     if (el.type === 'radio' && !el.checked) return;
     var t = el.getAttribute('data-t'), v = el.value;
     if (t === 'num' || el.type === 'number') { if (v === '' || v === '-') return; v = clamp(el, Math.round(+v) || 0); }
@@ -968,6 +1204,19 @@
   function onClick(e) {
     var el = e.target.closest('[data-a]'); if (!el || el.tagName === 'SELECT') return;
     var a = el.getAttribute('data-a'), k = el.getAttribute('data-k'), v = el.getAttribute('data-v'), i = +el.getAttribute('data-i');
+    if (locked && !FREE[a]) return;
+    if (a === 'roster') { roster(); return; }
+    if (a === 'signout') { flush().then(function () { return api('POST', '/api/auth/logout'); }).then(function () { me = { signedIn: false, available: true }; try { history.replaceState(null, '', '/builder'); } catch (x) {} showGate('signin'); }); return; }
+    if (a === 'open') { openChar(v); return; }
+    if (a === 'new') { el.disabled = true; var nb = S.blank(); nb.id.player = (me && me.name) || ''; api('POST', '/api/characters', { data: nb }).then(created); return; }
+    if (a === 'delchar') { if (!twice(el, 'Delete', 'Click again to delete it for good')) return; api('DELETE', '/api/characters/' + encodeURIComponent(v)).then(function (r) { roster(r.ok ? 'Deleted.' : r.data.error); }); return; }
+    if (a === 'load') { $('#load-file').click(); return; }
+    if (a === 'import-local') { el.disabled = true; var od = localDraft(); api('POST', '/api/characters', { data: od }).then(function (r) { if (r.ok) { try { localStorage.removeItem(KEY); } catch (x) {} } created(r); }); return; }
+    if (a === 'discard-local') { if (!twice(el, 'Throw it away', 'Click again to throw it away')) return; try { localStorage.removeItem(KEY); } catch (x) {} roster(); return; }
+    if (a === 'roll') { roll(el); return; }
+    if (a === 'submit') { submit(el); return; }
+    if (a === 'review') { review(v, el); return; }
+    if (!cur) return;
     if (a === 'step') { e.preventDefault(); go(v, true); return; }
     if (a === 'inc') {
       var inp = $('input', el.parentNode), nv = clamp(el, (+inp.value || 0) + (+el.getAttribute('data-d')));
@@ -1003,18 +1252,13 @@
     else if (a === 'print') { window.print(); return; }
     else if (a === 'copy') { copyText(el); return; }
     else if (a === 'download') { download(); return; }
-    else if (a === 'load') { $('#load-file').click(); return; }
-    else if (a === 'reset') { if (!confirmReset(el)) return; ch = S.blank(); step = 'who'; }
     else re = false;
     if (re) { save(); render(); window.scrollTo(0, y); }
   }
-  function confirmReset(el) {
-    if (el.dataset.sure) return true;
-    el.dataset.sure = '1'; el.textContent = 'Click again to wipe this character'; setTimeout(function () { delete el.dataset.sure; el.textContent = 'Start over'; }, 4000);
-    return false;
-  }
   function onChange(e) {
     var el = e.target, a = el.getAttribute('data-a');
+    if (el.id === 'load-file' || el.id === 'art-file') return;
+    if ((a === 'add-comp' || a === 'add-mod') && (!cur || locked)) return;
     if (a === 'add-comp' && el.value) { ch.story.complications.push({ n: el.value, note: '' }); save(); var y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (a === 'add-mod' && el.value) {
       var md = rules.mods.find(function (m) { return m.n === el.value; }), mm = S.modModel(md);
@@ -1031,11 +1275,11 @@
   }
   $('#load-file').addEventListener('change', function () {
     var f = this.files[0]; if (!f) return;
-    f.text().then(function (t) { ch = merge(S.blank(), JSON.parse(t)); save(); render(); }).catch(function () { alertBox('That file isn’t a character from this builder.'); });
+    f.text().then(function (t) { return api('POST', '/api/characters', { data: JSON.parse(t) }); }).then(created).catch(function () { roster('That file isn’t a character from this builder.'); });
     this.value = '';
   });
   $('#art-file').addEventListener('change', function () {
-    var f = this.files[0]; if (!f) return; this.value = '';
+    var f = this.files[0]; if (!f || !cur || locked) return; this.value = '';
     var img = new Image(), url = URL.createObjectURL(f);
     img.onload = function () {
       var w = img.naturalWidth, h = img.naturalHeight, max = 900, sc = Math.min(1, max / Math.max(w, h));
@@ -1081,17 +1325,22 @@
   document.addEventListener('input', onInput);
   document.addEventListener('change', onChange);
   document.addEventListener('click', onClick);
-  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (rules && VIEWS[h] && h !== step) go(h); });
-  window.addEventListener('beforeprint', function () { if (step !== 'sheet' && rules) go('sheet'); });
-  window.addEventListener('storage', function (e) { if (e.key === KEY) { ch = load(); render(); } });
+  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (rules && cur && VIEWS[h] && h !== step) go(h); });
+  window.addEventListener('beforeprint', function () { if (cur && step !== 'sheet') go('sheet'); });
+  window.addEventListener('beforeunload', function (e) { if (dirty || inflight) { flush(); e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
 
-  fetch('/data/rules.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (data) {
-    rules = data; ch = load();
-    var h = location.hash.slice(1); if (VIEWS[h]) step = h;
-    render();
-  }).catch(function () {
-    $('#stage').innerHTML = '<div class="panel"><h2>Something went wrong</h2><p>The rules didn’t load. Refresh the page to try again.</p></div>';
-  });
+  Promise.all([
+    fetch('/data/rules.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return { signedIn: false, available: false }; })
+  ]).then(function (x) {
+    rules = x[0]; me = x[1] || {};
+    var q = new URLSearchParams(location.search), h = location.hash.slice(1);
+    if (!me.available) return showGate('closed');
+    if (!me.signedIn) return showGate('signin');
+    if (q.get('c')) return openChar(q.get('c'), VIEWS[h] ? h : null);
+    roster();
+  }).catch(function () { fatal('The rules didn’t load. Refresh the page to try again.'); });
 })();
 </script>
 </body>

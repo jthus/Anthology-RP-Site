@@ -270,7 +270,7 @@
     if (!st.motivation || !st.motivation.n) issue('err', 'story', 'Choose a motivation.');
     if (!(st.complications || []).filter(function (c) { return c.n; }).length) issue('err', 'story', 'Add at least one complication besides your motivation.');
     if (!ch.pp.mode) issue('todo', 'points', 'Choose Safe or Gamble.');
-    else if (ch.pp.mode === 'gamble' && !ch.pp.roll) issue('note', 'points', 'Gamble: you’re planning on 75 until your roll is made.');
+    else if (ch.pp.mode === 'gamble' && !ch.pp.roll) issue('todo', 'points', 'Make your Gamble roll. Until then you’re planning on 75.');
 
     var init = eff.agl + 4 * (advR['Improved Initiative'] || 0);
     var order = { err: 0, todo: 1, warn: 2, note: 3 };
