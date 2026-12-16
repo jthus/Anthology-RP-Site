@@ -326,72 +326,82 @@
   .atk-mini li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .atk-mini li span:last-child { font-weight: 700; white-space: nowrap; }
 
-  /* ============ the sheet ============ */
+  /* ============ the sheet: Anthology's own layout, black on white ============ */
   .sheet-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
   .sheets { display: grid; gap: 26px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 760px), 1fr)); }
   .page {
-    background: #fff; color: #111; border: 1px solid #bbb; box-shadow: 0 4px 18px rgba(0,0,0,.18);
-    padding: 26px 28px; font-size: 13.5px; line-height: 1.35; display: flex; flex-direction: column; gap: 12px;
-    aspect-ratio: 8.5 / 11; overflow: hidden;
+    --py: 1.9em; --px: 2.05em;
+    background: #fff; color: #000; border: 1px solid #bbb; box-shadow: 0 4px 18px rgba(0,0,0,.18);
+    padding: var(--py) var(--px); font-size: 13.5px; line-height: 1.3; display: flex; flex-direction: column; gap: 1em;
+    aspect-ratio: 8.5 / 11; overflow: hidden; font-variant-numeric: tabular-nums;
   }
-  .page .box { border: 2px solid var(--violet); border-radius: 12px; padding: 8px 12px; position: relative; }
-  .page .lbl { font: 400 1.05em/1 var(--head); text-transform: uppercase; color: var(--violet); letter-spacing: .02em; }
-  .page .box > .lbl.r { position: absolute; right: 12px; top: 8px; }
-  .page .hdr { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: end; }
-  .page .mark { font: 400 2.6em/.85 var(--head); text-transform: uppercase; color: #fff; text-shadow: -.05em 0 0 var(--magenta), .05em .04em 0 var(--acid); -webkit-text-stroke: 1px var(--night); }
-  .page .mark small { display: block; font-size: .32em; letter-spacing: .3em; color: var(--violet); -webkit-text-stroke: 0; text-shadow: none; margin-bottom: .35em; }
-  .page .flds { display: flex; flex-wrap: wrap; gap: 5px 14px; }
-  .page .fl { display: flex; gap: 6px; align-items: baseline; flex: 1 1 auto; min-width: 7em; }
-  .page .fl .lbl { font-size: .9em; white-space: nowrap; }
-  .page .fl span { flex: 1; border-bottom: 1.5px solid var(--lav-2); min-height: 1.2em; padding: 0 2px; }
-  .page .fl.lg { flex-basis: 100%; }
-  .page .fl.lg span { font-weight: 700; font-size: 1.15em; }
-  .page .tick { display: inline-flex; gap: 10px; font: 400 .9em/1 var(--head); text-transform: uppercase; color: var(--violet); }
-  .page .tick i { font-style: normal; }
-  .page .tick i.on::before { content: "\25CF "; color: var(--magenta); }
-  .page .tick i:not(.on)::before { content: "\25CB "; }
-  .page .row2 { display: grid; grid-template-columns: 1fr 160px; gap: 12px; }
-  .page .abil { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 10px; }
-  .page .abil div, .page .defs div { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .page .abil .lbl, .page .defs .lbl { color: #111; font-size: 1em; }
-  .page .v { background: var(--lav); border-radius: 8px; min-width: 2.4em; text-align: center; font: 400 1.35em/1.5 var(--head); padding: 0 .3em; }
-  .page .v small { font: 700 .5em/1 var(--body); color: #5d5242; margin-left: 2px; }
-  .page .defs { display: flex; flex-direction: column; gap: 5px; }
-  .page .defs .lbl small { font-size: .7em; color: var(--violet); }
-  .page .atk { width: 100%; border-collapse: collapse; margin-top: 4px; }
-  .page .atk td { border-bottom: 1.5px solid var(--lav-2); padding: 3px 4px; }
-  .page .atk td.n { font-weight: 700; }
-  .page .atk td.b { width: 3em; }
-  .page .atk td.b span { display: inline-block; background: var(--lav); border-radius: 6px; min-width: 2.2em; text-align: center; font: 400 1.15em/1.4 var(--head); }
-  .page .side3 { display: flex; flex-direction: column; gap: 8px; }
-  .page .side3 .box { text-align: center; padding: 6px; }
-  .page .side3 .lbl { color: #9b8cc2; }
-  .page .side3 b { font: 400 1.5em/1.1 var(--head); display: block; }
-  .page .lines { list-style: none; margin: 4px 0 0; padding: 0; }
-  .page .lines li { border-bottom: 1.5px solid var(--lav-2); padding: 3px 2px; }
-  .page .lines li b { font-weight: 700; }
-  .page .lines li em { float: right; font-style: normal; font-weight: 700; color: var(--violet); margin-left: 8px; }
-  .page .lines li small { display: block; color: #4f4536; }
-  .page .grow { flex: 1; min-height: 0; overflow: hidden; }
-  .page .pw-art { display: grid; grid-template-columns: 1fr 34%; gap: 12px; flex: 1; min-height: 0; }
-  .page .art { display: flex; flex-direction: column; }
-  .page .art .frame { flex: 1; margin-top: 6px; border-radius: 8px; background: var(--lav) center / cover no-repeat; min-height: 120px; }
-  .page .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
-  .page .two > div { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-  .page .skt { width: 100%; border-collapse: separate; border-spacing: 0 3px; }
-  .page .skt th { font: 400 .85em/1 var(--head); text-transform: uppercase; color: #111; text-align: center; }
-  .page .skt th:first-child { text-align: left; color: var(--violet); font-size: 1.05em; }
-  .page .skt td { text-align: center; }
-  .page .skt td:first-child { text-align: left; font: 400 .95em/1.2 var(--head); text-transform: uppercase; }
-  .page .skt td:first-child small { font: 700 .85em/1 var(--body); text-transform: none; color: #4f4536; margin-left: 3px; }
-  .page .skt td span { display: inline-block; min-width: 2.3em; border-radius: 6px; background: var(--lav); font-weight: 700; padding: 1px 0; }
-  .page .skt td.t span { background: #fff; border: 1.5px solid var(--violet); font: 400 1.1em/1.2 var(--head); }
-  .page .skt tr.none td { color: #9a8f7c; }
-  .page .skt tr.none td span { background: #f5f2fa; }
-  .page .prose { white-space: pre-wrap; margin: 4px 0 0; }
-  .page .foot { font-size: .75em; color: #8a7d66; text-align: center; margin-top: auto; }
-  .page .story-q { margin: 0 0 8px; }
-  .page .story-q .lbl { display: block; margin-bottom: 2px; }
+  .page > * { flex: none; }
+  .page h4 {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 1em; margin: 0 0 .35em; padding-bottom: .2em;
+    border-bottom: 2px solid #000; font: 400 1.05em/1 var(--head); text-transform: uppercase; letter-spacing: .06em;
+  }
+  .page h4 small { font: 700 .72em/1 var(--body); letter-spacing: 0; text-transform: none; }
+  .page .mast {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 1em;
+    margin: calc(-1 * var(--py)) calc(-1 * var(--px)) 0; padding: 1.2em max(var(--px), 1.2em) .9em; background: #000; color: #fff;
+  }
+  .page .mast .nm { display: block; font: 400 2.5em/.95 var(--head); text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; }
+  .page .mast.small .nm { font-size: 1.6em; }
+  .page .mast .sub { display: block; margin-top: .4em; font-size: .9em; }
+  .page .brand { text-align: right; font: 400 1.5em/1 var(--head); text-transform: uppercase; white-space: nowrap; }
+  .page .brand small { display: block; font: 700 .42em/1 var(--body); letter-spacing: .35em; margin-bottom: .2em; }
+  .page .brand span { display: block; font: 700 .5em/1.2 var(--body); text-transform: none; letter-spacing: 0; margin-top: .45em; }
+  .page .mast.small .brand { font-size: 1.1em; }
+  .page .facts { display: flex; flex-wrap: wrap; gap: .2em 1.4em; margin: 0; font-size: .92em; }
+  .page .facts b { font: 400 .95em/1 var(--head); text-transform: uppercase; letter-spacing: .04em; margin-right: .3em; }
+  .page .stats { display: grid; gap: 1px; background: #000; border: 2px solid #000; }
+  .page .stats.eight { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .page .stats.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .page .stat { background: #fff; text-align: center; padding: .3em .2em .35em; min-width: 0; }
+  .page .stat small { display: block; font: 700 .66em/1.1 var(--body); text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .page .stat b { display: block; font: 400 1.75em/1.1 var(--head); }
+  .page .stat i { display: block; font-style: normal; font-size: .68em; color: #555; }
+  .page .small-note { margin: .35em 0 0; font-size: .85em; }
+  .page .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .page .tbl th { font: 700 .72em/1.1 var(--body); text-transform: uppercase; letter-spacing: .04em; text-align: left; padding: .25em .4em; border-bottom: 1px solid #000; }
+  .page .tbl td { padding: .28em .4em; border-bottom: 1px solid #bbb; vertical-align: baseline; overflow-wrap: anywhere; }
+  .page .tbl .r { text-align: right; }
+  .page .atk col.nm { width: 26%; }
+  .page .atk col.n { width: 4.8em; }
+  .page .atk col.dc { width: 9.5em; }
+  .page .grow { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .page .pw { list-style: none; margin: 0; padding: 0; }
+  .page .pw li { padding: .35em 0 .4em; border-bottom: 1px solid #bbb; }
+  .page .pwh { display: flex; justify-content: space-between; gap: 1em; }
+  .page .pwh b { font-size: 1.05em; }
+  .page .pwh span { font-weight: 700; white-space: nowrap; }
+  .page .pw p { margin: .1em 0 0; }
+  .page .pw .look { font-style: italic; color: #444; }
+  .page .none { margin: .2em 0; color: #666; font-style: italic; }
+  .page .tally { display: flex; flex-wrap: wrap; gap: .3em 1.2em; margin-top: auto; padding-top: .5em; border-top: 2px solid #000; font-size: .9em; }
+  .page .tally b { font: 400 1.15em/1 var(--head); margin-left: .25em; }
+  .page .tally .tot { margin-left: auto; }
+  .page .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4em; flex: 1 1 auto; min-height: 0; }
+  .page .two > div { display: flex; flex-direction: column; gap: 1em; min-height: 0; }
+  .page .skills col.ab { width: 4.6em; }
+  .page .skills col.rk { width: 3.8em; }
+  .page .skills col.tt { width: 3.4em; }
+  .page .skills td.tt { font: 400 1.1em/1 var(--head); }
+  .page .skills tr.none td { color: #888; }
+  .page .skills tr.grp td { font-weight: 700; }
+  .page .skills tr.sub td:first-child { padding-left: 1.4em; }
+  .page .skills .trn { font-size: .85em; margin-left: .2em; }
+  .page .foot { margin: .4em 0 0; font-size: .78em; color: #555; }
+  .page .adv { list-style: none; margin: 0; padding: 0; column-count: 2; column-gap: 1.4em; }
+  .page .adv li, .page .lines li { break-inside: avoid; padding: .25em 0; border-bottom: 1px solid #bbb; }
+  .page .adv li span, .page .lines li span { color: #444; }
+  .page .lines { list-style: none; margin: 0; padding: 0; }
+  .page .gear col.ep { width: 3.4em; }
+  .page .gear td small { display: block; color: #444; }
+  .page .story { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .page .story section { margin-bottom: 1em; }
+  .page .story .portrait { float: right; width: 38%; margin: 0 0 1em 1.4em; border: 2px solid #000; }
+  .page .prose { white-space: pre-wrap; margin: 0; }
 
   /* small screens */
   @media (max-width: 1250px) {
@@ -426,9 +436,9 @@
     .chips li { grid-template-columns: minmax(0, 1fr) auto; }
     .chips li > .btn { grid-column: 2; grid-row: 1; }
     .chips li > .opts { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
-    .page { aspect-ratio: auto; padding: 16px; font-size: 12.5px; }
-    .page .row2, .page .pw-art, .page .two { grid-template-columns: 1fr; }
-    .page .abil { grid-template-columns: repeat(2, 1fr); }
+    .page { aspect-ratio: auto; --py: 1.3em; --px: 1.3em; font-size: 12.5px; }
+    .page .two { grid-template-columns: 1fr; }
+    .page .stats.eight { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 
   /* Desktop: the builder fills the window and the page itself never scrolls.
@@ -490,7 +500,7 @@
       flex: 1; min-height: 0; container-type: size; display: flex; gap: 22px; overflow: auto;
       padding: 2px 12px 14px 2px; --pg: max(100cqh - 16px, 700px);
     }
-    .pb.sheetbody .page { flex: none; height: var(--pg); width: auto; aspect-ratio: 8.5 / 11; font-size: calc(var(--pg) * .0132); padding: 1.9em 2em; }
+    .pb.sheetbody .page { flex: none; height: var(--pg); width: auto; aspect-ratio: 8.5 / 11; font-size: calc(var(--pg) * .0132); }
   }
 
   @media print {
@@ -500,10 +510,9 @@
     .app { display: block; padding: 0; }
     .panel { border: 0; box-shadow: none; padding: 0; background: #fff; }
     .sheets { display: block; }
-    .page { box-shadow: none; border: 0; padding: 0; width: 100%; height: 10.3in; aspect-ratio: auto; break-after: page; font-size: 11.5px; }
+    .page { --py: 0px; --px: 0px; box-shadow: none; border: 0; padding: 0; width: 100%; height: 10.3in; aspect-ratio: auto; break-after: page; font-size: 11.5px; }
     .page:last-child { break-after: auto; }
-    .page .v, .page .skt td span, .page .atk td.b span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .page .art .frame { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page .mast { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
@@ -1100,70 +1109,89 @@
       '<div class="pb sheetbody"><div class="sheets sc">' + sheetPages() + '</div></div>';
     return h + nextRow() + '</div>';
   }
-  function fl(label, v, cls) { return '<div class="fl' + (cls ? ' ' + cls : '') + '"><span class="lbl">' + label + '</span><span>' + esc(v || '') + '</span></div>'; }
-  function vbox(v, base) { return '<span class="v">' + (v == null ? '' : v) + (base != null && base !== v ? '<small>(' + base + ')</small>' : '') + '</span>'; }
+  // The printed sheet is Anthology's own layout: black on white, made to print.
+  function sheetMast(c, big) {
+    var id = ch.id, name = id.hero || id.name || 'Unnamed', sub = [];
+    if (id.hero && id.name) sub.push(esc(id.name));
+    sub.push(id.identity === 'public' ? 'Public identity' : 'Secret identity');
+    if (id.player) sub.push('Played by ' + esc(id.player));
+    return '<header class="mast' + (big ? '' : ' small') + '"><div><b class="nm">' + esc(name) + '</b>' + (big ? '<span class="sub">' + sub.join(' &middot; ') + '</span>' : '') + '</div>' +
+      '<div class="brand"><small>Anthology</small>Mutants' + (big ? '<span>Power level ' + c.pl + ' &middot; ' + c.budget + ' points</span>' : '') + '</div></header>';
+  }
+  function statCell(label, v, base) {
+    return '<div class="stat"><small>' + label + '</small><b>' + v + '</b>' + (base != null && base !== v ? '<i>' + base + ' without powers</i>' : '') + '</div>';
+  }
   function attackRows(max) {
     return calc.attacks.slice(0, max).map(function (a) {
       var eff = (a.eff === a.name ? '' : a.eff + ' ') + a.effRank + (a.str && a.r ? ' (Str ' + calc.ab.str + ' + ' + a.r + ')' : '');
-      return '<tr><td class="n">' + esc(a.name) + '</td><td class="b"><span>' + (a.noRoll ? '—' : sgn(a.bonus)) + '</span></td><td>' + esc(eff) + ', ' + (a.dc ? esc(a.resist) + ' DC ' + a.dc : 'rank ' + a.effRank) + (a.noRoll ? ', no roll to hit' : '') + '</td></tr>';
+      return '<tr><td><b>' + esc(a.name) + '</b></td><td class="r">' + (a.noRoll ? 'No roll' : sgn(a.bonus)) + '</td><td>' + esc(eff) + '</td><td class="r">' + (a.dc ? esc(a.resist) + ' DC ' + a.dc : '') + '</td></tr>';
     }).join('');
   }
   function sheetPages() {
     var id = ch.id, c = calc, st = ch.story;
-    var p1 = '<section class="page" aria-label="Sheet, page 1">' +
-      '<div class="hdr"><div class="mark"><small>Anthology</small>Mutants</div><div class="flds">' + fl('Hero', id.hero || id.name, 'lg') + fl('Player', id.player) + fl('Identity', id.name) +
-      '<span class="tick"><i class="' + (id.identity !== 'public' ? 'on' : '') + '">Secret</i><i class="' + (id.identity === 'public' ? 'on' : '') + '">Public</i></span></div></div>' +
-      '<div class="box"><div class="flds">' + fl('Gender', id.gender) + fl('Age', id.age) + fl('Height', id.height) + fl('Weight', id.weight) + fl('Eyes', id.eyes) + fl('Hair', id.hair) + '</div>' +
-      '<div class="flds" style="margin-top:4px">' + fl('Group affiliation', id.group) + fl('Base of operations', id.base) + fl('Power level', String(c.pl)) + '</div>' +
-      '<div class="flds" style="margin-top:4px">' + fl('Abilities', String(c.spent.ab)) + fl('Powers', String(c.spent.pw)) + fl('Advantages', String(c.spent.adv)) + fl('Skills', String(c.spent.sk)) + fl('Defenses', String(c.spent.def)) + fl('Total', c.spent.total + ' / ' + c.budget) + '</div></div>' +
-      '<div class="row2"><div style="display:flex;flex-direction:column;gap:12px">' +
-        '<div class="box"><div class="abil">' + [['str', 'Strength'], ['agl', 'Agility'], ['fgt', 'Fighting'], ['awe', 'Awareness'], ['sta', 'Stamina'], ['dex', 'Dexterity'], ['int', 'Intellect'], ['pre', 'Presence']].map(function (a) {
-          return '<div><span class="lbl">' + a[1] + '</span>' + vbox(c.ab[a[0]], c.base[a[0]]) + '</div>'; }).join('') + '</div></div>' +
-        '<div class="box"><span class="lbl">Offense</span><span class="lbl r">Initiative ' + vbox(sgn(c.init)) + '</span><table class="atk"><tbody>' + attackRows(6) + '</tbody></table></div>' +
-      '</div><div style="display:flex;flex-direction:column;gap:8px"><div class="box defs"><span class="lbl">Defense</span>' +
-        [['dodge', 'Dodge', 'agl'], ['parry', 'Parry', 'fgt'], ['fort', 'Fortitude', 'sta'], ['tough', 'Toughness', 'sta'], ['will', 'Will', 'awe']].map(function (d) {
-          return '<div><span class="lbl">' + d[1] + ' <small>(' + d[2] + ')</small></span>' + vbox(c.defs[d[0]]) + '</div>'; }).join('') + '</div>' +
-        '<div class="side3"><div class="box"><span class="lbl">Hero points</span><b>1</b></div><div class="box"><span class="lbl">Power points</span><b>' + c.budget + '</b></div></div></div></div>' +
-      '<div class="pw-art"><div class="box" style="display:flex;flex-direction:column;min-height:0"><span class="lbl">Powers &amp; devices</span><ul class="lines grow">' +
-        (c.powers.length ? c.powers.map(function (p) {
-          return '<li><em>' + p.cost + ' pp</em><b>' + esc(p.pw.name || p.pw.n) + ':</b> ' + esc(S.powerLine(p, rules)) + (p.pw.look ? '<small>' + esc(p.pw.look) + '</small>' : '') + '</li>'; }).join('') : '<li>&nbsp;</li><li>&nbsp;</li><li>&nbsp;</li>') +
-        '</ul></div><div class="box art"><span class="lbl">Character illustration</span><div class="frame"' + (st.art ? ' style="background-image:url(' + st.art + ')"' : '') + '></div></div></div>' +
-      '<div class="box"><span class="lbl">Notes &amp; conditions</span><p class="prose">' + esc(c.toughNotes.join(' ')) + '</p></div>' +
-      '</section>';
+    var facts = [['Gender', id.gender], ['Age', id.age], ['Height', id.height], ['Weight', id.weight], ['Eyes', id.eyes], ['Hair', id.hair], ['Group', id.group], ['Base', id.base]]
+      .filter(function (f) { return String(f[1] || '').trim(); });
 
-    var skillRows = '';
+    var p1 = '<section class="page" aria-label="Sheet, page 1">' + sheetMast(c, true) +
+      (facts.length ? '<p class="facts">' + facts.map(function (f) { return '<span><b>' + f[0] + '</b>' + esc(f[1]) + '</span>'; }).join('') + '</p>' : '') +
+      '<div><h4>Abilities <small>' + pts(c.spent.ab) + '</small></h4><div class="stats eight">' +
+        S.ABIL.map(function (a) { return statCell(a[1], c.ab[a[0]], c.base[a[0]]); }).join('') + '</div></div>' +
+      '<div><h4>Defenses <small>' + pts(c.spent.def) + '</small></h4><div class="stats six">' +
+        [['dodge', 'Dodge'], ['parry', 'Parry'], ['fort', 'Fortitude'], ['tough', 'Toughness'], ['will', 'Will']].map(function (d) { return statCell(d[1], c.defs[d[0]]); }).join('') +
+        statCell('Initiative', sgn(c.init)) + '</div>' +
+        (c.toughNotes.length ? '<p class="small-note">' + esc(c.toughNotes.join(' ')) + '</p>' : '') + '</div>' +
+      '<div><h4>Attacks</h4><table class="tbl atk"><colgroup><col class="nm"><col class="n"><col><col class="dc"></colgroup>' +
+        '<thead><tr><th>Attack</th><th class="r">To hit</th><th>Effect</th><th class="r">Resisted by</th></tr></thead><tbody>' + attackRows(8) + '</tbody></table></div>' +
+      '<div class="grow"><h4>Powers <small>' + pts(c.spent.pw) + '</small></h4>' + (c.powers.length ? '<ul class="pw">' + c.powers.map(function (p) {
+          return '<li><div class="pwh"><b>' + esc(p.pw.name || p.pw.n) + '</b><span>' + pts(p.cost) + '</span></div><p>' + esc(S.powerLine(p, rules)) + '</p>' +
+            (p.pw.look ? '<p class="look">' + esc(p.pw.look) + '</p>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="none">No powers yet.</p>') + '</div>' +
+      '<footer class="tally">' + [['Abilities', c.spent.ab], ['Defenses', c.spent.def], ['Skills', c.spent.sk], ['Advantages', c.spent.adv], ['Powers', c.spent.pw]].map(function (x) {
+          return '<span>' + x[0] + '<b>' + x[1] + '</b></span>'; }).join('') +
+        '<span class="tot">Spent<b>' + c.spent.total + ' / ' + c.budget + '</b></span></footer></section>';
+
+    var rows = '', trainedOnly = false;
     rules.skills.forEach(function (s) {
+      var abl = s.ab.toUpperCase();
       if (S.SPECIALIZED[s.n]) {
-        var rows = c.skills.filter(function (x) { return x.n === s.n && x.s !== undefined; });
-        skillRows += '<tr' + (rows.length ? '' : ' class="none"') + '><td>' + esc(s.n) + '</td><td class="t"><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td></tr>';
-        rows.forEach(function (x) { skillRows += '<tr><td><small>' + esc(x.s || '(unnamed)') + '</small></td><td class="t"><span>' + sgn(x.total) + '</span></td><td><span>' + x.abv + '</span></td><td><span>' + x.r + '</span></td><td><span>' + (x.other || '') + '</span></td></tr>'; });
+        var subs = c.skills.filter(function (x) { return x.n === s.n && x.s !== undefined; });
+        rows += '<tr class="grp' + (subs.length ? '' : ' none') + '"><td>' + esc(s.n) + '</td><td class="r">' + abl + ' ' + c.ab[s.ab] + '</td><td></td><td class="r tt">' + (subs.length ? '' : '&mdash;') + '</td></tr>';
+        subs.forEach(function (x) {
+          rows += '<tr class="sub"><td>' + esc(x.s || '(not named yet)') + '</td><td></td><td class="r">' + x.r + (x.other ? ' +' + x.other : '') + '</td><td class="r tt">' + sgn(x.total) + '</td></tr>';
+        });
       } else {
         var x = c.skills.find(function (y) { return y.n === s.n && y.s === undefined; });
-        var usable = x.r > 0 || !s.trained;
-        skillRows += '<tr' + (x.has ? '' : ' class="none"') + '><td>' + esc(s.n) + '</td><td class="t"><span>' + (usable ? sgn(x.total) : '—') + '</span></td><td><span>' + x.abv + '</span></td><td><span>' + (x.r || '') + '</span></td><td><span>' + (x.other || '') + '</span></td></tr>';
+        var usable = x.r > 0 || !s.trained; if (s.trained) trainedOnly = true;
+        rows += '<tr' + (x.has ? '' : ' class="none"') + '><td>' + esc(s.n) + (s.trained ? '<span class="trn" title="Needs ranks to use">&dagger;</span>' : '') + '</td><td class="r">' + abl + ' ' + x.abv + '</td>' +
+          '<td class="r">' + (x.r ? x.r + (x.other ? ' +' + x.other : '') : x.other ? '+' + x.other : '') + '</td><td class="r tt">' + (usable ? sgn(x.total) : '&mdash;') + '</td></tr>';
       }
     });
-    var p2 = '<section class="page" aria-label="Sheet, page 2"><div class="two"><div>' +
-      '<div class="box" style="flex:1"><span class="lbl">Advantages</span><ul class="lines">' + (ch.adv.length ? ch.adv.map(function (a) {
-        var cat = rules.advantages.find(function (x) { return x.n === a.n; }) || {};
-        return '<li><b>' + esc(a.n) + (cat.ranked ? ' ' + (a.r || 1) : '') + '</b>' + (a.note ? ': ' + esc(a.note) : '') + '</li>'; }).join('') : '<li>&nbsp;</li>') + '</ul></div>' +
-      '<div class="box" style="flex:1"><span class="lbl">Complications</span><ul class="lines">' +
-        (st.motivation.n ? '<li><b>Motivation: ' + esc(st.motivation.n) + '.</b> ' + esc(st.motivation.note || '') + '</li>' : '') +
-        st.complications.map(function (x) { return '<li><b>' + esc(x.n) + '.</b> ' + esc(x.note || '') + '</li>'; }).join('') + '</ul></div>' +
-      '<div class="box" style="flex:1"><span class="lbl">Equipment, vehicles &amp; headquarters</span><ul class="lines">' +
-        ch.gear.map(function (g) { var it = rules.gear.find(function (x) { return x.n === g.n; }) || {}; return '<li><em>' + (it.ep || 0) + ' ep</em><b>' + esc(g.note || g.n) + '</b>' + (g.note ? ' (' + esc(g.n) + ')' : '') + ': ' + esc(it.d || '') + '</li>'; }).join('') +
-        ch.custom.map(function (x) { return '<li><em>' + (x.ep || 0) + ' ep</em><b>' + esc(x.n || 'Unnamed') + '</b>' + (x.note ? ': ' + esc(x.note) : '') + '</li>'; }).join('') +
-        (c.ep.have ? '<li><small>' + c.ep.spent + ' of ' + c.ep.have + ' equipment points used</small></li>' : '') + '</ul></div>' +
-      '</div><div><div class="box"><table class="skt"><thead><tr><th>Skills</th><th>Total</th><th>Ability</th><th>Ranks</th><th>Other</th></tr></thead><tbody>' + skillRows + '</tbody></table></div></div></div>' +
-      '<div class="box"><div class="flds">' + fl('Series', 'Anthology: Mutants') + fl('Gamemaster', '') + '</div><p class="prose">' + esc(ch.notes || '') + '</p></div>' +
-      '</section>';
+    var p2 = '<section class="page" aria-label="Sheet, page 2">' + sheetMast(c, false) + '<div class="two"><div>' +
+      '<div><h4>Skills <small>' + pts(c.spent.sk) + '</small></h4><table class="tbl skills"><colgroup><col><col class="ab"><col class="rk"><col class="tt"></colgroup>' +
+        '<thead><tr><th>Skill</th><th class="r">Ability</th><th class="r">Ranks</th><th class="r">Total</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        (trainedOnly ? '<p class="foot">&dagger; Can&rsquo;t be used at all without ranks.</p>' : '') + '</div>' +
+      '</div><div>' +
+      '<div><h4>Advantages <small>' + pts(c.spent.adv) + '</small></h4>' + (ch.adv.length ? '<ul class="adv">' + ch.adv.map(function (a) {
+          var cat = rules.advantages.find(function (x) { return x.n === a.n; }) || {};
+          return '<li><b>' + esc(a.n) + (cat.ranked ? ' ' + (a.r || 1) : '') + '</b>' + (a.note ? ' <span>' + esc(a.note) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="none">None.</p>') + '</div>' +
+      '<div><h4>Motivation &amp; complications</h4>' + (st.motivation.n || st.complications.length ? '<ul class="lines">' +
+          (st.motivation.n ? '<li><b>' + esc(st.motivation.n) + '.</b> <span>' + esc(st.motivation.note || '') + '</span></li>' : '') +
+          st.complications.map(function (x) { return '<li><b>' + esc(x.n) + '.</b> <span>' + esc(x.note || '') + '</span></li>'; }).join('') + '</ul>' : '<p class="none">None yet.</p>') + '</div>' +
+      '<div><h4>Gear' + (c.ep.have ? ' <small>' + c.ep.spent + ' of ' + c.ep.have + ' equipment points</small>' : '') + '</h4>' + (ch.gear.length || ch.custom.length ?
+        '<table class="tbl gear"><colgroup><col><col class="ep"></colgroup><tbody>' +
+          ch.gear.map(function (g) { var it = rules.gear.find(function (x) { return x.n === g.n; }) || {};
+            return '<tr><td><b>' + esc(g.note || g.n) + '</b>' + (g.note ? ' (' + esc(g.n) + ')' : '') + '<small>' + esc(it.d || '') + '</small></td><td class="r">' + (it.ep || 0) + '</td></tr>'; }).join('') +
+          ch.custom.map(function (x) { return '<tr><td><b>' + esc(x.n || 'Unnamed') + '</b>' + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</td><td class="r">' + (x.ep || 0) + '</td></tr>'; }).join('') +
+        '</tbody></table>' : '<p class="none">None.</p>') + '</div>' +
+      (ch.notes ? '<div><h4>Notes</h4><p class="prose">' + esc(ch.notes) + '</p></div>' : '') +
+      '</div></div></section>';
 
-    var q = function (label, v) { return v ? '<div class="story-q"><span class="lbl">' + label + '</span><p class="prose">' + esc(v) + '</p></div>' : ''; };
-    var shows = { no: 'No. You pass for anyone else on the street.', sometimes: 'Sometimes: when the power is working, or up close.', yes: 'Yes, at a glance.' }[st.shows];
-    var p3 = '<section class="page" aria-label="Sheet, page 3: story"><div class="hdr"><div class="mark"><small>Anthology</small>Story</div><div class="flds">' + fl('Hero', id.hero || id.name, 'lg') + '</div></div>' +
-      '<div class="box grow">' + q('The mutation', st.mutation) + q('Can people tell?', shows) + q('How they look', st.look) + q('Personality', st.personality) +
-      (st.people.length ? '<div class="story-q"><span class="lbl">People in their life</span><ul class="lines">' + st.people.map(function (p) { return '<li><b>' + esc(p.name || 'Someone') + '</b>' + (p.who ? ': ' + esc(p.who) : '') + '</li>'; }).join('') + '</ul></div>' : '') +
-      q('Backstory', st.backstory) + '</div></section>';
+    var q = function (label, v) { return v ? '<section><h4>' + label + '</h4><p class="prose">' + esc(v) + '</p></section>' : ''; };
+    var shows = { no: 'No. They pass for anyone else on the street.', sometimes: 'Sometimes: when the power is working, or up close.', yes: 'Yes, at a glance.' }[st.shows];
+    var body = q('The mutation', st.mutation) + q('Can people tell?', shows) + q('How they look', st.look) + q('Personality', st.personality) +
+      (st.people.length ? '<section><h4>People in their life</h4><ul class="lines">' + st.people.map(function (p) { return '<li><b>' + esc(p.name || 'Someone') + '</b>' + (p.who ? ' <span>' + esc(p.who) + '</span>' : '') + '</li>'; }).join('') + '</ul></section>' : '') +
+      q('Backstory', st.backstory);
+    var p3 = '<section class="page" aria-label="Sheet, page 3: story">' + sheetMast(c, false) + '<div class="story">' +
+      (st.art ? '<img class="portrait" src="' + st.art + '" alt="">' : '') + (body || '<p class="none">Nothing written yet. It comes from the Your story step.</p>') + '</div></section>';
     return p1 + p2 + p3;
   }
 
