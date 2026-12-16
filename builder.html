@@ -413,10 +413,70 @@
     .page .abil { grid-template-columns: repeat(2, 1fr); }
   }
 
+  /* Desktop: the builder fills the window and the page itself never scrolls.
+     Each step lays out across the width; long lists scroll in their own column. */
+  @media screen and (min-width: 1251px) and (min-height: 600px) {
+    body:not(.gate-mode) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    body:not(.gate-mode) .app { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; padding: 16px clamp(14px, 1.4vw, 26px) 18px; }
+    body:not(.gate-mode) .steps { position: static; overflow: auto; }
+    body:not(.gate-mode) .side { position: static; max-height: none; min-height: 0; }
+    body:not(.gate-mode) .stage { min-height: 0; display: flex; flex-direction: column; }
+    body:not(.gate-mode) .stage > .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px clamp(18px, 1.5vw, 28px) 14px; }
+    .ph { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 1.4em; margin-bottom: 14px; }
+    .ph h2 { margin: 0; }
+    .ph .lede { flex: 1 1 40ch; margin: 0; max-width: 100ch; }
+    .ph .sheet-tools { margin: 0 0 0 auto; align-self: center; }
+    .pb { flex: 1; min-height: 0; overflow: auto; container-type: inline-size; padding: 2px 8px 8px 2px; }
+    .pb > :first-child { margin-top: 0; }
+    .nextrow { flex: none; margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--line); }
+    .sc { scrollbar-width: thin; }
+
+    /* two or three columns, each scrolling on its own */
+    .pb.duo, .pb.trio { display: grid; gap: 0 clamp(18px, 1.6vw, 32px); grid-template-rows: minmax(0, 1fr); overflow: hidden; padding: 0; }
+    .pb.duo { grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr); }
+    .pb.duo.pw { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); }
+    .pane { min-height: 0; overflow: auto; padding: 2px 8px 8px 2px; }
+    .pane > h3:first-child, .pane > :first-child { margin-top: 0; }
+    .pane.cat { display: flex; flex-direction: column; overflow: hidden; }
+    .pane.cat > * { flex: none; }
+    .pane.cat .catalog { flex: 1; min-height: 0; overflow: auto; align-content: start; padding: 2px 8px 8px 2px; }
+    .pane.cat .cat-tools { margin-top: 0; }
+    .addpow { margin-top: 0; }
+
+    /* defenses: the limits sit beside the table */
+    @container (min-width: 1000px) {
+      .def-fit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 26%); gap: 0 30px; align-items: start; }
+      .def-fit .caps { grid-template-columns: 1fr; }
+      .def-fit > div > h3:first-child { margin-top: 0; }
+    }
+    /* skills: the ones you name get their own column */
+    @container (min-width: 1500px) {
+      .sk-fit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 30px; align-items: start; }
+      .sk-fit .sk-cols.named { grid-template-columns: 1fr; }
+      .sk-fit > div > h3:first-child { margin-top: 0; }
+    }
+    /* story: three columns, the backstory box runs the full height */
+    .pb.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pb.trio .story-grid { grid-template-columns: 1fr; }
+    .pane.grow { display: flex; flex-direction: column; }
+    .pane.grow > .story-grid { flex: 1; min-height: 14em; }
+    .pane.grow > .story-grid > .f { min-height: 0; }
+    .pane.grow > .story-grid textarea { flex: 1; min-height: 10em; }
+    .pb.trio .choice, .pb.duo .choice { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+
+    /* the sheet: pages sized to the height of the window */
+    .pb.sheetbody { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+    .pb.sheetbody > .sheets {
+      flex: 1; min-height: 0; container-type: size; display: flex; gap: 22px; overflow: auto;
+      padding: 2px 12px 14px 2px; --pg: max(100cqh - 16px, 700px);
+    }
+    .pb.sheetbody .page { flex: none; height: var(--pg); width: auto; aspect-ratio: 8.5 / 11; font-size: calc(var(--pg) * .0132); padding: 1.9em 2em; }
+  }
+
   @media print {
     @page { size: letter; margin: .35in; }
     body { background: #fff; font-size: 12px; }
-    .top, .steps, .side, .sheet-tools, .no-print, .stage > .panel > h2, .stage > .panel > .lede { display: none !important; }
+    .top, .steps, .side, .sheet-tools, .no-print, .ph, .nextrow { display: none !important; }
     .app { display: block; padding: 0; }
     .panel { border: 0; box-shadow: none; padding: 0; background: #fff; }
     .sheets { display: block; }
@@ -555,7 +615,7 @@
       '<button type="button" class="lnk" data-a="signout">Sign out</button>' : '';
   }
   function enterGate(kind) {
-    gate = kind; cur = null; locked = false; dirty = false;
+    gate = kind; cur = null; locked = false; dirty = false; shown = '';
     document.body.classList.add('gate-mode'); document.body.classList.remove('locked');
     $('#steps').innerHTML = ''; $('#side').innerHTML = '';
     paintAcct();
@@ -639,7 +699,7 @@
   }
   function useChar(c, mine, st) {
     cur = { id: c.id, status: c.status, note: c.staff_note, mine: mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at };
-    ch = merge(S.blank(), c.data); gate = ''; dirty = false;
+    ch = merge(S.blank(), c.data); gate = ''; dirty = false; shown = '';
     locked = !mine || c.status === 'approved';
     document.body.classList.remove('gate-mode'); document.body.classList.toggle('locked', locked);
     step = st && VIEWS[st] ? st : (mine ? 'points' : 'sheet');
@@ -748,8 +808,8 @@
 
   /* ---------- step 1: who ---------- */
   function vWho() {
-    return '<div class="panel"><h2>Who you are</h2><p class="lede">You know what you can do. Now, who are you? Everything here goes on the top of your sheet.</p>' +
-      '<div class="fields">' +
+    return '<div class="panel"><div class="ph"><h2>Who you are</h2><p class="lede">You know what you can do. Now, who are you? Everything here goes on the top of your sheet.</p></div>' +
+      '<div class="pb sc"><div class="fields">' +
       field('Hero or street name', text('id.hero', 'What the city calls you'), '', false) +
       field('Real name', text('id.name', 'What your family calls you')) +
       field('Player', text('id.player', 'Your Discord or Steam name')) +
@@ -761,13 +821,13 @@
       field('Eyes', text('id.eyes')) + field('Hair', text('id.hair')) +
       field('Group', text('id.group', 'A team, a gang, a family, or nobody')) +
       field('Base of operations', text('id.base', 'Where you sleep, hide or work from')) +
-      '</div>' + nextRow() + '</div>';
+      '</div></div>' + nextRow() + '</div>';
   }
 
   /* ---------- step 2: story ---------- */
   function vStory() {
-    var st = ch.story, h = '<div class="panel"><h2>Your story</h2><p class="lede">This is the part staff read first. You don’t need a novel, just enough that someone could play a scene opposite you tomorrow.</p>';
-    h += '<div class="story-grid">' +
+    var st = ch.story, h = '<div class="panel"><div class="ph"><h2>Your story</h2><p class="lede">This is the part staff read first. You don’t need a novel, just enough that someone could play a scene opposite you tomorrow.</p></div><div class="pb trio">';
+    h += '<div class="pane sc"><div class="story-grid">' +
       field('Your mutation', area('story.mutation', 'What can you do, and when did it first show up? A slow change over a year, or one bad day?'), '', true) +
       '<div class="f wide"><b style="font-size:.9em">Can people tell by looking at you?</b><div class="choice">' +
         [['no', 'No', 'You pass for anyone else on the street.'], ['sometimes', 'Sometimes', 'Only when your power is working, or up close.'], ['yes', 'Yes', 'Anyone can see it at a glance.']].map(function (o) {
@@ -775,8 +835,8 @@
         }).join('') + '</div></div>' +
       field('How you look', area('story.look', 'Your face, your build, what you wear on the street and what you wear when it counts. This is what people see in game.')) +
       field('Personality', area('story.personality', 'How you talk, what makes you laugh, what you can’t stand, what you do when you’re scared.')) +
-      '</div>';
-    h += '<h3>What drives you</h3><p class="hint">Your motivation is why you get involved at all. Pick the closest one, then say what it means for you.</p><div class="choice">' +
+      '</div></div>';
+    h += '<div class="pane sc"><h3>What drives you</h3><p class="hint">Your motivation is why you get involved at all. Pick the closest one, then say what it means for you.</p><div class="choice">' +
       rules.motivations.map(function (m) { return '<label><input type="radio" name="mot" data-k="story.motivation.n" value="' + esc(m.n) + '" data-re="1"' + (st.motivation.n === m.n ? ' checked' : '') + '><b>' + esc(m.n) + '</b><span>' + esc(m.d) + '</span></label>'; }).join('') + '</div>';
     if (st.motivation.n) h += '<div class="fields" style="margin-top:12px">' + field('What ' + esc(st.motivation.n.toLowerCase()) + ' means for you', text('story.motivation.note', 'In a sentence or two'), '', true) + '</div>';
     h += '<h3>Complications</h3><p class="hint">The things that make your life harder. You need at least one. When one of them causes you trouble in a scene and you play it straight, you earn a Hero Point.</p>';
@@ -793,20 +853,20 @@
         '<button type="button" class="btn x" data-a="del" data-k="story.people" data-i="' + i + '">Remove</button>' +
         text('story.people.' + i + '.who', 'Who they are to you', 'Who they are') + '</li>';
     }).join('') + '</ul>' : '';
-    h += '<button type="button" class="btn small" data-a="add-person">+ Add someone</button>';
-    h += '<h3>Backstory</h3><div class="story-grid">' + field('Where you came from', area('story.backstory', 'Where you grew up, what happened when your mutation showed, and what you’ve been doing since.', 'tall'), '', true) + '</div>';
+    h += '<button type="button" class="btn small" data-a="add-person">+ Add someone</button></div>';
+    h += '<div class="pane grow sc"><h3>Backstory</h3><div class="story-grid">' + field('Where you came from', area('story.backstory', 'Where you grew up, what happened when your mutation showed, and what you’ve been doing since.', 'tall'), '', true) + '</div>';
     h += '<h3>Picture</h3><p class="hint">A screenshot of your character in game. It’s kept with your character and goes on your sheet.</p>' +
       '<div class="ctl" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
       (st.art ? '<img src="' + st.art + '" alt="Your character" style="width:200px;border:2px solid var(--ink);border-radius:8px">' : '') +
       '<button type="button" class="btn small" data-a="art">' + (st.art ? 'Change picture' : 'Add a picture') + '</button>' +
-      (st.art ? '<button type="button" class="btn x" data-a="art-clear">Remove</button>' : '') + '</div>';
+      (st.art ? '<button type="button" class="btn x" data-a="art-clear">Remove</button>' : '') + '</div></div></div>';
     return h + nextRow() + '</div>';
   }
 
   /* ---------- step 3: points ---------- */
   function vPoints() {
     var g = ch.pp.mode === 'gamble', rolled = !!ch.pp.roll;
-    var h = '<div class="panel"><h2>Starting points</h2><p class="lede">You don’t need to know who you’re making yet. Every character is Power Level 5, and everything you build comes out of your Power Points. First, choose how you get them.</p>' +
+    var h = '<div class="panel"><div class="ph"><h2>Starting points</h2><p class="lede">You don’t need to know who you’re making yet. Every character is Power Level 5, and everything you build comes out of your Power Points. First, choose how you get them.</p></div><div class="pb sc">' +
       '<div class="pp">' +
       '<label><input type="radio" name="pp" data-k="pp.mode" value="safe" data-re="1"' + (ch.pp.mode === 'safe' ? ' checked' : '') + (rolled ? ' disabled' : '') + '><span class="tag">Safe</span><span class="big">75</span><p>Power Points, guaranteed. No roll and no surprises.</p></label>' +
       '<label><input type="radio" name="pp" data-k="pp.mode" value="gamble" data-re="1"' + (g ? ' checked' : '') + '><span class="tag">Gamble</span><span class="big">2d10 + 64</span><p>Anywhere from 66 to 84. Whatever you roll, you keep, and you can’t switch back to Safe.</p></label>' +
@@ -814,39 +874,39 @@
     if (g) h += rolled ? '<p class="note">You rolled <b>' + ch.pp.roll.a + ' + ' + ch.pp.roll.b + ' + 64 = ' + ch.pp.roll.total + '</b>. That’s yours to spend, and it stays with this character.</p>' :
       '<p class="note">The site makes your roll, once, and keeps it on your account, so nobody can roll again for a better number. You can roll now or plan first: until you roll, the builder counts on 75.</p>' +
       (locked ? '' : '<button type="button" class="btn go roll-btn" data-a="roll">Roll 2d10 + 64</button>');
-    h += '<p class="hint" style="margin-top:1.2em">A high roll gives you more to spend, not a higher ceiling: the Power Level 5 limits are the same for everyone.</p>';
+    h += '<p class="hint" style="margin-top:1.2em">A high roll gives you more to spend, not a higher ceiling: the Power Level 5 limits are the same for everyone.</p></div>';
     return h + nextRow() + '</div>';
   }
 
   /* ---------- step 4: abilities ---------- */
   function vAbil() {
-    var h = '<div class="panel"><h2>Abilities</h2><p class="lede">Eight abilities describe you before any powers or training. Each rank costs 2 points. You can go below zero to get points back.</p>' +
+    var h = '<div class="panel"><div class="ph"><h2>Abilities</h2><p class="lede">Eight abilities describe you before any powers or training. Each rank costs 2 points. You can go below zero to get points back.</p></div><div class="pb sc">' +
       '<p class="scale" aria-hidden="true"><span>−5 hopeless</span><span>0 an ordinary adult</span><span>2 well above average</span><span>5 among the best in the country</span></p><br>' +
       '<div class="ab-grid">' + S.ABIL.map(function (a) {
         return '<div class="ab"><b>' + a[1] + '<abbr>' + a[0].toUpperCase() + '</abbr></b>' + num(a[0], 'ab.' + a[0], ch.ab[a[0]] || 0, -5, 12, a[1]) +
           '<p>' + ABDESC[a[0]] + '</p><span class="eff" data-o="abeff:' + a[0] + '"></span></div>';
       }).join('') + '</div>';
     h += '<h3>Fighting without powers</h3><p class="hint">Everyone can throw a punch. Your unarmed attack hits with Fighting and lands as hard as your Strength.</p>' +
-      '<p data-o="unarmed"></p>';
+      '<p data-o="unarmed"></p></div>';
     return h + nextRow() + '</div>';
   }
 
   /* ---------- step 5: defenses ---------- */
   function vDef() {
-    var h = '<div class="panel"><h2>Defenses</h2><p class="lede">Each defense starts at the ability it’s based on. Raise Dodge, Parry, Fortitude and Will for 1 point a rank. Toughness only goes up through powers, armor or the Defensive Roll advantage.</p>' +
-      '<table class="def-table"><thead><tr><th>Defense</th><th>From</th><th>Extra ranks</th><th>What it’s for</th><th>Total</th></tr></thead><tbody>';
+    var h = '<div class="panel"><div class="ph"><h2>Defenses</h2><p class="lede">Each defense starts at the ability it’s based on. Raise Dodge, Parry, Fortitude and Will for 1 point a rank. Toughness only goes up through powers, armor or the Defensive Roll advantage.</p></div>' +
+      '<div class="pb sc"><div class="def-fit"><div><table class="def-table"><thead><tr><th>Defense</th><th>From</th><th>Extra ranks</th><th>What it’s for</th><th>Total</th></tr></thead><tbody>';
     S.DEFS.forEach(function (d) {
       h += '<tr><td><b>' + d[1] + '</b></td><td data-o="defbase:' + d[0] + '"></td><td>' + (d[0] === 'tough' ? '<small data-o="toughsrc"></small>' : num(d[0], 'def.' + d[0], ch.def[d[0]] || 0, 0, 15, d[1])) +
         '</td><td><small>' + DEFDESC[d[0]] + '</small></td><td class="tot" data-o="def:' + d[0] + '"></td></tr>';
     });
-    h += '</tbody></table><h3>Power Level 5 limits</h3><p class="hint">Each pair can add up to 10 at most. Split it however you like: a hard-to-hit fighter, or one who can take a beating.</p><div class="caps" data-o="caps"></div>';
+    h += '</tbody></table></div><div><h3>Power Level 5 limits</h3><p class="hint">Each pair can add up to 10 at most. Split it however you like: a hard-to-hit fighter, or one who can take a beating.</p><div class="caps" data-o="caps"></div></div></div></div>';
     return h + nextRow() + '</div>';
   }
 
   /* ---------- step 6: skills ---------- */
   function vSkills() {
-    var h = '<div class="panel"><h2>Skills</h2><p class="lede">One point buys two ranks. Your bonus is your ranks plus the ability the skill uses, and at PL 5 no skill can total more than +15.</p>' +
-      '<p class="note" data-o="skcost"></p><div class="sk-cols">';
+    var h = '<div class="panel"><div class="ph"><h2>Skills</h2><p class="lede">One point buys two ranks. Your bonus is your ranks plus the ability the skill uses, and at PL 5 no skill can total more than +15.</p></div>' +
+      '<div class="pb sc"><p class="note" data-o="skcost" style="margin-top:0"></p><div class="sk-fit"><div class="sk-cols">';
     var basic = rules.skills.filter(function (s) { return !S.SPECIALIZED[s.n]; }), half = Math.ceil(basic.length / 2);
     [basic.slice(0, half), basic.slice(half)].forEach(function (list) {
       h += '<table class="sk-table"><thead><tr><th>Skill</th><th class="ab">Uses</th><th>Ranks</th><th>Total</th><th class="desc">What it covers</th></tr></thead><tbody>';
@@ -856,7 +916,7 @@
       });
       h += '</tbody></table>';
     });
-    h += '</div><h3>Skills you name</h3><p class="hint">These three are bought one specialty at a time: a weapon or kind of attack for the combat skills, a field you know for Expertise.</p><div class="sk-cols">';
+    h += '</div><div><h3>Skills you name</h3><p class="hint">These three are bought one specialty at a time: a weapon or kind of attack for the combat skills, a field you know for Expertise.</p><div class="sk-cols named">';
     ['Close Combat', 'Ranged Combat', 'Expertise'].forEach(function (n) {
       var s = rules.skills.find(function (x) { return x.n === n; });
       h += '<table class="sk-table"><thead><tr><th>' + n + ' <span style="font-family:var(--body);text-transform:none;font-size:.85em">(' + s.ab.toUpperCase() + ')</span></th><th>Ranks</th><th>Total</th><th></th></tr></thead><tbody>';
@@ -867,23 +927,23 @@
       });
       h += '<tr><td colspan="4"><button type="button" class="btn small" data-a="add-spec" data-v="' + n + '">+ Add ' + n + '</button> <small style="color:#6a5e4b">' + esc(s.d) + '</small></td></tr></tbody></table>';
     });
-    return h + '</div>' + nextRow() + '</div>';
+    return h + '</div></div></div></div>' + nextRow() + '</div>';
   }
 
   /* ---------- step 7: advantages ---------- */
   function vAdv() {
-    var h = '<div class="panel"><h2>Advantages</h2><p class="lede">Edges that set you apart: tricks in a fight, luck, contacts, money. Each one costs 1 point, and ranked ones cost 1 point per rank.</p>';
-    h += '<h3>Yours</h3>';
+    var h = '<div class="panel"><div class="ph"><h2>Advantages</h2><p class="lede">Edges that set you apart: tricks in a fight, luck, contacts, money. Each one costs 1 point, and ranked ones cost 1 point per rank.</p></div>';
+    h += '<div class="pb duo"><div class="pane sc"><h3>Yours</h3>';
     h += ch.adv.length ? '<ul class="picked">' + ch.adv.map(function (a, i) {
       var c = rules.advantages.find(function (x) { return x.n === a.n; }) || {};
       var max = S.ADV_MAX[a.n] || 10;
       return '<li data-cat="' + (c.c || '') + '"><b>' + esc(a.n) + '</b><span class="ctl">' + (c.ranked ? num('', 'adv.' + i + '.r', a.r || 1, 1, max, a.n + ' rank') : '') +
         '<button type="button" class="btn x" data-a="del" data-k="adv" data-i="' + i + '">Remove</button></span><p>' + esc(c.d || '') + '</p>' +
         text('adv.' + i + '.note', advNote(a.n), a.n + ' details') + '</li>';
-    }).join('') + '</ul>' : '<p class="empty">None yet. Pick from the list below.</p>';
-    h += '<h3>All advantages</h3><div class="cat-tools"><div class="tabs" role="group" aria-label="Filter advantages">' +
+    }).join('') + '</ul>' : '<p class="empty">None yet. Pick from the full list.</p>';
+    h += '</div><div class="pane cat"><h3>All advantages</h3><div class="cat-tools"><div class="tabs" role="group" aria-label="Filter advantages">' +
       ADVCATS.map(function (c) { return '<button type="button" data-a="advcat" data-v="' + c[0] + '"' + (view.advCat === c[0] ? ' class="on"' : '') + '>' + c[1] + '</button>'; }).join('') +
-      '</div><input type="search" id="adv-q" placeholder="Search advantages" value="' + esc(view.advQ) + '" aria-label="Search advantages"></div><ul class="catalog" id="adv-list"></ul>';
+      '</div><input type="search" id="adv-q" placeholder="Search advantages" value="' + esc(view.advQ) + '" aria-label="Search advantages"></div><ul class="catalog sc" id="adv-list"></ul></div></div>';
     return h + nextRow() + '</div>';
   }
   function advNote(n) {
@@ -895,6 +955,7 @@
   }
   function fillAdv() {
     var q = view.advQ.trim().toLowerCase(), have = {}; ch.adv.forEach(function (a) { have[a.n] = 1; });
+    $('#adv-list').scrollTop = 0;
     $('#adv-list').innerHTML = rules.advantages.filter(function (a) {
       return (view.advCat === 'all' || a.c === view.advCat) && (!q || (a.n + ' ' + a.d).toLowerCase().indexOf(q) >= 0);
     }).map(function (a) {
@@ -904,13 +965,14 @@
 
   /* ---------- step 8: powers ---------- */
   function vPowers() {
-    var h = '<div class="panel"><h2>Powers</h2><p class="lede">This is what your mutation does in a fight and out of one. Pick a power, set its rank, and say what it looks like. The rules say what it does; you decide how it looks.</p>';
+    var h = '<div class="panel"><div class="ph"><h2>Powers</h2><p class="lede">This is what your mutation does in a fight and out of one. Pick a power, set its rank, and say what it looks like. The rules say what it does; you decide how it looks.</p></div>';
+    h += '<div class="pb duo pw"><div class="pane sc">';
     h += ch.powers.length ? '<div class="pw-cards">' + ch.powers.map(function (pw, i) { return powerCard(pw, i); }).join('') + '</div>' : '<p class="empty">No powers yet. Everyone this season has at least one, even if it’s small.</p>';
-    h += '<div class="addpow"><h3>Add a power</h3><div class="cat-tools"><div class="tabs" role="group" aria-label="Filter powers">' +
+    h += '</div><div class="pane cat addpow"><h3>Add a power</h3><div class="cat-tools"><div class="tabs" role="group" aria-label="Filter powers">' +
       PWCATS.map(function (c) { return '<button type="button" data-a="pwcat" data-v="' + c[0] + '"' + (view.pwCat === c[0] ? ' class="on"' : '') + '>' + c[1] + '</button>'; }).join('') +
       '</div><input type="search" id="pw-q" placeholder="Search powers" value="' + esc(view.pwQ) + '" aria-label="Search powers"></div>' +
       (view.pwCat === 'supernatural' && rules.supernaturalNote ? '<p class="hint">' + esc(rules.supernaturalNote) + '</p>' : '') +
-      '<ul class="catalog" id="pw-list"></ul></div>';
+      '<ul class="catalog sc" id="pw-list"></ul></div></div>';
     return h + nextRow() + '</div>';
   }
   function fillPowers() {
@@ -987,7 +1049,7 @@
   /* ---------- step 9: gear ---------- */
   function vGear() {
     var eqi = ch.adv.findIndex(function (a) { return a.n === 'Equipment'; }), eqr = eqi >= 0 ? (ch.adv[eqi].r || 1) : 0;
-    var h = '<div class="panel"><h2>Gear</h2><p class="lede">Weapons, armor, a car, a hideout: anything you could lose or have taken off you. Gear is bought with the Equipment advantage, and each rank gives you 5 equipment points to spend.</p>';
+    var h = '<div class="panel"><div class="ph"><h2>Gear</h2><p class="lede">Weapons, armor, a car, a hideout: anything you could lose or have taken off you. Gear is bought with the Equipment advantage, and each rank gives you 5 equipment points to spend.</p></div><div class="pb duo"><div class="pane sc">';
     h += '<div class="ep" data-o="ep-box"><span>Equipment advantage</span>' + num('', '_eq', eqr, 0, 10, 'Equipment ranks') + '<span><b class="n" data-o="ep-left"></b> equipment points left</span><small style="color:#6a5e4b">Every rank costs 1 Power Point.</small></div>';
     h += '<h3>Yours</h3>';
     var mine = ch.gear.map(function (g, i) {
@@ -999,24 +1061,23 @@
         '<button type="button" class="btn x" data-a="del" data-k="custom" data-i="' + i + '">Remove</button></span>' + text('custom.' + i + '.note', 'What it is and what it does', 'Details') + '</li>';
     }));
     h += mine.length ? '<ul class="picked">' + mine.join('') + '</ul>' : '<p class="empty">Nothing yet.</p>';
-    h += '<button type="button" class="btn small" data-a="add-custom">+ Something not on the lists</button> <small style="color:#6a5e4b">Vehicles, a hideout or special kit. Staff confirm the price.</small>';
+    h += '<button type="button" class="btn small" data-a="add-custom">+ Something not on the lists</button> <small style="color:#6a5e4b">Vehicles, a hideout or special kit. Staff confirm the price.</small></div>';
     var groups = []; rules.gear.forEach(function (g) { if (groups.indexOf(g.g) < 0) groups.push(g.g); });
-    h += '<h3>Price lists</h3><p class="hint">Close weapons and anything thrown by hand add your Strength to their damage. Only your best armor counts, and it doesn’t add to a Protection power.</p><div class="gear-cols">';
+    h += '<div class="pane sc"><h3>Price lists</h3><p class="hint">Close weapons and anything thrown by hand add your Strength to their damage. Only your best armor counts, and it doesn’t add to a Protection power.</p><div class="gear-cols">';
     groups.forEach(function (g) {
       h += '<table class="gear-t"><caption>' + esc(g) + '</caption><tbody>' + rules.gear.filter(function (x) { return x.g === g; }).map(function (x) {
         return '<tr><td><b>' + esc(x.n) + '</b></td><td>' + esc(x.d) + '</td><td>' + x.ep + '</td><td><button type="button" class="btn small" data-a="add-gear" data-v="' + esc(x.n) + '" aria-label="Add ' + esc(x.n) + '">Add</button></td></tr>';
       }).join('') + '</tbody></table>';
     });
-    return h + '</div>' + nextRow() + '</div>';
+    return h + '</div></div></div>' + nextRow() + '</div>';
   }
 
   /* ---------- step 10: the sheet ---------- */
   function vSheet() {
-    var h = '<div class="panel"><h2>Your sheet</h2><p class="lede">Everything you’ve chosen, laid out the way a sheet is printed. Check the list on the right first: anything in red needs fixing before staff can approve it.</p>' +
+    var h = '<div class="panel"><div class="ph"><h2>Your sheet</h2><p class="lede">Everything you’ve chosen, laid out the way a sheet is printed. Check the list on the right first: anything in red needs fixing before staff can approve it.</p>' +
       '<div class="sheet-tools"><button type="button" class="btn go" data-a="print">Print or save as PDF</button><button type="button" class="btn" data-a="copy">Copy as text</button>' +
-      '<button type="button" class="btn" data-a="download">Download a copy</button></div>' + statusBox('only-narrow') +
-      '<p class="hint no-print">Your character saves to your Steam account as you go.</p>' +
-      '<div class="sheets">' + sheetPages() + '</div>';
+      '<button type="button" class="btn" data-a="download">Download a copy</button></div></div>' + statusBox('only-narrow') +
+      '<div class="pb sheetbody"><div class="sheets sc">' + sheetPages() + '</div></div>';
     return h + nextRow() + '</div>';
   }
   function fl(label, v, cls) { return '<div class="fl' + (cls ? ' ' + cls : '') + '"><span class="lbl">' + label + '</span><span>' + esc(v || '') + '</span></div>'; }
@@ -1163,12 +1224,17 @@
       x.disabled = true;
     });
   }
+  // Columns scroll on their own on a wide screen: redrawing the same step keeps each one where it was.
+  var shown = '';
   function render() {
     recalc();
+    var keep = shown === step ? $$('#stage .sc').map(function (x) { return x.scrollTop; }) : [];
     $('#stage').innerHTML = VIEWS[step]();
     if (step === 'adv') fillAdv();
     if (step === 'powers') fillPowers();
     outs(); paintSteps(); paintSide(); lockStage();
+    $$('#stage .sc').forEach(function (x, i) { if (keep[i]) x.scrollTop = keep[i]; });
+    shown = step;
   }
   function refresh() {
     recalc(); outs(); paintSteps(); paintSide();
@@ -1249,7 +1315,7 @@
     else if (a === 'add-gear') { ch.gear.push({ n: v, note: '' }); }
     else if (a === 'add-custom') { ch.custom.push({ n: '', ep: 1, note: '' }); }
     else if (a === 'advcat') { view.advCat = v; $$('.tabs button', el.parentNode).forEach(function (b) { b.classList.toggle('on', b === el); }); fillAdv(); return; }
-    else if (a === 'pwcat') { view.pwCat = v; render(); window.scrollTo(0, y); return; }
+    else if (a === 'pwcat') { view.pwCat = v; render(); $('#pw-list').scrollTop = 0; window.scrollTo(0, y); return; }
     else if (a === 'art') { $('#art-file').click(); return; }
     else if (a === 'art-clear') { ch.story.art = ''; }
     else if (a === 'print') { window.print(); return; }
