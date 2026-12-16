@@ -281,22 +281,35 @@
   .ep.over b.n { color: var(--red); }
 
   /* the side tally */
-  .side { position: sticky; top: 74px; display: flex; flex-direction: column; gap: 16px; max-height: calc(100vh - 90px); overflow: auto; padding: 0 8px 8px 0; }
-  .side .panel { padding: 16px 18px; box-shadow: 5px 5px 0 var(--ink); }
+  .side { position: sticky; top: 74px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 90px); overflow: auto; padding: 0 8px 8px 0; }
+  .side .panel { padding: 12px 14px; box-shadow: 5px 5px 0 var(--ink); }
   .side h2 { margin: 0 0 .4em; font: 400 1.1em/1 var(--head); text-transform: uppercase; letter-spacing: .03em; }
   .bigleft { display: flex; align-items: baseline; gap: .3em; font-family: var(--head); }
-  .bigleft b { font-size: 3em; line-height: 1; font-weight: 400; }
+  .bigleft b { font-size: 2.6em; line-height: 1; font-weight: 400; }
   .bigleft span { font-size: 1.1em; color: #6a5e4b; }
   .bigleft.over b { color: var(--red); }
-  .split { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 10px; text-align: center; }
-  .split div { background: var(--lav); border-radius: 6px; padding: 4px 2px; }
-  .split b { display: block; font: 400 1.25em/1.1 var(--head); }
-  .split small { font-size: .7em; font-weight: 700; text-transform: uppercase; color: #5d5242; }
-  .mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
-  .mini.five { grid-template-columns: repeat(5, 1fr); margin-top: 8px; }
-  .mini div { border: 2px solid var(--ink); border-radius: 6px; padding: 3px 0; background: #fff; }
-  .mini b { display: block; font: 400 1.3em/1.1 var(--head); }
-  .mini small { font-size: .68em; font-weight: 700; color: #5d5242; }
+  .bigleft em { margin-left: auto; font: 700 .8em/1.2 var(--body); font-style: normal; color: #6a5e4b; text-align: right; }
+  .bigleft.over em { color: var(--red); }
+  .split { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; text-align: center; }
+  .split div { background: var(--lav); border-radius: 6px; padding: 3px 2px; }
+  .split b { display: block; font: 400 1.15em/1.1 var(--head); }
+  .split small { font-size: .66em; font-weight: 700; text-transform: uppercase; color: #5d5242; }
+  .mini { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; text-align: center; }
+  .mini.five { grid-template-columns: repeat(5, 1fr); margin-top: 4px; }
+  .mini div { border: 2px solid var(--ink); border-radius: 6px; padding: 2px 0; background: #fff; min-width: 0; }
+  .mini.five div { background: var(--lav); }
+  .mini b { display: block; font: 400 1.15em/1.1 var(--head); }
+  .mini small { font-size: .64em; font-weight: 700; color: #5d5242; }
+  .side .status { gap: 6px; margin-bottom: 10px; padding-bottom: 10px; }
+  .side .status:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+  .side .checks li button { font-size: .85em; padding: .3em .55em; }
+  .todo-h { margin: 0 0 5px; font: 400 .85em/1 var(--head); text-transform: uppercase; letter-spacing: .03em; color: #6a5e4b; }
+  .checks + .todo-h { margin-top: 10px; }
+  .todo-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+  .todo-steps button { border: 2px solid var(--ink); border-radius: 999px; background: #fff; padding: .1em .7em; font-weight: 700; font-size: .85em; cursor: pointer; }
+  .todo-steps button.err { background: #fde4e1; border-color: var(--red); }
+  .todo-steps button.todo { border-color: var(--magenta); }
+  .todo-steps button:hover { background: var(--lav); }
   .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .checks li button { width: 100%; text-align: left; background: #fff; border: 0; border-left: 5px solid var(--c); border-radius: 0 6px 6px 0; padding: .35em .6em; cursor: pointer; font-size: .9em; }
   .checks li button:hover { background: var(--lav); }
@@ -305,8 +318,9 @@
   .checks .warn { --c: var(--yellow); }
   .checks .note { --c: #8a7d66; }
   .allgood { margin: 0; font-weight: 700; color: var(--green); }
-  .atk-mini { list-style: none; margin: 8px 0 0; padding: 0; font-size: .9em; }
-  .atk-mini li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 3px 0; }
+  .atk-mini { list-style: none; margin: 6px 0 0; padding: 0; font-size: .85em; }
+  .atk-mini li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 2px 0; }
+  .atk-mini li:last-child { border-bottom: 0; }
   .atk-mini li span:last-child { font-weight: 700; white-space: nowrap; }
 
   /* ============ the sheet ============ */
@@ -713,7 +727,7 @@
     if (!cur) return '';
     var s = cur.status, h = '<div class="status keep st-' + s + (cls ? ' ' + cls : '') + '"><span class="stt">' + STATUS[s] + '</span>';
     if (!cur.mine) h += '<p>' + esc((cur.owner && cur.owner.name) || 'A player') + '’s character.' + (cur.submitted_at ? ' Sent ' + when(cur.submitted_at) + '.' : '') + '</p>';
-    else if (s === 'draft') h += '<p>' + (calc.ok ? 'Everything checks out. Send it to staff when you’re happy with it.' : 'Once the list below is clear, you can send it to staff.') + '</p>';
+    else if (s === 'draft') h += '<p>' + (calc.ok ? 'Everything checks out. Send it to staff when you’re happy with it.' : 'You can send it to staff once nothing’s left to sort out.') + '</p>';
     else if (s === 'submitted') h += '<p>Sent ' + when(cur.submitted_at) + '. If you change anything now, it comes back to you as a draft and you’ll need to send it again.</p>';
     else if (s === 'changes') h += '<p><b>Staff asked for changes:</b> ' + esc(cur.note) + '</p><p>Make them, then send it again.</p>';
     else if (s === 'approved') h += '<p>Approved ' + when(cur.reviewed_at) + '. The sheet is locked now. Ask staff if something needs to change.</p>' + (cur.note ? '<p>' + esc(cur.note) + '</p>' : '');
@@ -1152,14 +1166,24 @@
   /* ---------- side tally ---------- */
   function paintSide() {
     var c = calc, over = c.left < 0;
-    var h = '<div class="panel tally-panel"><h2>Power points</h2><div class="bigleft' + (over ? ' over' : '') + '"><b>' + c.spent.total + '</b><span>of ' + c.budget + (ch.pp.mode === 'gamble' && !ch.pp.roll ? ' (until you roll)' : '') + '</span></div>' +
+    var h = '<div class="panel tally-panel"><h2>Power points</h2><div class="bigleft' + (over ? ' over' : '') + '"><b>' + c.spent.total + '</b><span>of ' + c.budget + '</span>' +
+      '<em>' + (over ? (-c.left) + ' too many' : c.left + ' left') + (ch.pp.mode === 'gamble' && !ch.pp.roll ? '<br>until you roll' : '') + '</em></div>' +
       '<div class="split">' + [['Abilities', c.spent.ab], ['Powers', c.spent.pw], ['Advant.', c.spent.adv], ['Skills', c.spent.sk], ['Defenses', c.spent.def]].map(function (x) { return '<div><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div></div>';
-    h += '<div class="panel"><h2>Abilities &amp; defenses</h2><div class="mini">' + S.ABIL.map(function (a) { return '<div><b>' + c.ab[a[0]] + '</b><small>' + a[0].toUpperCase() + '</small></div>'; }).join('') + '</div>' +
+    h += '<div class="panel"><h2>Abilities &amp; defenses</h2><div class="mini eight">' + S.ABIL.map(function (a) { return '<div><b>' + c.ab[a[0]] + '</b><small>' + a[0].toUpperCase() + '</small></div>'; }).join('') + '</div>' +
       '<div class="mini five">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(function (d) { return '<div><b>' + c.defs[d[0]] + '</b><small>' + d[1] + '</small></div>'; }).join('') + '</div>' +
       '<ul class="atk-mini"><li><span>Initiative</span><span>' + sgn(c.init) + '</span></li>' + c.attacks.map(function (a) { return '<li><span>' + esc(a.name) + '</span><span>' + (a.noRoll ? 'no roll' : sgn(a.bonus)) + (a.dc ? ', DC ' + a.dc : '') + '</span></li>'; }).join('') + '</ul></div>';
-    var list = c.issues.filter(function (i) { return i.lvl !== 'note' || true; });
-    h += '<div class="panel"><h2>' + (cur && cur.mine && cur.status === 'draft' ? 'Before you submit' : 'Where it stands') + '</h2>' + statusBox() + (list.length ? '<ul class="checks">' + list.map(function (i) {
-      return '<li class="' + i.lvl + '"><button type="button" data-a="step" data-v="' + i.step + '">' + esc(i.msg) + '</button></li>'; }).join('') + '</ul>' : '<p class="allgood">Everything adds up.</p>') + '</div>';
+    // Only what matters on this step is spelled out. Other steps that still need
+    // something are named, and the dots in the step list say the same.
+    var here = c.issues.filter(function (i) { return i.step === step && !(i.step === 'points' && i.lvl === 'warn'); });
+    var blocking = function (i) { return i.lvl === 'err' || i.lvl === 'todo'; };
+    var later = STEPS.filter(function (s) { return s[0] !== step && c.issues.some(function (i) { return i.step === s[0] && blocking(i); }); });
+    var todo = (here.length ? '<p class="todo-h">On this step</p><ul class="checks">' + here.map(function (i) {
+        return '<li class="' + i.lvl + '"><button type="button" data-a="step" data-v="' + i.step + '">' + esc(i.msg) + '</button></li>'; }).join('') + '</ul>' : '') +
+      (later.length ? '<p class="todo-h">Still to sort out</p><div class="todo-steps">' + later.map(function (s) {
+        var lv = c.issues.some(function (i) { return i.step === s[0] && i.lvl === 'err'; }) ? 'err' : 'todo';
+        return '<button type="button" class="' + lv + '" data-a="step" data-v="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' : '') +
+      (!c.issues.some(blocking) ? '<p class="allgood">Everything adds up.</p>' : '');
+    h += '<div class="panel"><h2>' + (cur && cur.mine && cur.status === 'draft' ? 'Before you submit' : 'Where it stands') + '</h2>' + statusBox() + todo + '</div>';
     $('#side').innerHTML = h;
     $('#pill-n').textContent = c.spent.total;
     $('#pill-of').textContent = 'of ' + c.budget + ' points';
