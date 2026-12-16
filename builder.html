@@ -80,8 +80,10 @@
   /* fields */
   .fields { display: grid; gap: 14px 18px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
   .fields .wide { grid-column: 1 / -1; }
-  label.f { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: .9em; }
-  label.f small { font-weight: 400; color: #6a5e4b; }
+  .f { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-weight: 700; font-size: .9em; }
+  label.f { align-items: stretch; }
+  .f small { font-weight: 400; color: #6a5e4b; }
+  h2[tabindex]:focus { outline: none; }
   input[type=text], input[type=search], input[type=number], textarea, select {
     border: 2px solid var(--ink); background: #fff; border-radius: 6px; padding: .45em .6em; font-weight: 400; min-width: 0;
   }
@@ -683,7 +685,7 @@
     if (!cat) return '<div class="pwc"><p>' + esc(pw.n) + ' isn’t in this season’s list any more.</p><button type="button" class="btn x" data-a="del" data-k="powers" data-i="' + i + '">Remove</button></div>';
     var m = S.powerModel(cat), P = 'powers.' + i, h = '<article class="pwc" data-cat="' + cat.c + '" id="pw-' + pw.id + '"><header><div class="nm">' +
       '<input type="text" data-k="' + P + '.name" value="' + esc(pw.name || '') + '" placeholder="Name it: ' + esc(examplesFor(cat)) + '" aria-label="Your name for this power">' +
-      '<small>' + esc(cat.tag) + ': ' + esc(cat.n) + (cat.dl.Action ? ' · ' + esc(cat.dl.Action) + ' action' : '') + (cat.dl.Range ? ' · ' + esc(cat.dl.Range) : '') + '</small></div>' +
+      '<small>' + esc(cat.tag) + ': ' + esc(cat.n) + (cat.dl.Action && cat.dl.Action !== 'None' ? ' · ' + esc(cat.dl.Action) + ' action' : '') + (cat.dl.Range ? ' · ' + esc(cat.dl.Range) : '') + '</small></div>' +
       '<div class="cost"><span data-o="pwcost:' + i + '"></span><small>points</small></div></header>';
     h += '<p class="how">' + esc(cat.d) + '</p>';
     if (cat.how) h += '<p class="how">' + esc(cat.how) + '</p>';
@@ -781,7 +783,7 @@
   function attackRows(max) {
     return calc.attacks.slice(0, max).map(function (a) {
       var eff = (a.eff === a.name ? '' : a.eff + ' ') + a.effRank + (a.str && a.r ? ' (Str ' + calc.ab.str + ' + ' + a.r + ')' : '');
-      return '<tr><td class="n">' + esc(a.name) + '</td><td class="b"><span>' + (a.noRoll ? '—' : sgn(a.bonus)) + '</span></td><td>' + esc(eff) + ', ' + esc(a.resist) + ' DC ' + a.dc + (a.noRoll ? ', no roll to hit' : '') + '</td></tr>';
+      return '<tr><td class="n">' + esc(a.name) + '</td><td class="b"><span>' + (a.noRoll ? '—' : sgn(a.bonus)) + '</span></td><td>' + esc(eff) + ', ' + (a.dc ? esc(a.resist) + ' DC ' + a.dc : 'rank ' + a.effRank) + (a.noRoll ? ', no roll to hit' : '') + '</td></tr>';
     }).join('');
   }
   function sheetPages() {
@@ -850,7 +852,7 @@
       '<div class="split">' + [['Abilities', c.spent.ab], ['Powers', c.spent.pw], ['Advant.', c.spent.adv], ['Skills', c.spent.sk], ['Defenses', c.spent.def]].map(function (x) { return '<div><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div></div>';
     h += '<div class="panel"><h2>Abilities &amp; defenses</h2><div class="mini">' + S.ABIL.map(function (a) { return '<div><b>' + c.ab[a[0]] + '</b><small>' + a[0].toUpperCase() + '</small></div>'; }).join('') + '</div>' +
       '<div class="mini five">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(function (d) { return '<div><b>' + c.defs[d[0]] + '</b><small>' + d[1] + '</small></div>'; }).join('') + '</div>' +
-      '<ul class="atk-mini"><li><span>Initiative</span><span>' + sgn(c.init) + '</span></li>' + c.attacks.map(function (a) { return '<li><span>' + esc(a.name) + '</span><span>' + (a.noRoll ? 'no roll' : sgn(a.bonus)) + ', DC ' + a.dc + '</span></li>'; }).join('') + '</ul></div>';
+      '<ul class="atk-mini"><li><span>Initiative</span><span>' + sgn(c.init) + '</span></li>' + c.attacks.map(function (a) { return '<li><span>' + esc(a.name) + '</span><span>' + (a.noRoll ? 'no roll' : sgn(a.bonus)) + (a.dc ? ', DC ' + a.dc : '') + '</span></li>'; }).join('') + '</ul></div>';
     var list = c.issues.filter(function (i) { return i.lvl !== 'note' || true; });
     h += '<div class="panel"><h2>Before you submit</h2>' + (list.length ? '<ul class="checks">' + list.map(function (i) {
       return '<li class="' + i.lvl + '"><button type="button" data-a="step" data-v="' + i.step + '">' + esc(i.msg) + '</button></li>'; }).join('') + '</ul>' : '<p class="allgood">Everything adds up.</p>') + '</div>';
@@ -893,7 +895,7 @@
         if (!out && !atk) { el.hidden = true; return; }
         el.hidden = false;
         el.innerHTML = (out ? '<b>At rank ' + (pw.r || 1) + '</b>' + esc(out[0]) + (out[1] ? '<small>' + esc(out[1]) + '</small>' : '') : '') +
-          (atk ? '<small><b>On your sheet:</b> ' + (atk.noRoll ? 'no roll to hit' : sgn(atk.bonus) + ' to hit') + ', ' + esc(atk.resist) + ' DC ' + atk.dc + '.</small>' : ''); return;
+          (atk ? '<small><b>On your sheet:</b> ' + (atk.noRoll ? 'no roll to hit' : sgn(atk.bonus) + ' to hit') + (atk.dc ? ', ' + esc(atk.resist) + ' DC ' + atk.dc : '') + '.</small>' : ''); return;
       }
       else if (key === 'pwprice') { var q = c.powers[+a]; v = q ? priceText(q) : ''; }
       else if (key === 'ep-left') { v = c.ep.have - c.ep.spent; el.closest('.ep').classList.toggle('over', c.ep.spent > c.ep.have); }
@@ -1042,7 +1044,7 @@
     L.push('');
     L.push('ABILITIES: ' + S.ABIL.map(function (a) { return a[0].toUpperCase() + ' ' + c.ab[a[0]]; }).join(', '));
     L.push('DEFENSES: Dodge ' + c.defs.dodge + ', Parry ' + c.defs.parry + ', Fortitude ' + c.defs.fort + ', Toughness ' + c.defs.tough + ', Will ' + c.defs.will);
-    L.push('OFFENSE: Initiative ' + sgn(c.init) + '; ' + c.attacks.map(function (a) { return a.name + ' ' + (a.noRoll ? '(no roll)' : sgn(a.bonus)) + ', ' + a.resist + ' DC ' + a.dc; }).join('; '));
+    L.push('OFFENSE: Initiative ' + sgn(c.init) + '; ' + c.attacks.map(function (a) { return a.name + ' ' + (a.noRoll ? '(no roll)' : sgn(a.bonus)) + (a.dc ? ', ' + a.resist + ' DC ' + a.dc : ''); }).join('; '));
     if (c.powers.length) { L.push('POWERS:'); c.powers.forEach(function (p) { L.push('- ' + (p.pw.name || p.pw.n) + ': ' + S.powerLine(p, rules) + ' [' + p.cost + ' PP]' + (p.pw.look ? ' (' + p.pw.look + ')' : '')); }); }
     if (ch.adv.length) L.push('ADVANTAGES: ' + ch.adv.map(function (a) { var cat = rules.advantages.find(function (x) { return x.n === a.n; }) || {}; return a.n + (cat.ranked ? ' ' + (a.r || 1) : '') + (a.note ? ' (' + a.note + ')' : ''); }).join(', '));
     var sk = c.skills.filter(function (s) { return s.r > 0; });
@@ -1068,6 +1070,7 @@
   document.addEventListener('input', onInput);
   document.addEventListener('change', onChange);
   document.addEventListener('click', onClick);
+  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (rules && VIEWS[h] && h !== step) go(h); });
   window.addEventListener('beforeprint', function () { if (step !== 'sheet' && rules) go('sheet'); });
   window.addEventListener('storage', function (e) { if (e.key === KEY) { ch = load(); render(); } });
 

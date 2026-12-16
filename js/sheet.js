@@ -178,8 +178,9 @@
     if (armor && prot) toughNotes.push('Armor doesn’t stack with Protection, so only the higher counts.');
     if (armorBullets > Math.max(prot, armor)) toughNotes.push('+' + (armorBullets - Math.max(prot, armor)) + ' more against bullets.');
     var toughCap = defs.tough + (armorBullets > Math.max(prot, armor) ? armorBullets - Math.max(prot, armor) : 0);
-    if (defs.dodge + toughCap > CAP) issue('err', 'def', 'Dodge ' + defs.dodge + ' + Toughness ' + toughCap + ' is ' + (defs.dodge + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
-    if (defs.parry + toughCap > CAP) issue('err', 'def', 'Parry ' + defs.parry + ' + Toughness ' + toughCap + ' is ' + (defs.parry + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
+    var tl = toughCap > defs.tough ? toughCap + ' (with your vest, against bullets)' : toughCap;
+    if (defs.dodge + toughCap > CAP) issue('err', 'def', 'Dodge ' + defs.dodge + ' + Toughness ' + tl + ' is ' + (defs.dodge + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
+    if (defs.parry + toughCap > CAP) issue('err', 'def', 'Parry ' + defs.parry + ' + Toughness ' + tl + ' is ' + (defs.parry + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
     if (defs.fort + defs.will > CAP) issue('err', 'def', 'Fortitude ' + defs.fort + ' + Will ' + defs.will + ' is ' + (defs.fort + defs.will) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
 
     /* skills */
@@ -220,8 +221,8 @@
       a.noRoll = !!a.noRoll;
       a.bonus = a.noRoll ? null : combatBonus(a.ranged ? 'ranged' : 'close', a.spec) + (a.hit || 0);
       a.effRank = a.r + (a.str ? eff.str : 0);
-      a.resist = a.resist || (a.eff === 'Damage' ? 'Toughness' : a.eff === 'Snare' ? 'Dodge' : a.eff === 'Dazzle' ? 'Fortitude or Will' : 'Fortitude');
-      a.dc = (a.resist === 'Toughness' ? 15 : 10) + a.effRank;
+      if (a.resist === undefined) a.resist = a.eff === 'Damage' ? 'Toughness' : a.eff === 'Snare' ? 'Dodge' : a.eff === 'Dazzle' ? 'Fortitude or Will' : 'Fortitude';
+      a.dc = a.resist ? (a.resist === 'Toughness' ? 15 : 10) + a.effRank : null;
       if (a.noRoll) { if (a.effRank > PL) issue('err', a.step, a.name + ': attacks with no roll to hit stop at rank ' + PL + ' (this one is ' + a.effRank + ').'); }
       else if (a.bonus + a.effRank > CAP) issue('err', a.step, a.name + ': +' + a.bonus + ' to hit with rank ' + a.effRank + ' is ' + (a.bonus + a.effRank) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
       attacks.push(a);
