@@ -162,6 +162,7 @@
   .sk-table td.ab { color: #6a5e4b; font-size: .9em; white-space: nowrap; }
   .sk-table .tag { font-size: .72em; font-weight: 700; text-transform: uppercase; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 .35em; margin-left: .4em; color: var(--violet); }
   .sk-table td.desc { font-size: .88em; color: #4f4536; }
+  .sk-table .abm { display: none; font-size: .78em; color: #6a5e4b; margin-left: .35em; }
   .sk-table tr.sub td:first-child { padding-left: 1.6em; }
   .sk-table input[type=text] { width: 100%; max-width: 16em; }
   .sk-cols { display: grid; gap: 0 30px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); }
@@ -365,7 +366,13 @@
     .side .tally-panel { display: none; }
     .steps { margin: 0 -10px; padding: 0 10px 4px; }
     .def-table th:nth-child(4), .def-table td:nth-child(4) { display: none; }
-    .sk-table td.desc, .sk-table th.desc { display: none; }
+    .sk-table td.desc, .sk-table th.desc, .sk-table td.ab, .sk-table th.ab { display: none; }
+    .sk-table .abm { display: inline; }
+    .sk-table th, .sk-table td { padding: .4em .25em; }
+    .sk-table input[type=text] { max-width: 8.5em; }
+    .sk-table .tag { display: block; width: max-content; margin: 2px 0 0; }
+    .num button { width: 1.7em; }
+    .num input { width: 2.3em; }
     .chips li { grid-template-columns: minmax(0, 1fr) auto; }
     .chips li > .btn { grid-column: 2; grid-row: 1; }
     .chips li > .opts { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
@@ -612,9 +619,9 @@
       '<p class="note" data-o="skcost"></p><div class="sk-cols">';
     var basic = rules.skills.filter(function (s) { return !S.SPECIALIZED[s.n]; }), half = Math.ceil(basic.length / 2);
     [basic.slice(0, half), basic.slice(half)].forEach(function (list) {
-      h += '<table class="sk-table"><thead><tr><th>Skill</th><th>Uses</th><th>Ranks</th><th>Total</th><th class="desc">What it covers</th></tr></thead><tbody>';
+      h += '<table class="sk-table"><thead><tr><th>Skill</th><th class="ab">Uses</th><th>Ranks</th><th>Total</th><th class="desc">What it covers</th></tr></thead><tbody>';
       list.forEach(function (s) {
-        h += '<tr><td><b>' + esc(s.n) + '</b>' + (s.trained ? '<span class="tag" title="Can’t be tried at all without ranks">Trained</span>' : '') + '</td><td class="ab">' + s.ab.toUpperCase() + '</td><td>' +
+        h += '<tr><td><b>' + esc(s.n) + '</b><span class="abm">' + s.ab.toUpperCase() + '</span>' + (s.trained ? '<span class="tag" title="Can’t be tried at all without ranks">Trained</span>' : '') + '</td><td class="ab">' + s.ab.toUpperCase() + '</td><td>' +
           num(s.n, 'sk.' + s.n, ch.sk[s.n] || 0, 0, 20, s.n + ' ranks') + '</td><td class="tot" data-o="sk:' + esc(s.n) + '"></td><td class="desc">' + esc(s.d) + '</td></tr>';
       });
       h += '</tbody></table>';
