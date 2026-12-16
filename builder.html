@@ -896,7 +896,7 @@
           return '<div class="cap' + (t > cap ? ' over' : '') + '"><b>' + x[0] + ' + ' + x[2] + ' <span>' + t + ' / ' + cap + '</span></b><div class="meter" aria-hidden="true"><i class="a" style="width:' + (100 * A / w) + '%"></i><i class="b" style="width:' + (100 * B / w) + '%"></i></div></div>';
         }).join(''); return;
       }
-      else if (key === 'sk') { var s = c.skills.find(function (x) { return x.n === a && x.s === undefined; }); v = s ? sgn(s.total) : ''; el.classList.toggle('over', !!s && s.total > c.pl + 10); }
+      else if (key === 'sk') { var s = c.skills.find(function (x) { return x.n === a && x.s === undefined; }); v = s ? (s.trained && !s.r ? '\u2014' : sgn(s.total)) : ''; el.classList.toggle('over', !!s && s.total > c.pl + 10); }
       else if (key === 'spec') { var t = c.skills.filter(function (y) { return y.s !== undefined; })[+a]; v = t ? sgn(t.total) : ''; if (el.classList) el.classList.toggle('over', !!t && t.total > c.pl + 10); }
       else if (key === 'skcost') { v = c.skRanks + ' ranks bought, costing ' + pts(c.spent.sk) + '.' + (c.skRanks % 2 ? ' One more rank is free.' : ''); }
       else if (key === 'pwcost') { var pc = c.powers[+a]; v = pc ? pc.cost : ''; }
