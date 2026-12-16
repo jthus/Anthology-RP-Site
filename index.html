@@ -289,7 +289,7 @@
     max-width: 2600px; margin: 0 auto;
     padding: clamp(8px, .8vw, 16px) clamp(12px, 2vw, 40px) 0;
   }
-  .panel { border: 3px solid var(--ink); position: relative; overflow: hidden; padding: clamp(18px, 2vw, 40px); background: #faf5e8; }
+  .panel { border: 3px solid var(--ink); position: relative; overflow: hidden; overflow: clip; padding: clamp(18px, 2vw, 40px); background: #faf5e8; }
   .panel h2 {
     font-family: var(--masthead); font-weight: 400; text-transform: uppercase;
     font-size: clamp(30px, min(3vw, 6vh), 60px); line-height: 1; letter-spacing: .005em;
@@ -568,7 +568,60 @@
   .pw-step:hover:not(:disabled), .pw-step:focus-visible { background: var(--yellow); color: var(--ink); border-color: var(--yellow); outline: none; }
   .pw-step:disabled { opacity: .3; cursor: default; }
   .pw-rn { text-align: center; white-space: nowrap; }
-  .pw-rn b { font-family: var(--masthead); font-weight: 400; font-size: 1.5em; color: var(--yellow); vertical-align: -.08em; margin-left: .15em; }  .pw-empty { font-family: var(--fell); font-style: italic; font-size: 1.1em; margin: .5em 0 0; }
+  .pw-rn b { font-family: var(--masthead); font-weight: 400; font-size: 1.5em; color: var(--yellow); vertical-align: -.08em; margin-left: .15em; }
+
+  /* catalogs as a browsable index; powers open their card beside it (below it on phones) */
+  .pw-browse { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 440px); gap: clamp(18px, 2vw, 40px); align-items: start; }
+  .pw-browse.flat { display: block; }
+  .ix { columns: 23em; column-gap: clamp(18px, 2vw, 40px); }
+  .flat .ix { columns: 19em; }
+  .ix-group { --c: var(--ink); margin: 0 0 1.3em; }
+  .ix-group[data-cat="attack"], .ix-group[data-cat="combat"] { --c: var(--red); }
+  .ix-group[data-cat="defense"], .flat .ix-group[data-cat="general"] { --c: var(--cyan); }
+  .ix-group[data-cat="move"], .ix-group[data-cat="fortune"] { --c: var(--yellow); }
+  .ix-group[data-cat="sense"], .ix-group[data-cat="skill"] { --c: #5fae6a; }
+  .ix-group[data-cat="control"] { --c: #7a4fa0; }
+  .ix-group[data-cat="general"] { --c: var(--gilt, #c8a45e); }
+  .ix-group[data-cat="supernatural"] { --c: #2d6b5a; }
+  .ix-group h4 { break-after: avoid; margin: 0; padding: .1em 0 .15em .55em; border-left: 7px solid var(--c); font-family: var(--masthead); font-weight: 400; text-transform: uppercase; letter-spacing: .05em; font-size: 1.25em; line-height: 1.1; }
+  .ix-group h4 small { font-family: var(--fell); font-style: italic; text-transform: none; letter-spacing: 0; font-size: .72em; color: #6c5233; margin-left: .45em; }
+  .ix-group ul { list-style: none; margin: .35em 0 0; padding: 0; border-top: 3px solid var(--ink); }
+  .ix-group li { break-inside: avoid; border-bottom: 2px dotted #9a9184; }
+  .ix-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .8em; width: 100%; box-sizing: border-box; padding: .42em .45em .46em; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; line-height: 1.3; scroll-margin-top: 4.6em; }
+  button.ix-row { cursor: pointer; }
+  button.ix-row:hover { background: #fff; }
+  button.ix-row:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
+  button.ix-row[aria-expanded="true"] { background: var(--ink); color: #fff; }
+  .ix-name { font-weight: 700; text-transform: uppercase; font-size: .88em; letter-spacing: .04em; }
+  .ix-price { font-weight: 700; font-size: .78em; white-space: nowrap; letter-spacing: .02em; padding-top: .12em; }
+  .ix-price.tag { font-size: .66em; text-transform: uppercase; letter-spacing: .07em; border: 2px solid currentColor; padding: 0 .4em; align-self: start; margin-top: .1em; }
+  [aria-expanded="true"] .ix-price { color: var(--yellow); }
+  .ix-sum { grid-column: 1 / -1; font-size: .92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3b332b; }
+  .flat .ix-sum { white-space: normal; }
+  [aria-expanded="true"] .ix-sum { color: #e6ddcc; }
+  .pw-browse .pw-list { display: block; }
+  .pw-browse .pw-list.closed, .pw-browse .pw-list > li:not(.sel) { display: none; }
+  .pw-browse > .pw-list { position: sticky; top: 4.4em; }
+  .ix .pw-list { margin: .35em 0 1em; }
+  .pw-pick { margin: 0 0 .5em; font-family: var(--fell); font-style: italic; color: #6c5233; }
+  .ix .pw-pick { display: none; }
+
+  /* reference blocks that stay folded until opened */
+  details.fold { margin-top: 1.2em; border: 3px solid var(--ink); background: #fff; box-shadow: 4px 4px 0 rgba(27,22,18,.85); }
+  details.fold > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2em 1em; padding: .75em 1em; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary b { font-family: var(--masthead); font-weight: 400; text-transform: uppercase; letter-spacing: .05em; font-size: 1.2em; }
+  details.fold > summary span { color: #6c5233; }
+  details.fold > summary::after { content: "Show"; margin-left: auto; align-self: center; font-weight: 700; text-transform: uppercase; font-size: .76em; letter-spacing: .07em; border: 2px solid var(--ink); padding: .2em .7em; background: var(--yellow); }
+  details.fold[open] > summary::after { content: "Hide"; background: #fff; }
+  details.fold > summary:hover::after { background: var(--ink); color: var(--yellow); }
+  details.fold > summary:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  details.fold[open] > summary { border-bottom: 2px dotted #9a9184; }
+  .fold-body { padding: .9em 1em 1.1em; }
+  .fold-body > :first-child, .fold-body .mods { margin-top: 0; }
+  .fold-body > :last-child { margin-bottom: 0; }
+  .gloss.skills i { font-style: normal; font-size: .72em; letter-spacing: .07em; background: var(--ink); color: #fff; padding: .05em .4em; margin-left: .45em; vertical-align: .1em; }
+  .pw-empty { font-family: var(--fell); font-style: italic; font-size: 1.1em; margin: .5em 0 0; }
 
   /* 5. abilities & defenses */
   .tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: .7em; }
@@ -692,6 +745,7 @@
     .pw-how, .mods { grid-template-columns: 1fr; }
     .tiles.eight { grid-template-columns: 1fr 1fr; }
     .pw-list.adv { grid-template-columns: 1fr 1fr; }
+    .pw-browse { display: block; }
   }
   @media (max-width: 560px) {
     .rule-list, .steps, .gloss, .pw-list, .pw-list.adv, .tiles.five { grid-template-columns: 1fr; }
@@ -908,6 +962,9 @@
           <div class="sub">
             <h3>Complications</h3>
             <p>Every character needs at least two: a motivation, and at least one other trouble in their life. They don't cost points and they don't give you any. Instead, whenever one of them makes life harder for you in a scene and you play it straight, you earn a Hero Point. Staff can turn down one that doesn't suit the season.</p>
+            <details class="fold">
+              <summary><b>All complications</b><span>8 motivations and 20 other troubles to choose from</span></summary>
+              <div class="fold-body">
             <h4>Motivation: why you do it</h4>
             <ul class="gloss">
               <li><b>Acceptance</b><span>You're different, and you want to be treated as one of them.</span></li>
@@ -942,6 +999,8 @@
               <li><b>Temper</b><span>Some things set you off, and you lash out.</span></li>
               <li><b>Weakness</b><span>Something that hurts you far worse than it should, like fire or cold iron.</span></li>
             </ul>
+              </div>
+            </details>
           </div>
 
           <div class="sub">
@@ -1024,24 +1083,24 @@
 
           <div class="sub">
             <h3>Skills</h3>
-            <p>Training that anyone could pick up with enough practice. One point buys two ranks, and your bonus is your ranks plus the ability the skill uses. Some skills, marked here, can't be tried at all without training.</p>
+            <p>Training that anyone could pick up with enough practice. One point buys two ranks, and your bonus is your ranks plus the ability the skill uses. Skills marked <strong>Trained</strong> can't be tried at all without it.</p>
             <ul class="gloss skills">
-              <li><b>Acrobatics <em>AGL</em></b><span>Flips, balance and landing on your feet. Trained only.</span></li>
+              <li><b>Acrobatics <em>AGL</em><i>Trained</i></b><span>Flips, balance and landing on your feet.</span></li>
               <li><b>Athletics <em>STR</em></b><span>Running, climbing, jumping and swimming.</span></li>
               <li><b>Close Combat <em>FGT</em></b><span>+1 to hit per rank with one kind of close attack, like fists or a sword.</span></li>
               <li><b>Deception <em>PRE</em></b><span>Lying, bluffing, disguises and feints.</span></li>
               <li><b>Expertise <em>INT</em></b><span>Deep knowledge of one field you name. Mostly trained only.</span></li>
               <li><b>Insight <em>AWE</em></b><span>Reading people and catching a lie.</span></li>
               <li><b>Intimidation <em>PRE</em></b><span>Making people, or a whole gang, back down.</span></li>
-              <li><b>Investigation <em>INT</em></b><span>Finding evidence, asking around and running surveillance. Trained only.</span></li>
+              <li><b>Investigation <em>INT</em><i>Trained</i></b><span>Finding evidence, asking around and running surveillance.</span></li>
               <li><b>Perception <em>AWE</em></b><span>Noticing what's going on around you, with any sense.</span></li>
               <li><b>Persuasion <em>PRE</em></b><span>Talking people round to your side.</span></li>
               <li><b>Ranged Combat <em>DEX</em></b><span>+1 to hit per rank with one kind of ranged attack, like a pistol or a blast.</span></li>
-              <li><b>Sleight of Hand <em>DEX</em></b><span>Pickpocketing, palming and slipping out of restraints. Trained only.</span></li>
+              <li><b>Sleight of Hand <em>DEX</em><i>Trained</i></b><span>Pickpocketing, palming and slipping out of restraints.</span></li>
               <li><b>Stealth <em>AGL</em></b><span>Hiding and tailing someone unseen.</span></li>
-              <li><b>Technology <em>INT</em></b><span>Building, fixing, hacking and breaking into machines. Trained only.</span></li>
-              <li><b>Treatment <em>INT</em></b><span>First aid, and saving someone who's dying. Trained only.</span></li>
-              <li><b>Vehicles <em>DEX</em></b><span>Driving and piloting. Trained only.</span></li>
+              <li><b>Technology <em>INT</em><i>Trained</i></b><span>Building, fixing, hacking and breaking into machines.</span></li>
+              <li><b>Treatment <em>INT</em><i>Trained</i></b><span>First aid, and saving someone who's dying.</span></li>
+              <li><b>Vehicles <em>DEX</em><i>Trained</i></b><span>Driving and piloting.</span></li>
             </ul>
           </div>
 
@@ -1142,7 +1201,7 @@
             <h3>Powers</h3>
             <div class="pw-how">
               <div><b>When you get them</b><p>You choose your powers when you make your character, paying for them with the same Power Points as everything else.</p></div>
-              <div><b>Ranks</b><p>Every power has a rank. Multiply the rank by the cost per rank to get its price, so a rank 5 Blast costs 10 points. Use the arrows on each card to see what a rank gets you and what it costs.</p></div>
+              <div><b>Ranks</b><p>Every power has a rank. Multiply the rank by the cost per rank to get its price, so a rank 5 Blast costs 10 points. Pick a power from the list, then use the arrows on its card to see what each rank gets you and what it costs.</p></div>
               <div><b>Your way</b><p>The rules say what a power does, and you decide what it looks like. The same Blast could be lightning, a laser or a thrown car.</p></div>
             </div>
 
@@ -1266,6 +1325,9 @@
             <h3>Making a power your own</h3>
             <p>Extras make a power do more and raise its cost. Flaws hold it back and make it cheaper. Most change the cost of every rank; a few are a flat cost added once.</p>
             <p class="formula"><span>(cost + extras &minus; flaws) &times; rank</span> <em>+</em> <span>flat costs</span></p>
+            <details class="fold">
+              <summary><b>Every extra and flaw</b><span>38 extras and 22 flaws, with what each one costs</span></summary>
+              <div class="fold-body">
             <div class="mods">
               <div>
                 <h4>Extras</h4>
@@ -1340,11 +1402,16 @@
             </div>
             <p class="note">Flaws can push a power below 1 point per rank. From there they buy extra ranks instead: 1 point for 2 ranks, then 3, and so on. Flat flaws can't take a power below 1 point in total.</p>
             <p class="note">Some powers also have extras and flaws of their own, like making an Affliction build up over several hits. You'll find them under each power in the <a href="https://www.d20herosrd.com/" target="_blank" rel="noopener">open rules reference</a>.</p>
+              </div>
+            </details>
           </div>
 
           <div class="sub">
             <h3>Weapons, armor &amp; gear</h3>
             <p>Gear is bought with the <strong>Equipment</strong> advantage. Each rank gives you 5 points to spend on the tables below. A heavy pistol and a bulletproof vest come to 11, so Equipment 3 covers them with 4 to spare for a knife and the rest of your kit. Unlike a power, anything you carry can be dropped, broken or taken off you.</p>
+            <details class="fold">
+              <summary><b>Price lists</b><span>Close weapons, bows, guns, armor and shields</span></summary>
+              <div class="fold-body">
             <div class="mods">
               <div>
                 <h4>Close weapons</h4>
@@ -1404,6 +1471,8 @@
               <li><b>Armor doesn't stack</b><span>Only your best piece counts, and it doesn't add to a Protection power.</span></li>
               <li><b>Limits still apply</b><span>Weapons, armor and shields all count toward your PL 5 limits. Put full plate on a quick fighter and their Dodge has to come down to make room.</span></li>
             </ul>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -1464,6 +1533,9 @@
           <div class="sub">
             <h3>Moves in a fight</h3>
             <p>On your turn you get a standard action (usually your attack) and a move action (usually moving), plus any free actions and reactions.</p>
+            <details class="fold">
+              <summary><b>All 15 moves</b><span>From grabs and trips to team attacks</span></summary>
+              <div class="fold-body">
             <ul class="gloss">
               <li><b>Grab</b><span>Get hold of someone. A good grab pins them completely.</span></li>
               <li><b>Trip</b><span>Knock someone off their feet. Miss and they can trip you back.</span></li>
@@ -1482,6 +1554,8 @@
               <li><b>Minions</b><span>Henchmen still roll to resist, but any failure takes them straight out.</span></li>
             </ul>
             <p class="note">The four attack trades swap up to 2 points one way for 2 the other, or up to 5 with the matching advantage.</p>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -1836,6 +1910,7 @@
       var box = document.createElement('p'); box.className = 'pw-at'; box.setAttribute('aria-live', 'polite');
       cost.parentNode.insertBefore(box, cost);
       var base = cost.firstChild.nodeValue || cost.textContent;
+      li.dataset.price = base.trim();
       cost.textContent = ''; cost.classList.add('stepper');
       var down = document.createElement('button'), up = document.createElement('button');
       down.type = up.type = 'button'; down.className = up.className = 'pw-step';
@@ -1862,21 +1937,105 @@
     });
   })();
 
-  // advantage + power catalogs: category tabs + search
+  // advantage + power catalogs: a grouped index with category tabs and search.
+  // Powers open their full card beside the index on wide screens, or right under the name on phones.
   document.querySelectorAll('.catalog').forEach(function (box) {
+    var list = box.querySelector('.pw-list');
     var tabs = box.querySelectorAll('.pw-tabs button');
     var input = box.querySelector('.pw-search input');
-    var items = box.querySelectorAll('.pw-list > li');
     var empty = box.querySelector('.pw-empty');
-    if (!tabs.length || !input) return;
+    if (!list || !tabs.length || !input) return;
+    var detail = !list.classList.contains('adv');
+    var wide = window.matchMedia('(min-width: 901px)');
+
+    var browse = document.createElement('div');
+    browse.className = 'pw-browse' + (detail ? '' : ' flat');
+    var ix = document.createElement('div'); ix.className = 'ix';
+    list.parentNode.insertBefore(browse, list);
+    browse.appendChild(ix);
+    if (detail) browse.appendChild(list); else list.remove();
+
+    var groups = {}, rows = [];
+    tabs.forEach(function (b) {
+      if (b.dataset.cat === 'all') return;
+      var g = document.createElement('section'); g.className = 'ix-group'; g.dataset.cat = b.dataset.cat;
+      var h = document.createElement('h4'); h.textContent = b.textContent;
+      var n = document.createElement('small'); h.appendChild(n);
+      var ul = document.createElement('ul');
+      g.append(h, ul); ix.appendChild(g);
+      groups[b.dataset.cat] = { el: g, ul: ul, n: n };
+    });
+
+    list.querySelectorAll(':scope > li').forEach(function (li, i) {
+      var g = groups[li.dataset.cat]; if (!g) return;
+      var name = li.querySelector('.pw-name').textContent.trim();
+      var p = li.querySelector('p:not(.pw-at)');
+      var sum = p ? p.textContent.trim() : '';
+      var row = document.createElement(detail ? 'button' : 'div');
+      row.className = 'ix-row';
+      var a = document.createElement('span'); a.className = 'ix-name'; a.textContent = name;
+      var c = document.createElement('span'); c.className = 'ix-price';
+      if (detail) {
+        var cost = li.querySelector('.pw-cost');
+        var price = (li.dataset.price || (cost && cost.firstChild && cost.firstChild.nodeValue) || '').trim()
+          .replace(' PP per rank', ' PP/rank').replace(' PP total', ' PP').replace('Same as the trait', 'As the trait').replace(/ to (\d)/, '–$1');
+        c.textContent = price.length > 16 ? 'Varies' : price;
+        var first = sum.match(/^.+?[.!?](?=\s|$)/);
+        if (first) sum = first[0];
+        if (!li.id) li.id = 'power-' + i;
+        row.type = 'button';
+        row.setAttribute('aria-expanded', 'false');
+        row.setAttribute('aria-controls', li.id);
+      } else if (/ranked/i.test(li.querySelector('.pw-cat').textContent)) {
+        c.textContent = 'Ranked'; c.classList.add('tag');
+      }
+      var d = document.createElement('span'); d.className = 'ix-sum'; d.textContent = sum;
+      row.append(a, c, d);
+      var item = document.createElement('li'); item.appendChild(row); g.ul.appendChild(item);
+      var rec = { li: li, item: item, row: row, cat: li.dataset.cat, text: li.textContent.toLowerCase() };
+      rows.push(rec);
+      if (detail) row.addEventListener('click', function () { select(rec, true); });
+    });
+
+    var sel = null;
+    function place() {
+      if (wide.matches) browse.appendChild(list);
+      else if (sel) sel.item.appendChild(list);
+    }
+    function select(rec, fromClick) {
+      if (fromClick && !wide.matches && sel === rec) {
+        rec.li.classList.remove('sel'); rec.row.setAttribute('aria-expanded', 'false');
+        sel = null; list.classList.add('closed');
+        return;
+      }
+      if (sel) { sel.li.classList.remove('sel'); sel.row.setAttribute('aria-expanded', 'false'); }
+      sel = rec;
+      rec.li.classList.add('sel'); rec.row.setAttribute('aria-expanded', 'true');
+      list.classList.remove('closed');
+      place();
+      if (fromClick && !wide.matches) rec.row.scrollIntoView({ block: 'nearest' });
+    }
+    function firstShown() { for (var i = 0; i < rows.length; i++) if (!rows[i].item.hidden) return rows[i]; return null; }
+    if (detail) {
+      list.classList.add('closed');
+      wide.addEventListener('change', function () {
+        if (wide.matches && !sel) { var f = firstShown(); if (f) select(f); }
+        place();
+      });
+    }
+
     var cat = 'all';
     function apply() {
-      var q = input.value.trim().toLowerCase(), shown = 0;
-      items.forEach(function (li) {
-        var ok = (cat === 'all' || li.dataset.cat === cat) && (!q || li.textContent.toLowerCase().indexOf(q) !== -1);
-        li.hidden = !ok; if (ok) shown++;
+      var q = input.value.trim().toLowerCase(), shown = 0, k;
+      for (k in groups) groups[k].count = 0;
+      rows.forEach(function (r) {
+        var ok = (cat === 'all' || r.cat === cat) && (!q || r.text.indexOf(q) !== -1);
+        r.item.hidden = !ok;
+        if (ok) { shown++; groups[r.cat].count++; }
       });
+      for (k in groups) { groups[k].el.hidden = !groups[k].count; groups[k].n.textContent = groups[k].count; }
       empty.hidden = shown > 0;
+      if (detail && wide.matches && (!sel || sel.item.hidden)) { var f = firstShown(); if (f) select(f); }
     }
     tabs.forEach(function (b) {
       b.setAttribute('aria-pressed', b.classList.contains('on'));
@@ -1887,6 +2046,7 @@
       });
     });
     input.addEventListener('input', apply);
+    apply();
   });
 </script>
 </body>
