@@ -222,7 +222,8 @@
   .chips li.flaw { background: #fbe9e6; }
   .chips li > span { font-weight: 700; }
   .chips li > span i { font-style: normal; font-weight: 400; font-size: .85em; color: #5d5242; margin-left: .35em; }
-  .chips li > .opts { display: flex; gap: 8px; align-items: center; justify-self: end; }
+  .chips li > .opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-self: end; min-width: 0; }
+  .chips select { max-width: 100%; }
   .chips li > input[type=text] { grid-column: 1 / -1; font-size: .9em; padding: .3em .5em; }
   .chips li > p { grid-column: 1 / -1; margin: 0; font-size: .84em; color: #4f4536; }
   .addpow { margin-top: 26px; }
@@ -365,6 +366,9 @@
     .steps { margin: 0 -10px; padding: 0 10px 4px; }
     .def-table th:nth-child(4), .def-table td:nth-child(4) { display: none; }
     .sk-table td.desc, .sk-table th.desc { display: none; }
+    .chips li { grid-template-columns: minmax(0, 1fr) auto; }
+    .chips li > .btn { grid-column: 2; grid-row: 1; }
+    .chips li > .opts { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
     .page { aspect-ratio: auto; padding: 16px; font-size: 12.5px; }
     .page .row2, .page .pw-art, .page .two { grid-template-columns: 1fr; }
     .page .abil { grid-template-columns: repeat(2, 1fr); }
