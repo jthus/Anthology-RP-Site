@@ -1,3 +1,11 @@
 /* Additions to the handbook's stylesheet. */
 [hidden]{display:none!important}
 #tools output{display:block;margin:10px 0 0}
+
+/* Front page: the title is sized to its own column, so it never runs under the book.
+   The page is capped at 1770px wide, so its side padding is capped too. */
+@media(min-width:851px){
+  .desk{padding-inline:min(9%,160px)}
+  .welcome{container-type:inline-size;position:relative;z-index:1}
+  .welcome h1{font-size:clamp(62px,min(8.3vw,22cqw),190px)}
+}
