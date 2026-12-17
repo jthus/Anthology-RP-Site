@@ -489,7 +489,7 @@ function detailPower(x) {
   const m = S.powerModel(x), desc = rankInfo(x.n, 1)
   return '<details class="moreInfo"><summary>Power details</summary><div class="facts">' + Object.entries(x.dl || {}).map(([k, v]) => bill(k, v)).join('') + '</div>' + (desc && m.kind === 'rank' ? '<p><b>At rank 1</b> ' + esc(desc) + '</p>' : '') + '</details>'
 }
-function some(list, n = 6) { return list.slice(0, n).join('') + (list.length > n ? '<p>And ' + (list.length - n) + ' more on your sheet.</p>' : '') }
+function some(list, n = innerHeight < 960 ? 4 : 6) { return list.slice(0, n).join('') + (list.length > n ? '<p>And ' + (list.length - n) + ' more on your sheet.</p>' : '') }
 function sideContext() {
   let content = ['<p>Start with abilities, or pick a signature power and build around it.</p>' + btn('Explore powers →', 'step:5'),
     bill('Initiative', sign(cs.init)) + some(cs.attacks.map(a => bill(a.name, (a.noRoll ? 'No roll' : sign(a.bonus) + ' to hit') + (a.dc ? ' · DC ' + a.dc : ' · rank ' + a.effRank)))),
@@ -597,7 +597,7 @@ function rollOnce(b) {
 }
 
 /* ---------- the receipt and the checks ---------- */
-function totals() { return costs.map((k, i) => k ? bill(types[i], cs.spent[k] + ' PP') : '').join('') + bill('Gear (in advantages)', cs.ep.spent + ' / ' + cs.ep.have + ' EP') }
+function totals() { return costs.map((k, i) => k ? bill(types[i], cs.spent[k] + ' PP') : '').join('') + bill('Gear', cs.ep.spent + ' / ' + cs.ep.have + ' EP') }
 function defenses() { return S.DEFS.map(([k, n]) => bill(n, sign(cs.defs[k]))).join('') + bill('Initiative', sign(cs.init)) }
 function visibleIssues() { return cs.issues.filter(x => x.lvl !== 'warn' && (step >= 8 || !(x.step === 'who' || x.msg.includes('Describe your mutation')))) }
 function issueStep(x) { return x.msg.includes('Describe your mutation') ? 8 : { who: 8, points: 0, abil: 1, def: 2, skills: 3, adv: 4, powers: 5, gear: 6, story: 7 }[x.step] ?? 9 }

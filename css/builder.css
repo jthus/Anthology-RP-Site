@@ -52,9 +52,12 @@ header .acct .lnk:hover{color:var(--gold)}
 #builder .proof>h3{margin-top:22px}
 .twoBills{display:grid;grid-template-columns:minmax(0,1fr);column-gap:18px}
 #receipt{container-type:inline-size}
-@container (min-width:430px){.twoBills{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#receipt h3{margin:14px 0 6px}
+@container (min-width:290px){.twoBills{grid-template-columns:repeat(2,minmax(0,1fr))}#receipt .twoBills .bill{gap:6px}}
+#receipt h3{margin:12px 0 4px}
 #receipt>small{display:block}
+#receipt .sideContext{margin:10px 0;padding:8px 12px}
+#receipt .sideContext p{margin:4px 0}
+#receipt>button,#receipt .sideContext button{margin-bottom:4px;padding:7px 10px}
 
 /* a wide screen: catalogs run in columns */
 @media (min-width:1700px){
@@ -83,6 +86,17 @@ header .acct .lnk:hover{color:var(--gold)}
   #studio .sheet{min-height:0;overflow:auto;overscroll-behavior:contain}
   #receipt{position:static;max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain}
   #receipt .bill{padding:4px 0;font-size:13px}
+}
+/* a short window: less heading, more room to work */
+@media screen and (min-width:851px) and (max-height:960px){
+  .studioHead small{display:none}
+  .studioHead h2{margin:0 0 8px;font-size:30px}
+  #steps{margin:6px 0}
+  #steps button,#builder #progress button{padding:7px 12px}
+  #progress{padding:8px 16px}
+  #receipt{padding:12px 14px}
+  #receipt h3{font-size:22px}
+  #receipt .stt{margin-bottom:6px}
 }
 @media (max-width:850px){
   header .acct .who,header .acct .saved{display:none}
