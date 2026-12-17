@@ -116,14 +116,14 @@ function budgetLine(c, d) {
   return '<div class="dice"><strong>—</strong></div><small>Budget not chosen yet</small>'
 }
 function statusLine(c) {
-  if (c.status === 'draft') return c.ok ? 'Not sent to staff yet. Everything checks out.' : 'Not sent to staff yet. ' + (c.issues && c.issues.length ? c.issues.filter(x => x.lvl !== 'warn').length + ' checks left before you can.' : 'Some checks are left before you can.')
+  if (c.status === 'draft') return c.ok ? 'Not sent to staff yet. Everything checks out.' : 'Not sent to staff yet. ' + (n => n === 1 ? 'One check left before you can.' : n ? n + ' checks left before you can.' : 'Some checks are left before you can.')((c.issues || []).filter(x => x.lvl !== 'warn').length)
   if (c.status === 'submitted') return 'Sent to staff ' + when(c.submitted_at) + '. They’ll approve it or send it back with a note.'
   if (c.status === 'changes') return 'Staff sent it back ' + when(c.reviewed_at) + '. Make the changes, then send it again.'
   return 'Approved ' + when(c.reviewed_at) + '. This is who you play.'
 }
 function activePanel(c, d) {
   let id = (d && d.id) || {}, story = (d && d.story) || {}, pw = (d && d.powers) || []
-  let art = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(story.art || '') ? '<img alt="Portrait of ' + esc(c.name) + '" src="' + story.art + '">' : ink('mask')
+  let art = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(story.art || '') ? '<img alt="Portrait of ' + esc(c.name) + '" src="' + story.art + '">' : '<div class="ph">' + ink('mask') + '</div>'
   let sub = [id.hero && id.name, id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')
   let check = (c.issues || []).find(x => x.lvl !== 'warn')
   let facts = '<div class="facts"><div><small>Points</small><p>' + c.spent + ' of ' + c.budget + ' spent</p></div><div><small>Motivation</small><p>' + esc((story.motivation && story.motivation.n) || 'Not chosen yet') + '</p></div>' +

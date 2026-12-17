@@ -303,7 +303,7 @@ header .acct .lnk:hover{color:var(--gy)}
 @media (min-width:1700px){.studioGrid{grid-template-columns:minmax(0,1fr) minmax(320px,25%)}}
 
 /* ---------- your character: one at a time ---------- */
-#builder #gate.home{max-width:none;background:transparent;border:0;box-shadow:none;padding:0}
+#builder #gate.home{max-width:none;background:transparent;border:0;box-shadow:none;padding:0 12px 14px 0!important}
 .bench:has(#gate.home) .studioHead{display:none}
 .homeHead{display:flex;gap:18px;align-items:center;margin:4px 0 22px;font:700 14px var(--plex);letter-spacing:.18em;text-transform:uppercase;color:#c9ced6}
 .homeHead small{font:inherit;color:#ff6b6b;border-left:4px solid var(--gr);padding-left:16px}
@@ -311,8 +311,9 @@ header .acct .lnk:hover{color:var(--gy)}
 .homeMain,.homeSide{display:flex;flex-direction:column;gap:30px;min-width:0}
 #builder .mine{display:grid;grid-template-columns:clamp(200px,19vw,400px) minmax(0,1fr);gap:clamp(28px,3vw,60px);background:var(--gpanel);border-top:7px solid var(--gy);box-shadow:10px 10px var(--gr);padding:clamp(26px,2.8vw,60px)}
 #builder .mine.none{grid-template-columns:minmax(0,1fr);min-height:min(62vh,760px)}
-.mine .pic>img,.mine .pic>svg{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:radial-gradient(#62608055 1px,transparent 1.6px) 0 0/6px 6px,#0b1016;border:1px solid var(--gline);box-sizing:border-box}
-.mine .pic>svg{padding:28%;color:var(--gy)}
+.mine .pic>img,.mine .pic>.ph{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:radial-gradient(#62608055 1px,transparent 1.6px) 0 0/6px 6px,#0b1016;border:1px solid var(--gline);box-sizing:border-box}
+.mine .pic>.ph{display:grid;place-items:center;color:var(--gy)}
+.mine .pic>.ph svg{width:46%;height:auto}
 .mine .budget{margin-top:22px}
 .mine small,.homeSide .card>small,#retireBox small{display:block;font:700 12px var(--plex);letter-spacing:.16em;text-transform:uppercase;color:#a9b0ba}
 .mine .dice{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
