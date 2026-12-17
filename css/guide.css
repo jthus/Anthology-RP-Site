@@ -49,6 +49,10 @@ footer .credit i{font-style:italic}
 .gwire b{display:grid;place-items:center;margin-right:32px;padding:0 clamp(18px,4vw,70px);background:#bd2027;letter-spacing:.12em;text-transform:uppercase}
 .gwire span{align-self:center;padding:12px 0}
 .gwire a{align-self:center;margin:0 6% 0 auto;padding-left:24px;color:#ffcd43;text-decoration:underline;white-space:nowrap}
+@media(min-width:2000px){
+  .cover.game:before{left:calc(50% - 500px);right:calc(50% - 700px)}
+  .cover.game:after{background:repeating-linear-gradient(transparent 0 3px,#0003 3px 4px),linear-gradient(90deg,#080d12 calc(50% - 500px),#080d12f2 calc(50% - 350px),#080d12a0 calc(50% - 160px),transparent calc(50% + 180px),transparent calc(50% + 500px),#080e13 calc(50% + 700px)),linear-gradient(transparent 72%,#080e13)}
+}
 @media(max-width:850px){
   .cover.game{display:block;min-height:0;padding:30vh 5% 44px}
   .cover.game:after{background:repeating-linear-gradient(transparent 0 3px,#0003 3px 4px),linear-gradient(transparent 14%,#080e13 58%)}
