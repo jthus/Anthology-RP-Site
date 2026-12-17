@@ -55,6 +55,10 @@ header .acct .lnk:hover{color:var(--gold)}
 @container (min-width:290px){.twoBills{grid-template-columns:repeat(2,minmax(0,1fr))}#receipt .twoBills .bill{gap:6px}}
 #receipt h3{margin:12px 0 4px}
 #receipt>small{display:block}
+.minis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:#44394f;border:1px solid #44394f;margin:12px 0 4px}
+.minis div{background:#1b1626;text-align:center;padding:6px 2px 5px}
+.minis b{display:block;font:22px/1.1 Impact,sans-serif;color:#ffdb47}
+.minis small{display:block;font-size:10px;letter-spacing:.1em;color:#d6c9e2}
 #receipt .sideContext{margin:10px 0;padding:8px 12px}
 #receipt .sideContext p{margin:4px 0}
 #receipt>button,#receipt .sideContext button{margin-bottom:4px;padding:7px 10px}
@@ -97,6 +101,7 @@ header .acct .lnk:hover{color:var(--gold)}
   #receipt{padding:12px 14px}
   #receipt h3{font-size:22px}
   #receipt .stt{margin-bottom:6px}
+  #receipt>small{display:none}
 }
 @media (max-width:850px){
   header .acct .who,header .acct .saved{display:none}

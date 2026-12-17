@@ -489,7 +489,7 @@ function detailPower(x) {
   const m = S.powerModel(x), desc = rankInfo(x.n, 1)
   return '<details class="moreInfo"><summary>Power details</summary><div class="facts">' + Object.entries(x.dl || {}).map(([k, v]) => bill(k, v)).join('') + '</div>' + (desc && m.kind === 'rank' ? '<p><b>At rank 1</b> ' + esc(desc) + '</p>' : '') + '</details>'
 }
-function some(list, n = innerHeight < 960 ? 4 : 6) { return list.slice(0, n).join('') + (list.length > n ? '<p>And ' + (list.length - n) + ' more on your sheet.</p>' : '') }
+function some(list, n = innerHeight < 960 ? 3 : 6) { return list.slice(0, n).join('') + (list.length > n ? '<p>And ' + (list.length - n) + ' more on your sheet.</p>' : '') }
 function sideContext() {
   let content = ['<p>Start with abilities, or pick a signature power and build around it.</p>' + btn('Explore powers →', 'step:5'),
     bill('Initiative', sign(cs.init)) + some(cs.attacks.map(a => bill(a.name, (a.noRoll ? 'No roll' : sign(a.bonus) + ' to hit') + (a.dc ? ' · DC ' + a.dc : ' · rank ' + a.effRank)))),
@@ -608,7 +608,7 @@ function issues(max) {
 function summary() {
   $('progress').innerHTML = '<strong class="' + (cs.left < 0 ? 'danger' : '') + '">' + cs.left + ' PP left</strong><meter min=0 max=' + cs.budget + ' value=' + Math.max(0, cs.spent.total) + '></meter><b>' + cs.spent.total + ' / ' + cs.budget + ' PP</b>' + (ch.pp.mode === 'gamble' && !ch.pp.roll ? '<span class="hint">Counting on 75 until you roll</span>' : '') + btn('Review (' + visibleIssues().length + ')', 'step:9')
   let head = '<div class="stt st-' + cur.status + '">' + STATUS[cur.status] + (cur.mine ? '' : ' · ' + esc((cur.owner && cur.owner.name) || 'another player')) + '</div>'
-  $('receipt').innerHTML = head + (step === 8 ? liveProfile() : '<small>Live sheet &nbsp; / &nbsp; PL 5</small><h3>' + esc(ch.id.hero || ch.id.name || 'New character') + '</h3>' + (step < 8 ? sideContext() : '') + '<div class="twoBills">' + totals() + '</div>' + '<h3>Defenses</h3><div class="twoBills">' + defenses() + '</div>') + (step === 9 ? '' : '<h3>Checks</h3>' + issues(3))
+  $('receipt').innerHTML = head + (step === 8 ? liveProfile() : '<small>Live sheet &nbsp; / &nbsp; PL 5</small><h3>' + esc(ch.id.hero || ch.id.name || 'New character') + '</h3>' + (step < 8 ? sideContext() : '') + '<div class="twoBills">' + totals() + '</div>' + '<div class="minis" aria-label="Defenses">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(([k, n]) => '<div><b>' + sign(cs.defs[k]) + '</b><small>' + n + '</small></div>').join('') + '<div><b>' + sign(cs.init) + '</b><small>INI</small></div></div>') + (step === 9 ? '' : '<h3>Checks</h3>' + issues(innerHeight < 960 ? 1 : 3))
 }
 function showChoices() {
   $('choices').innerHTML = step === 0 ? budgetCards() : step === 1 ? abilitiesPanel() : step === 2 ? defensesPanel() : step < 7 ? catalog() : step === 7 ? storyPanel() : step === 8 ? profile() : finalPanel()
