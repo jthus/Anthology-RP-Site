@@ -30,6 +30,8 @@ header .cta:hover{background:#fff;color:#090915}
 #home .tools h3{font:italic clamp(30px,2.6vw,44px)/1.1 var(--anton);color:var(--gy)}
 #home .find{background:#070b10;border:2px solid #ffffff33;border-bottom:3px solid var(--gy);border-radius:0;color:#f3eee2;font:500 15px var(--plex);padding:12px 14px}
 #home .find::placeholder{color:#8a93a0}
+#home #go{width:min(100%,460px)}
+#home #go .find{width:100%}
 #home .art{border:0;border-top:6px solid var(--gy)}
 #home .art:after{background:linear-gradient(transparent 16%,#080e13f0 93%)}
 #home .art small,#home .index small{font-family:var(--plex);color:var(--gy)}
@@ -44,7 +46,7 @@ body.making{background:var(--gnavy)}
   background:repeating-linear-gradient(transparent 0 3px,#0000002e 3px 4px),radial-gradient(#6260804d 1px,transparent 1.6px) 0 0/6px 6px,radial-gradient(ellipse at 55% 35%,#16212c,#0b1118 55%,#080e13)}
 header .acct{font:700 13px var(--plex);letter-spacing:.12em;text-transform:uppercase}
 header .acct .who{color:#f3eee2}
-header .acct .lnk{font:700 13px var(--plex);letter-spacing:.12em;color:#c9ced6}
+header .acct .lnk{font:700 13px var(--plex);letter-spacing:.12em;text-transform:uppercase;color:#c9ced6}
 header .acct .lnk:hover{color:var(--gy)}
 .saved{font:700 13px var(--plex);color:#ffc24b}
 .saved:before{content:'● '}
@@ -217,6 +219,7 @@ header .acct .lnk:hover{color:var(--gy)}
 #builder .proof .sheetFace h3{font-family:var(--anton);transform:skew(-9deg) rotate(-2deg);transform-origin:left}
 #builder .sheetFace>.sigil{background:#080d12;color:var(--gy);box-shadow:4px 4px var(--gr)}
 #builder .sheetFace img{border-color:var(--gy)}
+#builder .proof>button{font:600 14px/1.4 'Segoe UI',Arial,sans-serif;letter-spacing:0;text-transform:none;margin:0 6px 6px 0}
 #builder .proof>h3{border-bottom:1px solid #ffffff26;font-family:var(--anton)}
 #builder .status{background:var(--gcard);color:#f3eee2;border:0;border-top:4px solid var(--gy);box-shadow:8px 8px var(--gr)}
 .stt{font-family:var(--plex);transform:none}
@@ -240,7 +243,7 @@ header .acct .lnk:hover{color:var(--gy)}
 .page .stats{background:var(--ink);border-color:var(--ink)}
 .page .stat{background:#f6eed6}
 .page .stat b{font-family:var(--anton)}
-.page .tally{border-top-color:#a32020}
+.page .tally{border-top-color:#a32020;color:var(--ink)}
 .page .skills td.tt{font-family:var(--anton)}
 .stamp{position:absolute;right:7%;bottom:11%;z-index:2;transform:rotate(-12deg);border:.22em solid #c42a2a;color:#c42a2a;padding:.12em .55em;font:2.6em/1 var(--anton);text-transform:uppercase;letter-spacing:.04em;opacity:.85;mix-blend-mode:multiply;pointer-events:none}
 .stamp.st-submitted{color:#1c3f86;border-color:#1c3f86}
@@ -278,6 +281,7 @@ header .acct .lnk:hover{color:var(--gy)}
 /* ---------- desktop: the step panel on the left ---------- */
 @media screen and (min-width:851px){
   body.making:not(.gate-mode) .studioHead{display:none}
+  #builder .bench{margin-inline:auto;max-width:min(calc(100% - clamp(40px,5.8vw,160px)),2600px)}
   #studio:not([hidden]){display:grid;grid-template-columns:clamp(240px,19vw,400px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:clamp(24px,2.2vw,44px)}
   #progress{grid-column:1/-1}
   #builder #steps{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:0;margin:4px 0 12px;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--gpanel);border-top:7px solid var(--gy);box-shadow:10px 10px var(--gr);align-self:stretch}
