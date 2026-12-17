@@ -102,6 +102,9 @@ header .acct .lnk:hover{color:var(--gold)}
   #receipt h3{font-size:22px}
   #receipt .stt{margin-bottom:6px}
   #receipt>small{display:none}
+  #receipt h3{margin:8px 0 2px}
+  #receipt .sideContext small{margin-bottom:4px}
+  .minis{margin:10px 0 2px}
 }
 @media (max-width:850px){
   header .acct .who,header .acct .saved{display:none}

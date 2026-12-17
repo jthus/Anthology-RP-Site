@@ -492,7 +492,7 @@ function detailPower(x) {
 function some(list, n = innerHeight < 960 ? 3 : 6) { return list.slice(0, n).join('') + (list.length > n ? '<p>And ' + (list.length - n) + ' more on your sheet.</p>' : '') }
 function sideContext() {
   let content = ['<p>Start with abilities, or pick a signature power and build around it.</p>' + btn('Explore powers →', 'step:5'),
-    bill('Initiative', sign(cs.init)) + some(cs.attacks.map(a => bill(a.name, (a.noRoll ? 'No roll' : sign(a.bonus) + ' to hit') + (a.dc ? ' · DC ' + a.dc : ' · rank ' + a.effRank)))),
+    some(cs.attacks.map(a => bill(a.name, (a.noRoll ? 'No roll' : sign(a.bonus) + ' to hit') + (a.dc ? ' · DC ' + a.dc : ' · rank ' + a.effRank)))),
     '',
     some(cs.skills.filter(x => x.r).map(x => bill(x.n + (x.s ? ' · ' + x.s : ''), sign(x.total)))),
     some(ch.adv.map(x => bill(x.n, (x.r || 1) + ' PP'))),
