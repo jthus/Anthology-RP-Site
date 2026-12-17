@@ -72,10 +72,10 @@ header .acct .lnk:hover{color:var(--gold)}
   body.making{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   body.making>header{flex:none}
   #builder{flex:1;min-height:0;display:flex}
-  .bench{flex:1;min-height:0;display:flex;flex-direction:column;width:min(96%,2600px);padding:12px 0 16px}
+  .bench{flex:1;min-height:0;display:flex;flex-direction:column;width:min(96%,2600px);margin:0 auto;padding:12px 0 16px}
   .studioHead{flex:none}
   .studioHead h2{margin:2px 0 10px;font-size:clamp(28px,2.4vw,46px)}
-  #gate{flex:1;min-height:0;overflow:auto;width:100%}
+  #gate{flex:0 1 auto;min-height:0;overflow:auto;width:100%}
   #studio{flex:1;min-height:0;display:flex;flex-direction:column}
   #progress{position:static;flex:none}
   #steps{flex:none;margin:10px 0}
