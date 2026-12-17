@@ -65,11 +65,11 @@
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
     max-width: 1770px; margin: 0 auto; padding: 5vh 9%;
   }
-  .welcome { font: italic clamp(19px, 1.9vw, 34px)/1.5 var(--serif); transition: opacity .5s, transform .9s var(--cam); }
+  .welcome { font: italic clamp(19px, 1.9vw, 34px)/1.5 var(--serif); transition: opacity .5s, transform .9s var(--cam); container-type: inline-size; min-width: 0; }
   body.zooming .welcome { opacity: 0; transform: translateX(-4vw); }
   .orn, .publisher, .imprint, .subline { font: 700 12px/1.5 var(--serif); font-style: normal; letter-spacing: .22em; text-transform: uppercase; color: #e5bd79; }
   .welcome h1 {
-    margin: .22em 0; font: 400 clamp(62px, 8.3vw, 190px)/1 var(--serif); letter-spacing: -.06em;
+    margin: .22em 0; font: 400 clamp(62px, min(8.3vw, 21cqw), 190px)/1 var(--serif); letter-spacing: -.06em;
     color: #fff2d3; text-shadow: 0 4px 22px #000;
   }
   .welcome .tag { margin: 0 0 .7em; }
