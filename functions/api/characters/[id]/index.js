@@ -1,4 +1,4 @@
-import { json, fail, requireUser, body, loadChar, shape, withServerFacts, check, charName, MAX_BYTES } from '../../../../lib/server.js';
+import { json, fail, requireUser, body, loadChar, shape, withServerFacts, check, charName, MAX_BYTES, isEnded, endedMessage, deletable } from '../../../../lib/server.js';
 
 // Read one character: its owner and staff can.
 export async function onRequestGet({ request, env, params }) {
@@ -15,6 +15,7 @@ export async function onRequestPut({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
   const row = await loadChar(env, params.id);
   if (!row || row.steamid !== u.s.sid) return fail(404, 'No character here.');
+  if (isEnded(row)) return fail(409, endedMessage(row), { status: row.status });
   if (row.status === 'approved') return fail(409, 'This character is approved, so it’s locked. Ask staff to open it for changes.', { status: row.status });
   let b; try { b = await body(request); } catch { return fail(413, 'That character is too big to save. Try a smaller picture.'); }
   if (!b || typeof b.data !== 'object') return fail(400, 'That wasn’t a character.');
@@ -29,12 +30,14 @@ export async function onRequestPut({ request, env, params }) {
   return json({ ok: true, status, updated_at: now, spent: c.spent, budget: c.budget, ready: c.ok, pulledBack: status !== row.status });
 }
 
-// Delete a character that staff haven't approved.
+// Throw away a character before its dice are rolled. After the roll it stays: only staff can retire it.
 export async function onRequestDelete({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
   const row = await loadChar(env, params.id);
   if (!row || row.steamid !== u.s.sid) return fail(404, 'No character here.');
-  if (row.status === 'approved') return fail(409, 'Approved characters can only be retired by staff.');
-  await env.DB.prepare('DELETE FROM characters WHERE id = ?').bind(row.id).run();
+  if (isEnded(row)) return fail(409, 'Past characters are kept on file.');
+  if (!deletable(row)) return fail(409, row.roll_total ? 'This character has rolled, so it stays. Ask staff to retire it.' : 'Approved characters can only be retired by staff.');
+  const r = await env.DB.prepare("DELETE FROM characters WHERE id = ? AND roll_total IS NULL AND status NOT IN ('approved', 'retired', 'dead')").bind(row.id).run();
+  if (!r.meta || r.meta.changes !== 1) return fail(409, 'This character has rolled, so it stays. Ask staff to retire it.');
   return json({ ok: true });
 }

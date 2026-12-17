@@ -1,4 +1,4 @@
-import { json, fail, requireUser, body, loadChar } from '../../../../lib/server.js';
+import { json, fail, requireUser, body, loadChar, isEnded, endedMessage } from '../../../../lib/server.js';
 
 // Staff: approve a character, or send it back with a note.
 export async function onRequestPost({ request, env, params }) {
@@ -6,6 +6,7 @@ export async function onRequestPost({ request, env, params }) {
   if (!u.me.staff) return fail(403, 'Only staff can review characters.');
   const row = await loadChar(env, params.id);
   if (!row) return fail(404, 'No character here.');
+  if (isEnded(row)) return fail(409, endedMessage(row));
   const b = await body(request).catch(() => null);
   const decision = b && b.decision, note = String((b && b.note) || '').slice(0, 2000);
   if (decision !== 'approve' && decision !== 'changes') return fail(400, 'Choose approve or changes.');

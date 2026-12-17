@@ -1,4 +1,4 @@
-import { json, fail, requireUser, loadChar, die, withServerFacts, check } from '../../../../lib/server.js';
+import { json, fail, requireUser, loadChar, die, withServerFacts, check, isEnded, endedMessage, otherActive, TWO_OPEN } from '../../../../lib/server.js';
 
 // The Gamble: 2d10 + 64, rolled once, here, and kept.
 export async function onRequestPost({ request, env, params }) {
@@ -6,7 +6,10 @@ export async function onRequestPost({ request, env, params }) {
   const row = await loadChar(env, params.id);
   if (!row || row.steamid !== u.s.sid) return fail(404, 'No character here.');
   if (row.roll_total) return fail(409, 'This character has already rolled.', { roll: { a: row.roll_a, b: row.roll_b, total: row.roll_total } });
+  if (isEnded(row)) return fail(409, endedMessage(row));
   if (row.status === 'approved') return fail(409, 'This character is already approved.');
+  // Accounts from before the one-at-a-time rule can't roll for two characters and keep the better one.
+  if (await otherActive(env, row)) return fail(409, TWO_OPEN);
   const a = die(10), b = die(10), total = a + b + 64, now = Date.now();
   // Only the first roll can land, even if two requests race.
   const r = await env.DB.prepare(

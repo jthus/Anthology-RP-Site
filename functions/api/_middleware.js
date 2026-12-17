@@ -15,7 +15,13 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS characters_owner ON characters (steamid, updated_at)`,
   `CREATE INDEX IF NOT EXISTS characters_status ON characters (status, submitted_at)`
 ];
-const ADD_COLUMNS = [];
+const ADD_COLUMNS = [
+  'ALTER TABLE characters ADD COLUMN retire_reason TEXT',
+  'ALTER TABLE characters ADD COLUMN retire_requested_at INTEGER',
+  'ALTER TABLE characters ADD COLUMN ended_at INTEGER',
+  'ALTER TABLE characters ADD COLUMN ended_by TEXT',
+  'ALTER TABLE characters ADD COLUMN end_note TEXT'
+];
 let ready = null;
 
 async function ensure(db) {

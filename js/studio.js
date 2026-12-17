@@ -10,7 +10,8 @@ const IDS = ['points', 'abil', 'def', 'skills', 'adv', 'powers', 'gear', 'story'
 const types = ['Budget', 'Abilities', 'Defenses', 'Skills', 'Advantages', 'Powers', 'Gear', 'Story', 'Profile', 'Review']
 const costs = ['', 'ab', 'def', 'sk', 'adv', 'pw', '', '', '']
 const GEAR_RENAMED = { Chain: 'Chain armor', Small: 'Small shield', Medium: 'Medium shield', Large: 'Large shield' }
-const STATUS = { draft: 'Draft', submitted: 'With staff', changes: 'Sent back', approved: 'Approved' }
+const STATUS = { draft: 'Draft', submitted: 'With staff', changes: 'Sent back', approved: 'Approved', retired: 'Retired', dead: 'Dead' }
+const ENDED = ['retired', 'dead']
 let rules, ch, cs, step = 0, sub = '', owned = false, traits = []
 
 /* ---------- small helpers ---------- */
@@ -72,12 +73,12 @@ function flush() {
   return inflight
 }
 function paintAcct() {
-  $('acct').innerHTML = me && me.signedIn ? (cur ? '<span class="saved" id="saved"></span>' + btn('Your characters', 'roster', 'lnk') : '') +
+  $('acct').innerHTML = me && me.signedIn ? (cur ? '<span class="saved" id="saved"></span>' + btn('Your character', 'roster', 'lnk') : '') +
     (me.avatar ? '<img src="' + esc(me.avatar) + '" alt="">' : '') + '<span class="who">' + esc(me.name || 'Signed in') + '</span>' + btn('Sign out', 'signout', 'lnk') : ''
 }
 function enterGate() {
   cur = null; locked = false; dirty = false
-  document.body.classList.add('gate-mode'); document.body.classList.remove('locked')
+  document.body.classList.add('gate-mode'); document.body.classList.remove('locked'); $('gate').classList.remove('home')
   $('studio').hidden = true; $('gate').hidden = false; $('headActs').innerHTML = ''
   paintAcct()
 }
@@ -105,39 +106,115 @@ function localDraft() {
   return named || busy ? x : null
 }
 function pendingSeed() { try { return JSON.parse(localStorage.getItem(SEED) || 'null') } catch { return null } }
+/* ---------- your character: one at a time ---------- */
+const isEnded = c => ENDED.includes(c.status)
+const canDelete = c => !c.rolled && c.status !== 'approved' && !isEnded(c)
+const nameOf = c => (c && c.name && c.name !== 'Unnamed') ? c.name : 'your character'
+function budgetLine(c, d) {
+  if (c.roll) return '<div class="dice"><b>' + c.roll.a + '</b><b>' + c.roll.b + '</b><strong>' + c.roll.total + ' PP</strong></div><small>Gamble rolled · kept with ' + esc(nameOf(c)) + '</small>'
+  if (d && d.pp && d.pp.mode === 'safe') return '<div class="dice"><strong>75 PP</strong></div><small>Safe budget</small>'
+  return '<div class="dice"><strong>—</strong></div><small>Budget not chosen yet</small>'
+}
+function statusLine(c) {
+  if (c.status === 'draft') return c.ok ? 'Not sent to staff yet. Everything checks out.' : 'Not sent to staff yet. ' + (c.issues && c.issues.length ? c.issues.filter(x => x.lvl !== 'warn').length + ' checks left before you can.' : 'Some checks are left before you can.')
+  if (c.status === 'submitted') return 'Sent to staff ' + when(c.submitted_at) + '. They’ll approve it or send it back with a note.'
+  if (c.status === 'changes') return 'Staff sent it back ' + when(c.reviewed_at) + '. Make the changes, then send it again.'
+  return 'Approved ' + when(c.reviewed_at) + '. This is who you play.'
+}
+function activePanel(c, d) {
+  let id = (d && d.id) || {}, story = (d && d.story) || {}, pw = (d && d.powers) || []
+  let art = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(story.art || '') ? '<img alt="Portrait of ' + esc(c.name) + '" src="' + story.art + '">' : ink('mask')
+  let sub = [id.hero && id.name, id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')
+  let check = (c.issues || []).find(x => x.lvl !== 'warn')
+  let facts = '<div class="facts"><div><small>Points</small><p>' + c.spent + ' of ' + c.budget + ' spent</p></div><div><small>Motivation</small><p>' + esc((story.motivation && story.motivation.n) || 'Not chosen yet') + '</p></div>' +
+    '<div class="wide"><small>Powers</small><p>' + (pw.length ? esc(pw.map(p => (p.name ? p.name + ' (' + p.n + ' ' + p.r + ')' : p.n + ' ' + p.r)).join(' · ')) : 'None yet') + '</p></div>' +
+    (c.status === 'changes' && c.staff_note ? '<div class="wide flag"><small>Staff</small><p>' + esc(c.staff_note) + '</p></div>' :
+      c.status !== 'approved' && check ? '<div class="wide flag"><small>Check</small><p>' + esc(check.msg) + '</p></div>' : '') + '</div>'
+  return '<section class="mine st-' + c.status + '"><div class="pic">' + art + '<div class="budget"><small>Budget</small>' + budgetLine(c, d) + '</div></div>' +
+    '<div class="file"><span class="chip">File · ' + (c.status === 'approved' ? 'Active' : 'In progress') + '</span><h3>' + esc(c.name) + '</h3><p class="sub">' + esc(sub) + '</p>' +
+    '<div class="state"><span class="stamp st-' + c.status + '">' + STATUS[c.status] + '</span><p>' + statusLine(c) + '</p></div>' + facts +
+    '<div class="go">' + btn(c.status === 'approved' ? 'Read the sheet' : 'Open the builder', 'open:' + c.id, 'yes') + btn('Print sheet', 'printchar:' + c.id) +
+    (canDelete(c) ? btn('Throw it away', 'delchar:' + c.id, 'quiet') : '') + '</div></div></section>'
+}
+function emptyPanel(past, d) {
+  let last = past[0], old = localDraft(), seed = pendingSeed()
+  let h = '<section class="mine none"><div class="file"><span class="chip">File · Open</span><h3>' + (last ? 'No one in the suit' : 'Who are you playing?') + '</h3>' +
+    '<p class="lede">' + (last ? esc(nameOf(last)) + (last.status === 'dead' ? ' died ' : ' was retired ') + when(last.ended_at) + '. The city is waiting for someone new.' :
+      'You play one character at a time, kept on your Steam account from the first thing you choose.') + '</p>' +
+    '<div class="facts"><div><small>Budget</small><p>Safe 75 PP, or Gamble 2d10 + 64</p></div><div><small>Power level</small><p>5</p></div></div>'
+  if (seed) h += '<p class="note">Your lead from the prologue, ' + esc(seed.motivation) + ' and ' + esc(seed.complication) + ', goes on the character you make.</p>'
+  if (old) h += '<p class="note">You started <b>' + esc(old.id.hero || old.id.name || 'a character') + '</b> on this computer before characters were kept on accounts. ' +
+    btn('Save it to my account', 'import-local', 'yes') + ' ' + btn('Throw it away', 'discard-local') + '</p>'
+  return h + '<div class="go">' + btn('Make a new character', 'new', 'yes') + btn('Bring in a downloaded copy', 'load') + '</div></div></section>'
+}
+function rulesCard(c) {
+  let n = c ? esc(nameOf(c)) : 'Your character'
+  let h = '<div class="card rule"><small>■ One character at a time</small><ul>' +
+    '<li>' + (c ? n + ' is the character you play this season.' : 'You play one character this season.') + '</li>' +
+    '<li>The Gamble roll can’t be redone. It stays with the character who rolled it.</li>' +
+    '<li>A new character opens up when ' + (c ? n : 'yours') + ' dies or staff retire them.</li></ul>'
+  if (!c) return h + '</div>'
+  if (canDelete(c)) return h + '<p>' + n + ' hasn’t rolled yet, so you can still throw them away and start again.</p></div>'
+  if (c.retire_requested_at) return h + '<p class="asked"><b>You asked staff to retire ' + n + ' ' + when(c.retire_requested_at) + '.</b> They’ll answer here. Until then, ' + n + ' stays your character.</p>' + btn('Take the request back', 'unretire:' + c.id) + '</div>'
+  if (c.end_note) h += '<p class="asked"><b>Staff kept ' + n + ' active:</b> ' + esc(c.end_note) + '</p>'
+  return h + btn('Request retirement', 'askretire:' + c.id) + '</div>'
+}
+function pastCard(list) {
+  let h = '<div class="card past"><small>■ Past characters</small>'
+  if (!list.length) return h + '<p class="empty">None yet. Characters who die or retire are kept here, sheet and all.</p></div>'
+  return h + list.map(c => '<article class="gone"><div><b>' + esc(c.name) + '</b><p class="meta">' + (c.roll ? 'Gamble ' + c.roll.total : c.budget) + ' PP' +
+    (c.reviewed_at && c.status !== 'draft' ? ' · approved ' + when(c.reviewed_at) : '') + ' · ' + (c.status === 'dead' ? 'died ' : 'retired ') + when(c.ended_at) + '</p>' +
+    (c.end_note ? '<p class="why">' + esc(c.end_note) + '</p>' : '') + '</div><span class="stamp st-' + c.status + '">' + STATUS[c.status] + '</span>' + btn('Read sheet', 'open:' + c.id) + '</article>').join('') +
+    '<p class="foot">Past sheets are locked. You can read and print them, and staff can still see them.</p></div>'
+}
 function roster(msg) {
   return flush().then(() => Promise.all([api('GET', '/api/characters'), api('GET', '/api/me')])).then(x => {
     let r = x[0]; if (x[1].ok && x[1].data.signedIn) me = x[1].data
     if (r.status === 401) return showGate('signin')
     if (!r.ok) throw new Error(r.status)
-    enterGate()
-    try { history.replaceState(null, '', '/builder') } catch {}
-    let list = r.data.characters, old = localDraft(), seed = pendingSeed()
-    let h = ribbon('file', 'Character studio', 'Your characters') + '<p>' + (list.length ? 'Everyone you’ve made, kept on your Steam account. Pick up where you left off, or start someone new.' :
-      'You haven’t made anyone yet. A character is kept on your Steam account from the first thing you choose.') + '</p>'
-    if (msg) h += '<p class="note">' + esc(msg) + '</p>'
-    if (seed) h += '<p class="note">Your lead from the prologue, ' + esc(seed.motivation) + ' and ' + esc(seed.complication) + ', goes on the next character you make.</p>'
-    if (old) h += '<p class="note">You started <b>' + esc(old.id.hero || old.id.name || 'a character') + '</b> on this computer before characters were kept on accounts. ' +
-      btn('Save it to my account', 'import-local', 'yes') + ' ' + btn('Throw it away', 'discard-local') + '</p>'
-    h += '<div class="rosterTop">' + btn('Make a new character', 'new', 'yes', list.length >= 10) + btn('Bring in a downloaded copy', 'load') + '</div>'
-    if (list.length) h += '<div class="rows">' + list.map(c => '<div class="itemrow st-' + c.status + (c.status === 'approved' ? ' onfile' : '') + '"><div class="sl"><div><span class="rowSymbol">' + ink('mask') + '</span><b>' + esc(c.name) + '</b>' +
-      '<p>' + c.spent + ' of ' + c.budget + ' points' + (c.rolled ? ' (rolled)' : '') + ' · changed ' + when(c.updated_at) + '</p><em class="stt">' + STATUS[c.status] + '</em>' +
-      (c.status === 'changes' && c.staff_note ? '<p><b>Staff:</b> ' + esc(c.staff_note) + '</p>' : '') + '</div><div class="ra">' +
-      btn(c.status === 'approved' ? 'View' : 'Open', 'open:' + c.id, 'yes') + (c.status !== 'approved' ? btn('Delete', 'delchar:' + c.id) : '') + '</div></div></div>').join('') + '</div>'
-    $('gate').innerHTML = h
-    if (me.staff) staffQueue()
+    let list = r.data.characters, open = list.filter(c => !isEnded(c)), past = list.filter(isEnded).sort((a, b) => (b.ended_at || 0) - (a.ended_at || 0))
+    let main = open.find(c => c.rolled || c.status === 'approved') || open[0]
+    return (main ? api('GET', '/api/characters/' + encodeURIComponent(main.id)) : Promise.resolve(null)).then(full => {
+      let d = full && full.ok ? full.data.character : null
+      if (d) main = Object.assign({}, main, { issues: d.issues })
+      enterGate(); $('gate').classList.add('home')
+      try { history.replaceState(null, '', '/builder') } catch {}
+      let h = '<div class="homeHead"><small>■ Your character</small><span>Mutants &nbsp;/&nbsp; One at a time</span></div>'
+      if (msg) h += '<p class="note">' + esc(msg) + '</p>'
+      h += '<div class="homeGrid"><div class="homeMain">' + (main ? activePanel(main, d && d.data) : emptyPanel(past))
+      let extra = open.filter(c => c !== main && c.id !== main.id)
+      if (extra.length) h += '<div class="card extra"><p class="note bad">You have more than one character open from before the one-at-a-time rule. Keep one: throw away the drafts you don’t need, or ask staff to retire one that has rolled.</p>' +
+        extra.map(c => '<article class="gone"><div><b>' + esc(c.name) + '</b><p class="meta">' + STATUS[c.status] + ' · ' + c.spent + ' of ' + c.budget + ' PP' + (c.rolled ? ' · rolled' : '') + '</p></div>' +
+          btn('Open', 'open:' + c.id) + (canDelete(c) ? btn('Throw it away', 'delchar:' + c.id, 'quiet') : btn('Request retirement', 'askretire:' + c.id)) + '</article>').join('') + '</div>'
+      h += '</div><aside class="homeSide">' + rulesCard(main) + pastCard(past) + '<div id="staffDesk"></div></aside></div>'
+      $('gate').innerHTML = h
+      rosterCache = list
+      if (me.staff) staffQueue()
+    })
   }).catch(() => fatal('Your characters didn’t load. Refresh the page to try again.'))
 }
+let rosterCache = []
 function staffQueue() {
-  api('GET', '/api/staff/characters?status=submitted').then(r => {
-    if (!r.ok || !$('studio').hidden) return
-    let n = r.data.counts || {}, list = r.data.characters
-    let h = part('Staff', 'Waiting for staff') + '<p>' + (list.length ? list.length + ' sent in and not looked at yet.' : 'Nothing waiting.') +
-      ' Approved so far: ' + (n.approved || 0) + '. Sent back: ' + (n.changes || 0) + '.</p>'
-    if (list.length) h += '<div class="rows">' + list.map(c => '<div class="itemrow st-submitted"><div class="sl"><div><span class="rowSymbol">' + ink('file') + '</span><b>' + esc(c.name) + '</b>' +
-      '<p>' + esc((c.owner && c.owner.name) || 'Unknown player') + ' · sent ' + when(c.submitted_at) + ', ' + c.spent + ' of ' + c.budget + ' points</p></div><div class="ra">' + btn('Read it', 'open:' + c.id, 'yes') + '</div></div></div>').join('') + '</div>'
-    $('gate').insertAdjacentHTML('beforeend', h)
+  Promise.all([api('GET', '/api/staff/characters?status=retire'), api('GET', '/api/staff/characters?status=submitted')]).then(([a, s]) => {
+    if (!a.ok || !s.ok || !$('studio').hidden || !$('staffDesk')) return
+    let n = s.data.counts || {}, asks = a.data.characters, sent = s.data.characters
+    let row = (c, line, label) => '<article class="gone"><div><b>' + esc(c.name) + '</b><p class="meta">' + esc((c.owner && c.owner.name) || 'Unknown player') + ' · ' + line + '</p>' +
+      (c.retire_requested_at && c.retire_reason ? '<p class="why">“' + esc(c.retire_reason) + '”</p>' : '') + '</div>' + btn(label, 'open:' + c.id + ':sheet', 'yes') + '</article>'
+    let h = '<div class="card desk"><small>■ Staff desk</small>' +
+      '<h4>Retirement requests <span>' + asks.length + '</span></h4>' + (asks.length ? asks.map(c => row(c, 'asked ' + when(c.retire_requested_at), 'Answer')).join('') : '<p class="empty">None waiting.</p>') +
+      '<h4>New sheets <span>' + sent.length + '</span></h4>' + (sent.length ? sent.map(c => row(c, 'sent ' + when(c.submitted_at) + ', ' + c.spent + ' of ' + c.budget + ' PP', 'Read it')).join('') : '<p class="empty">Nothing waiting.</p>') +
+      '<p class="foot">Approved: ' + (n.approved || 0) + ' · Sent back: ' + (n.changes || 0) + ' · Retired: ' + (n.retired || 0) + ' · Dead: ' + (n.dead || 0) + '</p></div>'
+    $('staffDesk').innerHTML = h
   })
+}
+function retireDialog(id) {
+  let c = rosterCache.find(x => x.id === id), n = esc(nameOf(c))
+  let dlg = $('retireBox'); if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'retireBox'; $('builder').appendChild(dlg) }
+  dlg.innerHTML = '<form method="dialog"><small>■ Retirement request</small><h3>Retire ' + n + '?</h3><p class="lede">Staff read every request. Until they answer, ' + n + ' stays your character.</p>' +
+    '<label>Why is ' + n + ' leaving the city?<textarea id="retireWhy" rows="4" maxlength="2000" placeholder="How their story ends, and when you’d like to play it out"></textarea></label>' +
+    '<div class="tiles"><div><small>If staff agree</small><p>' + n + ' is locked and moves to your past characters.</p></div><div><small>Then</small><p>You can start a new character, with a new budget.</p></div><div><small>If they don’t</small><p>' + n + ' stays yours, with a note saying why.</p></div></div>' +
+    '<p class="err" id="retireErr" role="alert"></p><div class="go">' + btn('Cancel', 'closedlg') + btn('Send to staff', 'sendretire:' + id, 'yes') + '</div></form>'
+  dlg.showModal(); $('retireWhy').focus()
 }
 function created(r) {
   if (r.ok) { useChar(r.data.character, true, 'points'); return true }
@@ -173,9 +250,10 @@ function tidy(x) {
   return x
 }
 function useChar(c, mine, st) {
-  cur = { id: c.id, status: c.status, note: c.staff_note, mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at }
+  cur = { id: c.id, status: c.status, note: c.staff_note, mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at,
+    retire_reason: c.retire_reason, retire_requested_at: c.retire_requested_at, ended_at: c.ended_at, end_note: c.end_note }
   ch = tidy(merge(S.blank(), c.data)); dirty = false
-  locked = !mine || c.status === 'approved'
+  locked = !mine || c.status === 'approved' || isEnded(c)
   document.body.classList.remove('gate-mode'); document.body.classList.toggle('locked', locked)
   $('gate').hidden = true; $('studio').hidden = false
   step = IDS.indexOf(st); if (step < 0) step = mine ? 0 : 9
@@ -193,11 +271,22 @@ function statusBox() {
   else if (s === 'submitted') h += '<p>Sent ' + when(cur.submitted_at) + '. If you change anything now, it comes back to you as a draft and you’ll need to send it again.</p>'
   else if (s === 'changes') h += '<p><b>Staff asked for changes:</b> ' + esc(cur.note) + '</p><p>Make them, then send it again.</p>'
   else if (s === 'approved') h += '<p>Approved ' + when(cur.reviewed_at) + '. The sheet is locked now. Ask staff if something needs to change.</p>' + (cur.note ? '<p>' + esc(cur.note) + '</p>' : '')
+  else if (isEnded(cur)) h += '<p>' + (s === 'dead' ? 'Died ' : 'Retired ') + when(cur.ended_at) + '. The sheet is kept on file and can’t be changed.</p>' + (cur.end_note ? '<p>' + esc(cur.end_note) + '</p>' : '')
   if (cur.mine && (s === 'draft' || s === 'changes') && cs.ok) h += btn('Send to staff', 'submit', 'yes')
+  if (isEnded(cur)) return h + '</div>'
   if (me && me.staff && s !== 'draft') h += '<label>' + (s === 'approved' ? 'Note to the player, if you open it back up' : 'Note to the player') +
     '<textarea class="review-note" placeholder="' + (s === 'approved' ? 'What needs to change' : 'Required if you send it back') + '"></textarea></label><div class="ra">' +
     (s !== 'approved' ? btn('Approve', 'review:approve', 'yes') : '') + btn(s === 'approved' ? 'Open it for changes' : 'Send it back', 'review:changes') + '</div>'
-  return h + '</div>'
+  return h + '</div>' + (me && me.staff ? endBox() : '')
+}
+// Staff: answer a retirement request, or retire a character or mark it dead.
+function endBox() {
+  if (!cur.retire_requested_at && cur.status !== 'approved') return ''
+  let h = '<div class="status keep endBox">'
+  if (cur.retire_requested_at) h += '<span class="stt">Retirement request</span><p><b>' + esc((cur.owner && cur.owner.name) || 'The player') + ' asked ' + when(cur.retire_requested_at) + ':</b> “' + esc(cur.retire_reason) + '”</p>'
+  else h += '<span class="stt">End this character</span><p>Use this when the character dies in play, or when staff retire them without a request.</p>'
+  return h + '<label>Note to the player (they see this)<textarea class="end-note" placeholder="' + (cur.retire_requested_at ? 'Required if you keep them active' : 'How it ended, for their past characters') + '"></textarea></label><div class="ra">' +
+    btn('Retire ' + esc(ch.id.hero || ch.id.name || 'them'), 'staffend:retire', 'yes') + (cur.retire_requested_at ? btn('Keep them active', 'staffend:keep') : '') + btn('Mark dead', 'staffend:dead', 'danger') + '</div></div>'
 }
 function submit(el) {
   el.disabled = true
@@ -216,6 +305,27 @@ function review(decision, el) {
   api('POST', '/api/characters/' + encodeURIComponent(cur.id) + '/review', { decision, note: note.value }).then(r => {
     if (r.ok) { cur.status = r.data.status; cur.note = r.data.staff_note; cur.reviewed_at = r.data.reviewed_at; render(); return }
     el.disabled = false; alertBox(r.data.error || 'That didn’t go through.')
+  })
+}
+function staffEnd(decision, el) {
+  let box = el.closest('.endBox'), note = box.querySelector('.end-note')
+  if (decision === 'keep' && !note.value.trim()) { note.focus(); note.placeholder = 'Tell the player why they’re staying'; return }
+  if (decision !== 'keep' && !twice(el, decision === 'dead' ? 'Click again: mark dead' : 'Click again: retire')) return
+  el.disabled = true
+  api('POST', '/api/characters/' + encodeURIComponent(cur.id) + '/end', { decision, note: note.value }).then(r => {
+    if (!r.ok) { el.disabled = false; alertBox(r.data.error || 'That didn’t go through.'); return }
+    cur.retire_requested_at = null; cur.end_note = r.data.end_note
+    if (decision !== 'keep') { cur.status = r.data.status; cur.ended_at = r.data.ended_at; locked = true; document.body.classList.add('locked'); setSaved('Locked') }
+    render()
+  })
+}
+function sendRetire(id, el) {
+  let why = $('retireWhy'), err = $('retireErr')
+  if (!why.value.trim()) { err.textContent = 'Say why they’re leaving, so staff can plan it.'; why.focus(); return }
+  el.disabled = true
+  api('POST', '/api/characters/' + encodeURIComponent(id) + '/retire', { reason: why.value }).then(r => {
+    if (!r.ok) { el.disabled = false; err.textContent = r.data.error || 'That didn’t go through. Try again.'; return }
+    $('retireBox').close(); roster('Sent. Staff will answer on this page.')
   })
 }
 function twice(el, again) {
@@ -784,7 +894,12 @@ document.addEventListener('click', e => {
   // the account
   if (a === 'roster') return roster()
   if (a === 'signout') return flush().then(() => api('POST', '/api/auth/logout')).then(() => { me = { signedIn: false, available: true }; try { history.replaceState(null, '', '/builder') } catch {}; showGate('signin') })
-  if (a === 'open') return openChar(i)
+  if (a === 'open') return openChar(i, j)
+  if (a === 'printchar') return openChar(i, 'sheet').then(() => setTimeout(() => print(), 300))
+  if (a === 'askretire') return retireDialog(i)
+  if (a === 'sendretire') { e.preventDefault(); return sendRetire(i, b) }
+  if (a === 'closedlg') { e.preventDefault(); return $('retireBox').close() }
+  if (a === 'unretire') { b.disabled = true; return api('POST', '/api/characters/' + encodeURIComponent(i) + '/retire', { cancel: true }).then(r => roster(r.ok ? 'Request taken back.' : r.data.error)) }
   if (a === 'new') {
     b.disabled = true
     let nb = S.blank(), seed = pendingSeed(); nb.id.player = (me && me.name) || ''
@@ -803,6 +918,7 @@ document.addEventListener('click', e => {
   if (a === 'download') return download()
   if (a === 'submit') return submit(b)
   if (a === 'review') return review(i, b)
+  if (a === 'staffend') return staffEnd(i, b)
   if (locked) return
   if (a === 'roll') return rollOnce(b)
   if (a === 'safe' || a === 'gamble') { if (ch.pp.roll) return; ch.pp.mode = a }
