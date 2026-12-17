@@ -514,7 +514,7 @@ function finalPanel() {
   return '<div class="proof"><div class="sheetFace">' + (portrait() || ink('mask')) + '<div><small>Anthology RP &nbsp; • &nbsp; Mutants</small><h3>' + esc(ch.id.hero || ch.id.name || 'Unnamed character') + '</h3><p>' + esc([ch.id.hero && ch.id.name, ch.id.group, ch.id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')) + '</p>' + (locked ? '' : btn('Edit profile', 'step:8')) + '</div></div>' +
     statusBox() + '<h3>Checks</h3>' + issues() + caps() +
     '<div class="sheet-tools">' + btn('Print or save as PDF', 'print', 'yes') + btn('Copy as text', 'copy') + btn('Download a copy', 'download') + '</div>' +
-    '<div class="sheets"><div class="pages">' + sheetPages() + '</div></div></div>'
+    '<div class="sheets"><div class="pages">' + sheetPages().replace('<section class="page" aria-label="Sheet, page 1">', '$&' + (cur ? '<div class="stamp st-' + cur.status + '" aria-hidden="true">' + STATUS[cur.status] + '</div>' : '')) + '</div></div></div>'
 }
 function quickInfo() {
   let csn = step === 3 ? 'skill' : step === 4 ? 'advantage' : step === 5 ? 'power' : 'item'
@@ -597,7 +597,9 @@ function rollOnce(b) {
 }
 
 /* ---------- the receipt and the checks ---------- */
-function totals() { return costs.map((k, i) => k ? bill(types[i], cs.spent[k] + ' PP') : '').join('') + bill('Gear', cs.ep.spent + ' / ' + cs.ep.have + ' EP') }
+function totals() { return costs.map((k, i) => k ? bill(types[i], cs.spent[k] + ' PP').replace('class=bill', 'class="bill' + (i === step ? ' on' : '') + '"') : '').join('') + bill('Gear', cs.ep.spent + ' / ' + cs.ep.have + ' EP').replace('class=bill', 'class="bill' + (step === 6 ? ' on' : '') + '"') }
+// What each step has cost so far, shown beside it in the step list.
+function stepTag(i) { return i === 0 ? (ch.pp.mode === 'gamble' && !ch.pp.roll ? '' : cs.budget + ' PP') : costs[i] ? cs.spent[costs[i]] + ' PP' : i === 6 && cs.ep.spent ? cs.ep.spent + ' EP' : '' }
 function defenses() { return S.DEFS.map(([k, n]) => bill(n, sign(cs.defs[k]))).join('') + bill('Initiative', sign(cs.init)) }
 function visibleIssues() { return cs.issues.filter(x => x.lvl !== 'warn' && (step >= 8 || !(x.step === 'who' || x.msg.includes('Describe your mutation')))) }
 function issueStep(x) { return x.msg.includes('Describe your mutation') ? 8 : { who: 8, points: 0, abil: 1, def: 2, skills: 3, adv: 4, powers: 5, gear: 6, story: 7 }[x.step] ?? 9 }
@@ -608,7 +610,7 @@ function issues(max) {
 function summary() {
   $('progress').innerHTML = '<strong class="' + (cs.left < 0 ? 'danger' : '') + '">' + cs.left + ' PP left</strong><meter min=0 max=' + cs.budget + ' value=' + Math.max(0, cs.spent.total) + '></meter><b>' + cs.spent.total + ' / ' + cs.budget + ' PP</b>' + (ch.pp.mode === 'gamble' && !ch.pp.roll ? '<span class="hint">Counting on 75 until you roll</span>' : '') + btn('Review (' + visibleIssues().length + ')', 'step:9')
   let head = '<div class="stt st-' + cur.status + '">' + STATUS[cur.status] + (cur.mine ? '' : ' · ' + esc((cur.owner && cur.owner.name) || 'another player')) + '</div>'
-  $('receipt').innerHTML = head + (step === 8 ? liveProfile() : '<small>Live sheet &nbsp; / &nbsp; PL 5</small><h3>' + esc(ch.id.hero || ch.id.name || 'New character') + '</h3>' + (step < 8 ? sideContext() : '') + '<div class="twoBills">' + totals() + '</div>' + '<div class="minis" aria-label="Defenses">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(([k, n]) => '<div><b>' + sign(cs.defs[k]) + '</b><small>' + n + '</small></div>').join('') + '<div><b>' + sign(cs.init) + '</b><small>INI</small></div></div>') + (step === 9 ? '' : '<h3>Checks</h3>' + issues(innerHeight < 960 ? 1 : 3))
+  $('receipt').innerHTML = head + (step === 8 ? liveProfile() : '<small>Live sheet &nbsp; / &nbsp; PL 5</small><h3 class=nm>' + esc(ch.id.hero || ch.id.name || 'New character') + '</h3>' + (step < 8 ? sideContext() : '') + '<div class="twoBills">' + totals() + '</div>' + '<div class="minis" aria-label="Defenses">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(([k, n]) => '<div><b>' + sign(cs.defs[k]) + '</b><small>' + n + '</small></div>').join('') + '<div><b>' + sign(cs.init) + '</b><small>INI</small></div></div>') + (step === 9 ? '' : '<h3 class=chk>Checks</h3>' + issues(innerHeight < 960 ? 1 : 3))
 }
 function showChoices() {
   $('choices').innerHTML = step === 0 ? budgetCards() : step === 1 ? abilitiesPanel() : step === 2 ? defensesPanel() : step < 7 ? catalog() : step === 7 ? storyPanel() : step === 8 ? profile() : finalPanel()
@@ -626,7 +628,7 @@ function lockStage() {
 }
 function render() {
   calc(); summary()
-  $('steps').innerHTML = types.slice(0, 9).map((s, i) => navto(i, (i + 1) + ' ' + s)).join('')
+  $('steps').innerHTML = types.slice(0, 9).map((s, i) => '<button type=button data-act="step:' + i + '"' + (i === step ? ' class="active" aria-current="step"' : '') + '><span>' + String(i + 1).padStart(2, '0') + ' · ' + s + '</span><em>' + stepTag(i) + '</em></button>' + (i === step && step < 8 ? '<div class="stepCtx">' + sideContext() + '</div>' : '')).join('')
   $('lead').innerHTML = stepBanner()
   $('builder').dataset.page = step
   $('picker').hidden = step < 3 || step > 6; $('owned').className = owned ? 'yes' : ''
