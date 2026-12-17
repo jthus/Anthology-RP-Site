@@ -1,0 +1,3 @@
+/* Additions to the handbook's stylesheet. */
+[hidden]{display:none!important}
+#tools output{display:block;margin:10px 0 0}

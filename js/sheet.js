@@ -114,6 +114,9 @@
     };
   }
 
+  // Gear that used to share a name. A saved "Chain" was always priced as the armor.
+  var GEAR_RENAMED = { 'Chain': 'Chain armor', 'Small': 'Small shield', 'Medium': 'Medium shield', 'Large': 'Large shield' };
+
   function compute(ch, rules) {
     var PL = rules.pl || 5, CAP = PL * 2;
     var pIx = index(rules.powers), mIx = index(rules.mods), aIx = index(rules.advantages), sIx = index(rules.skills), gIx = index(rules.gear);
@@ -151,7 +154,7 @@
     /* gear */
     var epHave = 5 * (advR['Equipment'] || 0), epSpent = 0, armor = 0, armorBullets = 0, shield = 0, gearAtk = [];
     (ch.gear || []).forEach(function (g) {
-      var it = gIx[g.n]; if (!it) return;
+      var it = gIx[g.n] || gIx[GEAR_RENAMED[g.n]]; if (!it) return;
       epSpent += it.ep;
       var m;
       if (it.g === 'Armor' && (m = it.d.match(/^\+(\d+) Toughness( against bullets only)?/))) {
