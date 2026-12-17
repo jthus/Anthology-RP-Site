@@ -155,7 +155,7 @@ function rulesCard(c) {
     '<li>A new character opens up when ' + (c ? n : 'yours') + ' dies or staff retire them.</li></ul>'
   if (!c) return h + '</div>'
   if (canDelete(c)) return h + '<p>' + n + ' hasn’t rolled yet, so you can still throw them away and start again.</p></div>'
-  if (c.retire_requested_at) return h + '<p class="asked"><b>You asked staff to retire ' + n + ' ' + when(c.retire_requested_at) + '.</b> They’ll answer here. Until then, ' + n + ' stays your character.</p>' + btn('Take the request back', 'unretire:' + c.id) + '</div>'
+  if (c.retire_requested_at) return '<div class="card rule"><small>■ One character at a time</small><p class="asked"><b>You asked staff to retire ' + n + ' ' + when(c.retire_requested_at) + '.</b> They’ll answer here. Until then, ' + n + ' stays your character.</p>' + btn('Take the request back', 'unretire:' + c.id) + '</div>'
   if (c.end_note) h += '<p class="asked"><b>Staff kept ' + n + ' active:</b> ' + esc(c.end_note) + '</p>'
   return h + btn('Request retirement', 'askretire:' + c.id) + '</div>'
 }

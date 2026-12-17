@@ -392,6 +392,10 @@ header .acct .lnk:hover{color:var(--gy)}
   .mine .pic{display:flex;flex-direction:column;min-height:0}
   .mine .pic>img,.mine .pic>.ph{flex:1 1 0;min-height:0;aspect-ratio:auto;max-height:520px}
   .mine .budget{flex:none;margin-top:clamp(10px,2vh,22px)}
+  .mine .dice{gap:8px;margin:8px 0 6px}
+  .mine .dice b{width:clamp(34px,4.6vh,46px);height:clamp(37px,5vh,50px);font-size:clamp(18px,2.4vh,24px)}
+  .mine .dice strong{white-space:nowrap;font-size:clamp(26px,min(2.2vw,4.4vh),46px)}
+  .card .asked{margin-top:12px}
   #builder .mine h3{font-size:clamp(46px,min(6.2vw,11vh),140px);margin:clamp(6px,1.2vh,14px) 0 2px}
   .mine .sub,.mine .lede{font-size:clamp(19px,min(1.6vw,3vh),32px)}
   .mine .lede{margin:clamp(14px,2.6vh,28px) 0 4px}
