@@ -200,7 +200,7 @@ function staffQueue() {
     let n = s.data.counts || {}, asks = a.data.characters, sent = s.data.characters
     let row = (c, line, label) => '<article class="gone"><div><b>' + esc(c.name) + '</b><p class="meta">' + esc((c.owner && c.owner.name) || 'Unknown player') + ' · ' + line + '</p>' +
       (c.retire_requested_at && c.retire_reason ? '<p class="why">“' + esc(c.retire_reason) + '”</p>' : '') + '</div>' + btn(label, 'open:' + c.id + ':sheet', 'yes') + '</article>'
-    let h = '<div class="card desk"><small>■ Staff desk</small>' +
+    let h = '<div class="card staffdesk"><small>■ Staff desk</small>' +
       '<h4>Retirement requests <span>' + asks.length + '</span></h4>' + (asks.length ? asks.map(c => row(c, 'asked ' + when(c.retire_requested_at), 'Answer')).join('') : '<p class="empty">None waiting.</p>') +
       '<h4>New sheets <span>' + sent.length + '</span></h4>' + (sent.length ? sent.map(c => row(c, 'sent ' + when(c.submitted_at) + ', ' + c.spent + ' of ' + c.budget + ' PP', 'Read it')).join('') : '<p class="empty">Nothing waiting.</p>') +
       '<p class="foot">Approved: ' + (n.approved || 0) + ' · Sent back: ' + (n.changes || 0) + ' · Retired: ' + (n.retired || 0) + ' · Dead: ' + (n.dead || 0) + '</p></div>'

@@ -313,7 +313,7 @@ header .acct .lnk:hover{color:var(--gy)}
 #builder .mine.none{grid-template-columns:minmax(0,1fr);min-height:min(62vh,760px)}
 .mine .pic>img,.mine .pic>.ph{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:radial-gradient(#62608055 1px,transparent 1.6px) 0 0/6px 6px,#0b1016;border:1px solid var(--gline);box-sizing:border-box}
 .mine .pic>.ph{display:grid;place-items:center;color:var(--gy)}
-.mine .pic>.ph svg{width:46%;height:auto}
+#builder .mine .pic>.ph .sigil{width:46%;height:auto}
 .mine .budget{margin-top:22px}
 .mine small,.homeSide .card>small,#retireBox small{display:block;font:700 12px var(--plex);letter-spacing:.16em;text-transform:uppercase;color:#a9b0ba}
 .mine .dice{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
@@ -362,8 +362,8 @@ header .acct .lnk:hover{color:var(--gy)}
 .home .card.past .stamp.st-dead{color:#c42a2a}
 #builder .card.past .gone button{border-color:#1b1a17;color:#1b1a17}
 #builder .card.past .gone button:hover{background:#1b1a17;color:var(--gy)}
-.card.desk h4{display:flex;justify-content:space-between;margin:20px 0 0;font:22px var(--anton);text-transform:uppercase;font-weight:400;border-bottom:1px solid var(--gline);padding-bottom:6px}
-.card.desk h4 span{font:700 14px var(--plex);color:#a9b0ba}
+.card.staffdesk h4{display:flex;justify-content:space-between;margin:20px 0 0;font:22px var(--anton);text-transform:uppercase;font-weight:400;border-bottom:1px solid var(--gline);padding-bottom:6px}
+.card.staffdesk h4 span{font:700 14px var(--plex);color:#a9b0ba}
 .card.extra{background:var(--gcard);padding:20px 24px}
 #builder .endBox{margin-top:20px;border-top-color:#ff6b6b}
 #retireBox{width:min(900px,92vw);box-sizing:border-box;background:var(--gpanel);color:#f3eee2;border:0;border-top:7px solid var(--gy);box-shadow:12px 12px var(--gr);padding:clamp(26px,3vw,48px)}
