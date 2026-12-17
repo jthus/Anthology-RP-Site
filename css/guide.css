@@ -9,3 +9,7 @@
   .welcome{container-type:inline-size;position:relative;z-index:1}
   .welcome h1{font-size:clamp(62px,min(8.3vw,22cqw),190px)}
 }
+
+/* Footer credit: a plain sentence under the links. */
+footer .credit{display:block;margin-top:8px;font-size:13px;line-height:1.5;color:#a99fb6}
+footer .credit i{font-style:italic}
