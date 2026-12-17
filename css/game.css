@@ -308,14 +308,14 @@ header .acct .lnk:hover{color:var(--gy)}
 .homeHead{display:flex;gap:18px;align-items:center;margin:4px 0 22px;font:700 14px var(--plex);letter-spacing:.18em;text-transform:uppercase;color:#c9ced6}
 .homeHead small{font:inherit;color:#ff6b6b;border-left:4px solid var(--gr);padding-left:16px}
 .homeGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30vw,640px);gap:clamp(28px,3vw,64px);align-items:start}
-.homeMain,.homeSide{display:flex;flex-direction:column;gap:30px;min-width:0}
+.homeMain,.homeSide,.homeDesk{display:flex;flex-direction:column;gap:30px;min-width:0}
 #builder .mine{display:grid;grid-template-columns:clamp(200px,19vw,400px) minmax(0,1fr);gap:clamp(28px,3vw,60px);background:var(--gpanel);border-top:7px solid var(--gy);box-shadow:10px 10px var(--gr);padding:clamp(26px,2.8vw,60px)}
 #builder .mine.none{grid-template-columns:minmax(0,1fr);min-height:min(62vh,760px)}
 .mine .pic>img,.mine .pic>.ph{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:radial-gradient(#62608055 1px,transparent 1.6px) 0 0/6px 6px,#0b1016;border:1px solid var(--gline);box-sizing:border-box}
 .mine .pic>.ph{display:grid;place-items:center;color:var(--gy)}
 #builder .mine .pic>.ph .sigil{width:46%;height:auto}
 .mine .budget{margin-top:22px}
-.mine small,.homeSide .card>small,#retireBox small{display:block;font:700 12px var(--plex);letter-spacing:.16em;text-transform:uppercase;color:#a9b0ba}
+.mine small,.home .card>small,#retireBox small{display:block;font:700 12px var(--plex);letter-spacing:.16em;text-transform:uppercase;color:#a9b0ba}
 .mine .dice{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
 .mine .dice b{display:grid;place-items:center;width:46px;height:50px;background:var(--gy);color:#090915;font:24px var(--anton);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .mine .dice b+b{background:#f3eee2}
@@ -342,9 +342,9 @@ header .acct .lnk:hover{color:var(--gy)}
 #builder .mine .go button,#retireBox .go button{font:clamp(19px,1.3vw,24px)/1.1 var(--anton);padding:12px 24px}
 #builder .mine .go button.quiet{border-color:transparent;color:#a9b0ba;font:700 13px var(--plex);letter-spacing:.12em}
 #builder .mine .go button.quiet:hover{color:#ff6b6b}
-.homeSide .card{background:var(--gpanel);border-top:4px solid #ffffff26;padding:22px 26px}
-.homeSide .card.rule{border-top:7px solid var(--gy);box-shadow:10px 10px var(--gr)}
-.homeSide .card>small{color:#ffc24b}
+.home .card{background:var(--gpanel);border-top:4px solid #ffffff26;padding:22px 26px}
+.home .card.rule{border-top:7px solid var(--gy);box-shadow:10px 10px var(--gr)}
+.home .card>small{color:#ffc24b}
 .card.rule ul{list-style:none;padding:0;margin:14px 0 18px}
 .card.rule li{position:relative;padding-left:22px;margin:0 0 10px;color:#e7e9ec}
 .card.rule li:before{content:'▸';position:absolute;left:0;color:var(--gy)}
@@ -380,6 +380,34 @@ header .acct .lnk:hover{color:var(--gy)}
 #retireBox .go{justify-content:flex-end}
 @media screen and (min-width:851px){
   body.making header{padding-inline:max(clamp(20px,2.9vw,80px),calc((100% - 2600px)/2))}
+}
+/* desktop: the whole screen fits the window. Height sets the portrait and the name, so nothing spills */
+@media screen and (min-width:1101px){
+  #builder #gate.home{flex:1 1 auto;display:flex;flex-direction:column;overflow:hidden;padding:0!important}
+  .homeHead{flex:none;margin:0 0 clamp(10px,2vh,22px)}
+  .homeGrid{flex:1 1 auto;min-height:0;align-items:stretch;gap:clamp(24px,2.4vw,56px)}
+  .homeGrid.staff{grid-template-columns:minmax(0,1fr) clamp(290px,21vw,500px) clamp(290px,21vw,500px)}
+  .homeMain,.homeSide,.homeDesk{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 14px 0;gap:clamp(16px,2.6vh,30px)}
+  #builder .mine{flex:1 1 auto;min-height:0;padding:clamp(18px,3.4vh,60px) clamp(22px,2.6vw,56px);gap:clamp(22px,2.4vw,56px);grid-template-columns:clamp(170px,min(15vw,26vh),360px) minmax(0,1fr)}
+  .mine .pic{display:flex;flex-direction:column;min-height:0}
+  .mine .pic>img,.mine .pic>.ph{flex:1 1 0;min-height:0;aspect-ratio:auto;max-height:520px}
+  .mine .budget{flex:none;margin-top:clamp(10px,2vh,22px)}
+  #builder .mine h3{font-size:clamp(46px,min(6.2vw,11vh),140px);margin:clamp(6px,1.2vh,14px) 0 2px}
+  .mine .sub,.mine .lede{font-size:clamp(19px,min(1.6vw,3vh),32px)}
+  .mine .lede{margin:clamp(14px,2.6vh,28px) 0 4px}
+  .mine .state{margin:clamp(10px,2.2vh,26px) 0 clamp(10px,2vh,20px)}
+  .mine .facts>div{padding:clamp(7px,1.3vh,14px) 18px}
+  .mine .go{padding-top:clamp(12px,2.4vh,28px)}
+  #builder .mine .go button{padding:clamp(8px,1.3vh,12px) 22px}
+  .home .card{padding:clamp(14px,2.2vh,22px) clamp(18px,1.4vw,26px)}
+  .card.rule ul{margin:clamp(8px,1.4vh,14px) 0 clamp(10px,1.8vh,18px)}
+  .card.rule li{font-size:15px;margin-bottom:clamp(4px,1vh,10px)}
+  .card .gone{margin-top:clamp(10px,1.6vh,16px);padding:clamp(10px,1.6vh,16px) 16px}
+  .card .empty{margin-top:8px}
+  .card.staffdesk h4{margin-top:clamp(12px,2vh,20px)}
+  .card .gone{grid-template-columns:minmax(0,1fr) auto}
+  .card .gone>.stamp{grid-column:2;grid-row:1}
+  .card .gone>button{grid-column:2}
 }
 @media(max-width:1100px){
   .homeGrid{grid-template-columns:minmax(0,1fr)}

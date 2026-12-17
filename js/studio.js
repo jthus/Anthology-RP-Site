@@ -181,12 +181,12 @@ function roster(msg) {
       try { history.replaceState(null, '', '/builder') } catch {}
       let h = '<div class="homeHead"><small>■ Your character</small><span>Mutants &nbsp;/&nbsp; One at a time</span></div>'
       if (msg) h += '<p class="note">' + esc(msg) + '</p>'
-      h += '<div class="homeGrid"><div class="homeMain">' + (main ? activePanel(main, d && d.data) : emptyPanel(past))
+      h += '<div class="homeGrid' + (me.staff ? ' staff' : '') + '"><div class="homeMain">' + (main ? activePanel(main, d && d.data) : emptyPanel(past))
       let extra = open.filter(c => c !== main && c.id !== main.id)
       if (extra.length) h += '<div class="card extra"><p class="note bad">You have more than one character open from before the one-at-a-time rule. Keep one: throw away the drafts you don’t need, or ask staff to retire one that has rolled.</p>' +
         extra.map(c => '<article class="gone"><div><b>' + esc(c.name) + '</b><p class="meta">' + STATUS[c.status] + ' · ' + c.spent + ' of ' + c.budget + ' PP' + (c.rolled ? ' · rolled' : '') + '</p></div>' +
           btn('Open', 'open:' + c.id) + (canDelete(c) ? btn('Throw it away', 'delchar:' + c.id, 'quiet') : btn('Request retirement', 'askretire:' + c.id)) + '</article>').join('') + '</div>'
-      h += '</div><aside class="homeSide">' + rulesCard(main) + pastCard(past) + '<div id="staffDesk"></div></aside></div>'
+      h += '</div><aside class="homeSide">' + rulesCard(main) + pastCard(past) + '</aside>' + (me.staff ? '<aside class="homeDesk" id="staffDesk"></aside>' : '') + '</div>'
       $('gate').innerHTML = h
       rosterCache = list
       if (me.staff) staffQueue()
