@@ -2,12 +2,14 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 
 // The game server's calls about one fight:
 //   GET  events?since=N   what happened since event N (play it out in the world)
+//   GET  roster           everyone in the fight, their state and last position
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
 //   POST positions        {"pos":{"<id>":[x,y,z]}}  where everyone stands now (Unreal cm, +X north, +Y east)
 //   POST leave            {"steamid"}  a player walked out of the zone
 //   POST abort            {"reason"}   call the fight off (server restart, crash)
 export async function onRequestGet({ request, env, params }) {
   const bad = modKey(request, env); if (bad) return bad;
+  if (params.action === 'roster') return roster(env, params.id);
   if (params.action !== 'events') return fail(404, 'Unknown call.');
   const since = Math.max(0, Number(new URL(request.url).searchParams.get('since')) || 0);
   const r = await runBattle(env, params.id, null);
@@ -20,6 +22,22 @@ export async function onRequestGet({ request, env, params }) {
     status: st.status === 'ended' ? 'ended' : st.status, round: st.round,
     turn: st.turn && st.turn.begun ? { actor: st.turn.id } : null,
     events, end: st.end ? { result: st.end.result, tally: st.end.tally, winner: st.end.winner } : null
+  });
+}
+
+// Everyone in the fight and where the site last had them, so a server that didn't spawn the NPCs
+// (after a restart, or when the player whose game spawned them logs out) can put them back.
+async function roster(env, id) {
+  const r = await runBattle(env, id, null);
+  if (r.error) return r.error;
+  const st = r.st, pos = r.ctx.pos;
+  return json({
+    id: st.id, status: st.status, round: st.round,
+    actors: Object.values(st.actors).map(a => ({
+      id: a.id, kind: a.kind, npc: a.npc || null, name: a.name, minion: !!a.minion,
+      down: !!a.down, gone: !!a.gone, cleared: !!a.cleared, pending: !!a.pending, heldBy: a.heldBy || null,
+      pos: pos[a.id] || null
+    }))
   });
 }
 
