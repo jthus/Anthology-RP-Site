@@ -9,8 +9,10 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //   accept     {}  take the result
 //   clear      {}  get up to 2 bystanders within 5 m clear of the fight
 //   recover    {}  once a fight, shake off your worst injury
+//   double-move {} give up your standard action for a second move (twice your speed this turn)
 //   end-turn   {}
-const ACTIONS = ['attack', 'area', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'end-turn'];
+// Moving itself isn't a call: the game reports positions, and walking back to where a move began takes it back.
+const ACTIONS = ['attack', 'area', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'double-move', 'end-turn'];
 
 export async function onRequestPost({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
