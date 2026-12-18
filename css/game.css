@@ -48,6 +48,13 @@ header .acct{font:700 13px var(--plex);letter-spacing:.12em;text-transform:upper
 header .acct .who{color:#f3eee2}
 header .acct .lnk{font:700 13px var(--plex);letter-spacing:.12em;text-transform:uppercase;color:#c9ced6}
 header .acct .lnk:hover{color:var(--gy)}
+header .acct{display:flex;align-items:center;gap:14px;white-space:nowrap}
+header .acct img{width:30px;height:30px;border-radius:50%;border:1px solid #ffffff40}
+/* Staff only: the way into the staff desk, in staff pink. The number is what's waiting there. */
+header .acct .deskLink{display:inline-flex;align-items:center;gap:9px;padding:5px 11px;border:2px solid #ffa4e6;color:#ffa4e6;font:700 13px var(--plex);letter-spacing:.12em;text-transform:uppercase}
+header .acct .deskLink:hover{background:#ffa4e61f;color:#ffd0f1}
+header .acct .deskLink.on{background:#ffa4e6;color:#23192e}
+header .acct .deskLink i{font-style:normal;padding:1px 7px;background:#912054;color:#f7f3e8;letter-spacing:.04em}
 .saved{font:700 13px var(--plex);color:#ffc24b}
 .saved:before{content:'● '}
 .saved:empty:before{content:none}
@@ -308,7 +315,7 @@ header .acct .lnk:hover{color:var(--gy)}
 .homeHead{display:flex;gap:18px;align-items:center;margin:4px 0 22px;font:700 14px var(--plex);letter-spacing:.18em;text-transform:uppercase;color:#c9ced6}
 .homeHead small{font:inherit;color:#ff6b6b;border-left:4px solid var(--gr);padding-left:16px}
 .homeGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30vw,640px);gap:clamp(28px,3vw,64px);align-items:start}
-.homeMain,.homeSide,.homeDesk{display:flex;flex-direction:column;gap:30px;min-width:0}
+.homeMain,.homeSide{display:flex;flex-direction:column;gap:30px;min-width:0}
 #builder .mine{display:grid;grid-template-columns:clamp(200px,19vw,400px) minmax(0,1fr);gap:clamp(28px,3vw,60px);background:var(--gpanel);border-top:7px solid var(--gy);box-shadow:10px 10px var(--gr);padding:clamp(26px,2.8vw,60px)}
 #builder .mine.none{grid-template-columns:minmax(0,1fr);min-height:min(62vh,760px)}
 .mine .pic>img,.mine .pic>.ph{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:radial-gradient(#62608055 1px,transparent 1.6px) 0 0/6px 6px,#0b1016;border:1px solid var(--gline);box-sizing:border-box}
@@ -362,8 +369,6 @@ header .acct .lnk:hover{color:var(--gy)}
 .home .card.past .stamp.st-dead{color:#c42a2a}
 #builder .card.past .gone button{border-color:#1b1a17;color:#1b1a17}
 #builder .card.past .gone button:hover{background:#1b1a17;color:var(--gy)}
-.card.staffdesk h4{display:flex;justify-content:space-between;margin:20px 0 0;font:22px var(--anton);text-transform:uppercase;font-weight:400;border-bottom:1px solid var(--gline);padding-bottom:6px}
-.card.staffdesk h4 span{font:700 14px var(--plex);color:#a9b0ba}
 .card.extra{background:var(--gcard);padding:20px 24px}
 #builder .endBox{margin-top:20px;border-top-color:#ff6b6b}
 #retireBox{width:min(900px,92vw);box-sizing:border-box;background:var(--gpanel);color:#f3eee2;border:0;border-top:7px solid var(--gy);box-shadow:12px 12px var(--gr);padding:clamp(26px,3vw,48px)}
@@ -386,8 +391,7 @@ header .acct .lnk:hover{color:var(--gy)}
   #builder #gate.home{flex:1 1 auto;display:flex;flex-direction:column;overflow:hidden;padding:0!important}
   .homeHead{flex:none;margin:0 0 clamp(10px,2vh,22px)}
   .homeGrid{flex:1 1 auto;min-height:0;align-items:stretch;gap:clamp(24px,2.4vw,56px)}
-  .homeGrid.staff{grid-template-columns:minmax(0,1fr) clamp(290px,21vw,500px) clamp(290px,21vw,500px)}
-  .homeMain,.homeSide,.homeDesk{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 14px 0;gap:clamp(16px,2.6vh,30px)}
+  .homeMain,.homeSide{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 14px 0;gap:clamp(16px,2.6vh,30px)}
   #builder .mine{flex:1 1 auto;min-height:0;padding:clamp(18px,3.4vh,60px) clamp(22px,2.6vw,56px);gap:clamp(22px,2.4vw,56px);grid-template-columns:clamp(170px,min(15vw,26vh),360px) minmax(0,1fr)}
   .mine .pic{display:flex;flex-direction:column;min-height:0}
   .mine .pic>img,.mine .pic>.ph{flex:1 1 0;min-height:0;aspect-ratio:auto;max-height:520px}
@@ -408,8 +412,7 @@ header .acct .lnk:hover{color:var(--gy)}
   .card.rule li{font-size:15px;margin-bottom:clamp(4px,1vh,10px)}
   .card .gone{margin-top:clamp(10px,1.6vh,16px);padding:clamp(10px,1.6vh,16px) 16px}
   .card .empty{margin-top:8px}
-  .card.staffdesk h4{margin-top:clamp(12px,2vh,20px)}
-  .card .gone{grid-template-columns:minmax(0,1fr) auto}
+    .card .gone{grid-template-columns:minmax(0,1fr) auto}
   .card .gone>.stamp{grid-column:2;grid-row:1;justify-self:end}
   .card .gone>button{grid-column:2}
 }

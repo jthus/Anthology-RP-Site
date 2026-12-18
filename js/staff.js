@@ -1,0 +1,586 @@
+/* Anthology RP: the staff desk.
+   Sheets to approve or send back, fights on the server, encounters staff build for a game zone, and NPC stat lines.
+   The address says what's open: #sheets/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #types/ID. */
+(() => {
+'use strict'
+const $ = id => document.getElementById(id)
+const esc = x => String(x ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n)
+const S = window.ANTH_SHEET
+const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['types', 'NPC types']]
+const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], types: ['NPC types', 'Stat lines'] }
+const POLICY = {
+  leave: ['Left alone', 'Enemies ignore bystanders. Only stray shots and blasts can hurt them.'],
+  shields: ['Hostages', 'A named enemy grabs the nearest bystander and hides behind them. Strays hit the hostage first.'],
+  ruthless: ['Ruthless', 'Enemies sometimes shoot a bystander instead of a hero.']
+}
+const RESULT = { stopped: 'Heroes won', escaped: 'Heroes left', heroes_down: 'Heroes fell', pvp: 'PvP settled', aborted: 'Called off', staff_ended: 'Ended by staff' }
+const SOURCE = { game: 'Game crime', staff: 'Staff', pvp: 'PvP' }
+const RANGES = [['close', 'Close'], ['ranged', 'Ranged'], ['area', 'Area'], ['perception', 'Perception']]
+const TONE = { Dead: 'r', Dying: 'r', Down: 'r', Staggered: 'y', Held: 'y', Leaving: 'y', 'Got clear': 'g', Joining: 'b' }
+
+let me = null, rules = null
+let tab = 'sheets', sel = ''              // from the address
+let chars = null, sheetErr = ''           // every character past the draft stage
+const full = {}                           // whole characters, with their sheets, by id
+let fights = null, fightErr = ''          // fights, deaths, encounters and NPC types
+let note = '', flash = '', actErr = ''    // the note being typed, and what the last button did
+let ownAsk = ''                           // the character whose "your own sheet?" question is showing
+let sure = '', sureT                      // a two-click confirm in progress
+let setup = null, type = null             // the forms being edited
+let shown = ''                            // what the main panel shows now
+
+function api(method, url, body) {
+  const o = { method, credentials: 'same-origin', headers: {} }
+  if (body !== undefined) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(body) }
+  return fetch(url, o).then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, status: r.status, data: j })))
+}
+function when(ms) {
+  if (!ms) return ''
+  const d = new Date(ms), now = new Date(), mins = Math.round((now - d) / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return mins + ' min ago'
+  if (mins < 360) return Math.round(mins / 60) + ' h ago'
+  return d.toDateString() === now.toDateString() ? 'today at ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+    : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+const btn = (label, act, cl = '') => '<button type=button class="btn ' + cl + '" data-act="' + esc(act) + '">' + label + '</button>'
+// Two clicks for anything that can't be undone: the first asks, a second within 4 seconds does it.
+const sureBtn = (label, act, cl = '') => btn(sure === act ? 'Sure? ' + label : label, act, cl + (sure === act ? ' danger sure' : /\bgo\b/.test(cl) ? '' : ' danger'))
+const tag = (text, tone) => '<span class="sd-tag' + (tone ? ' ' + tone : '') + '">' + esc(text) + '</span>'
+const tile = (lab, val, cl = '') => '<div class="sd-tile ' + cl + '"><div class=sd-lab>' + lab + '</div><div class=sd-val>' + val + '</div></div>'
+
+/* ---------- characters ---------- */
+const isEnded = c => c.status === 'retired' || c.status === 'dead'
+const openAsk = c => !!c.retire_requested_at && !isEnded(c)
+const ownerId = c => c.steamid || (c.owner && c.owner.steamid) || ''
+const isMine = c => !!me && ownerId(c) === me.steamid
+const ownerName = c => isMine(c) ? 'You' : (c.owner && c.owner.name) || 'Unknown player'
+const staffName = p => !p ? 'staff' : me && p.steamid === me.steamid ? 'you' : p.name || 'staff'
+function approvedLine(c) {
+  if (c.own_review) return isMine(c) ? 'you approved it yourself' : 'approved their own sheet'
+  return 'approved by ' + staffName(c.reviewer)
+}
+function groups() {
+  const by = (test, k, dir) => chars.filter(test).sort((a, b) => dir * ((a[k] || 0) - (b[k] || 0)))
+  return [
+    ['New sheets', by(c => c.status === 'submitted', 'submitted_at', 1), c => 'sent ' + when(c.submitted_at)],
+    ['Retirement requests', by(openAsk, 'retire_requested_at', 1), c => 'asked ' + when(c.retire_requested_at)],
+    ['Sent back', by(c => c.status === 'changes' && !openAsk(c), 'reviewed_at', -1), c => 'sent back ' + when(c.reviewed_at)],
+    ['Approved', by(c => c.status === 'approved' && !openAsk(c), 'reviewed_at', -1), approvedLine],
+    ['Past characters', by(isEnded, 'ended_at', -1), c => (c.status === 'dead' ? 'died ' : 'retired ') + when(c.ended_at)]
+  ]
+}
+function counts() {
+  const d = (me && me.desk) || {}
+  const sheets = chars ? chars.filter(c => c.status === 'submitted' || openAsk(c)).length : (d.sheets || 0) + (d.retire || 0)
+  const fightsN = fights ? fights.running.length + fights.deaths.length : (d.fights || 0) + (d.deaths || 0)
+  return { sheets, fights: fightsN }
+}
+
+/* ---------- the address ---------- */
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)), i = h.indexOf('/'), t = i < 0 ? h : h.slice(0, i)
+  tab = TABS.some(x => x[0] === t) ? t : 'sheets'
+  sel = i < 0 ? '' : h.slice(i + 1)
+}
+function pick(s) { try { history.replaceState(null, '', '#' + tab + (s ? '/' + s : '')) } catch {} sel = s }
+window.addEventListener('hashchange', () => {
+  route(); note = ''; flash = ''; actErr = ''; ownAsk = ''; sure = ''
+  forms(); paint()
+  if (tab === 'sheets' && sel) loadFull(sel, true)
+})
+
+/* ---------- loading ---------- */
+function loadSheets() {
+  return api('GET', '/api/staff/characters?status=desk').then(r => {
+    if (!gateFor(r)) return
+    if (!r.ok) { sheetErr = r.data.error || 'The sheets didn’t load. Trying again shortly.'; return paint() }
+    sheetErr = ''; chars = r.data.characters; paint()
+  }).catch(() => { sheetErr = 'The site didn’t answer. Trying again shortly.'; paint() })
+}
+const fetching = {}
+function loadFull(id, again) {
+  if ((!again && full[id]) || fetching[id]) return fetching[id] || Promise.resolve()
+  return fetching[id] = api('GET', '/api/characters/' + encodeURIComponent(id)).then(r => {
+    if (!gateFor(r)) return
+    full[id] = r.ok ? r.data.character : { missing: r.data.error || 'That character couldn’t be opened.' }
+    paint()
+  }).catch(() => {}).finally(() => { delete fetching[id] })
+}
+function loadFights() {
+  return api('GET', '/api/staff/battles').then(r => {
+    if (!gateFor(r)) return
+    if (!r.ok) { fightErr = r.data.error || 'The fights didn’t load. Trying again shortly.'; return paint() }
+    fightErr = ''; fights = r.data; forms(); paint()
+  }).catch(() => { fightErr = 'The site didn’t answer. Trying again shortly.'; paint() })
+}
+// The sheet list keeps the counts right on every tab; fights, encounters and types share one load.
+function load(quiet) {
+  const jobs = [loadSheets(), loadFights()]
+  if (tab === 'sheets' && sel && chars) jobs.push(loadFull(sel, !quiet))
+  return Promise.all(jobs)
+}
+function gateFor(r) {
+  if (r.status === 401) { gate('Staff only', 'Sign in with the Steam account staff know you by.', true); return false }
+  if (r.status === 403) { gate('Staff only', 'The staff desk is for the people who run the server.', false); return false }
+  return true
+}
+
+/* ---------- painting ---------- */
+function paintAcct() {
+  $('acct').innerHTML = me && me.signedIn
+    ? (me.staff ? '<a class="deskLink on" href="/staff" aria-current=page>Staff desk</a>' : '') +
+      (me.avatar ? '<img src="' + esc(me.avatar) + '" alt="">' : '') + '<span class=who>' + esc(me.name || 'Signed in') + '</span><button type=button class=lnk data-act=signout>Sign out</button>'
+    : ''
+}
+function gate(title, text, signin) {
+  $('band').innerHTML = '<b>Staff desk</b>'
+  shown = ''
+  $('desk').innerHTML = '<div class=sd-gate><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>' +
+    (signin ? '<a class="btn go" href="/api/auth/steam/login?next=%2Fstaff">Sign in through Steam</a>' : '<a class=btn href="/builder">Your character</a>') + '</div>'
+}
+function paint(force) {
+  if (!me || !me.staff) return
+  const n = counts()
+  $('band').innerHTML = '<b>Staff desk</b>' + TABS.map(([k, label]) => '<a href="#' + k + '"' + (tab === k ? ' class=on aria-current=page' : '') + '>' + label +
+    (n[k] ? ' <span>' + n[k] + '</span>' : '') + '</a>').join('') + '<a class=out href="/builder">Back to your character &rarr;</a>'
+  if (!$('queue')) { $('desk').innerHTML = '<section class=sd-q id=queue></section><section class=sd-main id=main></section>'; shown = '' }
+  paintQueue()
+  paintMain(force)
+}
+function qhead() {
+  const [k, h] = HEAD[tab]
+  return '<div class=sd-qhead><small>■ ' + k + '</small><h1>' + h + '</h1></div>'
+}
+function grp(title, n, last) { return '<div class="sd-grp' + (last ? ' last' : '') + '">' + esc(title) + ' <span>' + n + '</span></div>' }
+function row(href, on, name, small, right) {
+  return '<a class="sd-row' + (on ? ' sel' : '') + '" href="' + esc(href) + '"><div><b>' + esc(name) + '</b><small>' + small + '</small></div>' + (right || '<span class=sd-open>Open</span>') + '</a>'
+}
+function paintQueue() {
+  let h = qhead()
+  if (tab === 'sheets') {
+    if (!chars) h += '<p class=sd-wait>' + esc(sheetErr || 'Loading…') + '</p>'
+    else groups().forEach(([title, list, line], gi, all) => {
+      h += grp(title, list.length, gi === all.length - 1)
+      list.forEach(c => {
+        const right = isMine(c) && (c.status === 'submitted' || c.status === 'changes') ? tag('Yours', 'p')
+          : c.status === 'approved' && c.own_review ? tag('Own sheet', 'y')
+          : c.status === 'dead' ? tag('Dead', 'r') : c.status === 'retired' ? tag('Retired') : ''
+        h += row('#sheets/' + c.id, sel === c.id, c.name || 'Unnamed', esc(ownerName(c) + ' · ' + line(c)), right)
+      })
+    })
+  } else if (!fights) {
+    h += '<p class=sd-wait>' + esc(fightErr || 'Loading…') + '</p>'
+  } else if (tab === 'fights') {
+    h += grp('On now', fights.running.length)
+    fights.running.forEach(f => { h += row('#fights/f:' + f.id, sel === 'f:' + f.id, f.name || 'A fight', esc((SOURCE[f.source] || f.source) + (f.status === 'waiting' ? ' · spawning' : ' · round ' + f.round))) })
+    h += grp('Deaths to confirm', fights.deaths.length)
+    fights.deaths.forEach(d => { h += row('#fights/d:' + d.id, sel === 'd:' + d.id, d.name || 'Unnamed', esc((d.owner || d.steamid) + ' · ' + when(d.death.at)), tag(d.death.state === 'dead' ? 'Died' : 'Dying', 'r')) })
+    h += grp('Ended', fights.ended.length, true)
+    fights.ended.forEach(f => { h += row('#fights/e:' + f.id, sel === 'e:' + f.id, f.name || 'A fight', esc((RESULT[f.result] || 'Over') + ' · ' + when(f.ended_at))) })
+  } else if (tab === 'encounters') {
+    h += '<div class=sd-qacts>' + btn('New encounter', 'new', 'sm go') + '</div>'
+    const armed = fights.setups.filter(s => s.armed), idle = fights.setups.filter(s => !s.armed)
+    h += grp('Armed', armed.length)
+    armed.forEach(s => { h += row('#encounters/' + s.id, sel === s.id, s.name, esc(zoneName(s.zone) + ' · ' + POLICY[s.policy.bystanders][0]), tag('Armed', 'p')) })
+    h += grp('Not armed', idle.length, true)
+    idle.forEach(s => { h += row('#encounters/' + s.id, sel === s.id, s.name, esc(zoneName(s.zone) + (s.used_at ? ' · last ran ' + when(s.used_at) : ' · not run yet'))) })
+  } else if (tab === 'types') {
+    h += '<div class=sd-qacts>' + btn('New type', 'new', 'sm go') + '</div>'
+    const en = fights.npcTypes.filter(t => t.kind !== 'bystander'), by = fights.npcTypes.filter(t => t.kind === 'bystander')
+    h += grp('Enemies', en.length)
+    en.forEach(t => { h += row('#types/' + t.id, sel === t.id, t.name || t.id, esc(t.id) + ' · ' + esc(lineText(t.line, t.kind))) })
+    h += grp('Bystanders', by.length, true)
+    by.forEach(t => { h += row('#types/' + t.id, sel === t.id, t.name || t.id, esc(t.id)) })
+  }
+  $('queue').innerHTML = h
+}
+function zoneName(id) { const z = fights && fights.zones.find(x => x.id === id); return z ? z.name : id }
+
+// The main panel repaints only when what it shows has changed, so a refresh never wipes a note being typed.
+function paintMain(force) {
+  const parts = [tab, sel, flash, actErr, ownAsk, sure, sheetErr, fightErr]
+  if (tab === 'sheets') { const c = chars && chars.find(x => x.id === sel), f = full[sel]; parts.push(JSON.stringify([chars && chars.map(x => x.id + x.status + (x.retire_requested_at || '')).join(), c, f && (f.status + f.updated_at + f.reviewed_at + (f.retire_requested_at || '')), !!rules])) }
+  else if (tab === 'fights') parts.push(JSON.stringify(fights && [fights.running, fights.deaths, fights.ended]))
+  else parts.push(!!fights)
+  const key = parts.join('|')
+  if (!force && key === shown) return
+  shown = key
+  const keep = document.activeElement && document.activeElement.id === 'sdNote'
+  $('main').innerHTML = tab === 'sheets' ? sheetPanel() : tab === 'fights' ? fightPanel() : tab === 'encounters' ? setupPanel() : typePanel()
+  if (keep && $('sdNote')) { const t = $('sdNote'); t.focus(); t.setSelectionRange(t.value.length, t.value.length) }
+}
+const wait = text => '<p class=sd-wait>' + esc(text) + '</p>'
+const empty = (title, text, act) => '<div class=sd-empty><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>' + (act || '') + '</div>'
+const msgs = () => (flash ? '<p class=sd-flash>' + esc(flash) + '</p>' : '') + (actErr ? '<div class=ferr>' + esc(actErr) + '</div>' : '')
+
+/* ---------- Sheets: one character, read-only, with what staff can do ---------- */
+function sheetPanel() {
+  if (!chars) return wait(sheetErr || 'Loading…')
+  if (!sel) {
+    const g = groups(), first = g[0][1][0] || g[1][1][0]
+    if (!first) return empty('Nothing waiting', 'New sheets and retirement requests land here. Pick any character on the left to read their sheet.')
+    pick(first.id); paintQueue()
+  }
+  const f = full[sel]
+  if (!f) { loadFull(sel); return wait('Loading the sheet…') }
+  if (f.missing) return empty('Not found', f.missing)
+  if (!rules) return wait('Loading the rules…')
+  const d = merge(S.blank(), f.data), cs = S.compute(d, rules), nm = d.id.hero || d.id.name || f.name || 'Unnamed'
+  const c = chars.find(x => x.id === f.id) || f, s = f.status
+  // How many characters this player had before.
+  const before = chars.filter(x => ownerId(x) === ownerId(f) && isEnded(x) && x.id !== f.id).length
+  const nth = before ? 'after ' + before + ' past character' + (before > 1 ? 's' : '') : 'first character'
+  const head = openAsk(f) ? [tag('Retirement request', 'y'), 'Asked ' + when(f.retire_requested_at)]
+    : s === 'submitted' ? [tag('New sheet', 'p'), 'Sent ' + when(f.submitted_at) + ' · ' + nth]
+    : s === 'changes' ? [tag('Sent back', 'y'), 'Sent back ' + when(f.reviewed_at) + ' by ' + staffName(f.reviewer)]
+    : s === 'approved' ? [tag('Approved', 'g'), cap(approvedLine(c)) + ' · ' + when(f.reviewed_at)]
+    : s === 'dead' ? [tag('Dead', 'r'), 'Died ' + when(f.ended_at)]
+    : s === 'retired' ? [tag('Retired'), 'Retired ' + when(f.ended_at)]
+    : [tag('Draft'), 'Not sent to staff yet']
+  const problems = cs.issues.filter(i => i.lvl === 'err' || i.lvl === 'todo')
+  const who = [d.id.hero && d.id.name ? d.id.name : '', 'played by ' + (isMine(f) ? 'you' : ownerName(c))].filter(Boolean).join(' · ')
+  let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + head[0] + '<span>' + esc(head[1]) + '</span></div>' +
+    '<div class=sd-name>' + esc(nm) + '</div><div class=sd-who>' + esc(who) + '</div></div>' +
+    '<div class=sd-tiles>' +
+      tile('Budget', (f.roll ? 'Gamble' : 'Safe') + ' · ' + cs.budget + ' PP') +
+      tile('Spent', cs.spent.total + ' of ' + cs.budget) +
+      tile('Checks', problems.length ? problems.length + ' to fix' : 'All pass', problems.length ? 'bad' : '') +
+      tile('Left over', cs.left + ' PP') +
+    '</div></div>'
+  h += '<div class=sd-stats><div class="sd-tile sd-abil"><div class=sd-lab>Abilities</div><div class=sd-ab>' +
+    S.ABIL.map(([k]) => '<div><div class=sd-lab>' + cap(k) + '</div><b>' + cs.ab[k] + '</b></div>').join('') + '</div></div>' +
+    '<div class=sd-tile><div class=sd-lab>Defenses</div><div class=sd-defs>' +
+    [['dodge', 'Dodge'], ['parry', 'Parry'], ['fort', 'Fortitude'], ['will', 'Will'], ['tough', 'Toughness']].map(([k, l]) => '<span>' + l + '</span><b>' + cs.defs[k] + '</b>').join('') + '</div></div>' +
+    '<div class=sd-tile><div class=sd-lab>Powers</div><div class=sd-pw>' +
+    (cs.powers.length ? cs.powers.map(p => '<div><b>' + esc(p.pw.name || p.pw.n) + '</b> <span>· ' + esc(S.powerLine(p, rules)) + ' · ' + p.cost + ' PP</span></div>').join('') : '<div><span>No powers.</span></div>') +
+    '</div><div class=sd-lab style="margin-top:14px">Advantages</div><div class=sd-val>' +
+    esc((d.adv || []).map(a => a.n + (a.r ? ' ' + a.r : '') + (a.note ? ' (' + a.note + ')' : '')).join(' · ') || 'None') + '</div></div></div>'
+  h += '<div class=sd-story>' + tile('Motivation', esc(d.story.motivation.n || 'Not chosen')) +
+    tile('Complication' + (d.story.complications.length > 1 ? 's' : ''), esc(d.story.complications.map(x => x.n).join(', ') || 'None')) +
+    '<div class="sd-tile sd-full"><a href="/builder?c=' + encodeURIComponent(f.id) + '#sheet" target=_blank rel=noopener>Full sheet ↗</a></div></div>'
+  if (problems.length) h += '<div class=sd-issues><div class=sd-lab>The checks say</div><ul>' + problems.map(i => '<li>' + esc(i.msg) + '</li>').join('') + '</ul></div>'
+  return h + '<div class=sd-acts>' + msgs() + sheetActs(f, c, nm) + '</div>'
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1)
+// Older sheets may miss fields the calculator expects: fill them from a blank one.
+function merge(base, x) {
+  if (!x || typeof x !== 'object') return base
+  Object.keys(x).forEach(k => {
+    if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && x[k] && typeof x[k] === 'object') merge(base[k], x[k])
+    else if (x[k] !== undefined) base[k] = x[k]
+  })
+  return base
+}
+const noteBox = (label, ph) => '<label class=sd-note><span>' + label + '</span><textarea id=sdNote rows=2 maxlength=2000 placeholder="' + esc(ph) + '">' + esc(note) + '</textarea></label>'
+function sheetActs(f, c, nm) {
+  const s = f.status, n = esc(nm)
+  if (ownAsk === f.id) {
+    return '<div class=sd-ask><div class=sd-mono>Approve your own sheet?</div>' +
+      '<p class=sd-big>' + n + ' is yours. Another staff member should really check it before it goes into play.</p>' +
+      '<p>If you go ahead, the sheet and the Approved list show that you approved it yourself.</p>' +
+      '<div class=sd-row-acts>' + btn('Yes, approve it', 'approve-own', 'go') + btn('Leave it for another staff member', 'leave-own') + '</div></div>'
+  }
+  if (isEnded(f)) {
+    return '<p class=sd-info>' + (s === 'dead' ? 'Died ' : 'Retired ') + esc(when(f.ended_at)) + (f.ender ? ', marked by ' + esc(staffName(f.ender)) : '') + '.' +
+      (f.end_note ? ' <i>“' + esc(f.end_note) + '”</i>' : '') + ' The sheet is kept on file and can’t be changed.</p>'
+  }
+  if (s === 'draft') return '<p class=sd-info>The player hasn’t sent this to staff yet.</p>'
+  if (openAsk(f)) {
+    return '<p class=sd-info><b>' + esc(ownerName(c)) + ' asked ' + esc(when(f.retire_requested_at)) + ':</b> <i>“' + esc(f.retire_reason) + '”</i></p>' +
+      noteBox('Note to the player (they see this)', 'Needed if you keep them active: say why.') +
+      '<div class=sd-row-acts>' + sureBtn('Retire ' + n, 'end:retire', 'go') + btn('Keep them active', 'end:keep') + sureBtn('Mark dead', 'end:dead') + '</div>'
+  }
+  if (s === 'submitted') {
+    return noteBox('Note to the player (they see this)', 'Needed when you send it back: say what to change.') +
+      '<div class=sd-row-acts>' + btn('Approve ' + n, 'approve', 'go') + btn('Send it back', 'sendback') + '</div>'
+  }
+  if (s === 'changes') {
+    return '<p class=sd-info><b>Sent back ' + esc(when(f.reviewed_at)) + ' by ' + esc(staffName(f.reviewer)) + ':</b> <i>“' + esc(f.staff_note) + '”</i> It comes back here when the player sends it again.</p>'
+  }
+  // Approved and in play.
+  return (f.staff_note ? '<p class=sd-info><b>Note with the approval:</b> <i>“' + esc(f.staff_note) + '”</i></p>' : '') +
+    noteBox('Note to the player (they see this)', 'Say what needs to change, or how their story ended.') +
+    '<div class=sd-row-acts>' + btn('Open it for changes', 'reopen') + sureBtn('Retire ' + n, 'end:retire') + sureBtn('Mark dead', 'end:dead') + '</div>' +
+    '<p class=sd-hint>Opening it for changes unlocks the sheet for the player and moves it to Sent back. Retiring or marking it dead moves it to Past characters for good.</p>'
+}
+
+/* ---------- Fights ---------- */
+function fightPanel() {
+  if (!fights) return wait(fightErr || 'Loading…')
+  if (!sel) {
+    const f = fights.running[0], d = fights.deaths[0]
+    if (!f && !d) return empty('No fights on', 'Fights the game starts, the ones staff arm, and PvP all show up here while they run. Ended fights are kept on the left.')
+    pick(f ? 'f:' + f.id : 'd:' + d.id); paintQueue()
+  }
+  const k = sel.slice(0, 1), id = sel.slice(2)
+  if (k === 'd') {
+    const d = fights.deaths.find(x => x.id === id)
+    if (!d) return empty('Settled', 'That death has been dealt with.')
+    const dead = d.death.state === 'dead'
+    return '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(dead ? 'Died' : 'Dying', 'r') + '<span>' + esc(d.death.name || 'A fight') + ' · ' + esc(when(d.death.at)) + '</span></div>' +
+      '<div class=sd-name>' + esc(d.name || 'Unnamed') + '</div><div class=sd-who>played by ' + esc(d.owner || d.steamid) + '</div></div></div>' +
+      '<p class=sd-lede>' + (dead ? 'Died in ' + esc(d.death.name || 'a fight') + '.' : 'Was still dying when ' + esc(d.death.name || 'the fight') + ' ended.') +
+      ' Nothing changes on the character until you decide. If they live, they wake up out of the fight and heal as usual.</p>' +
+      '<div class=sd-acts>' + msgs() + '<div class=sd-row-acts>' + sureBtn('Confirm the death', 'dead:' + d.id) + btn('They live', 'lives:' + d.id) +
+      '<a class=btn href="/builder?c=' + encodeURIComponent(d.id) + '#sheet" target=_blank rel=noopener>Their sheet ↗</a></div></div>'
+  }
+  if (k === 'e') {
+    const f = fights.ended.find(x => x.id === id)
+    if (!f) return empty('Not on the list', 'Only the last 25 fights are kept here.')
+    const t = f.tally
+    return '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(RESULT[f.result] || 'Over') + '<span>' + esc((SOURCE[f.source] || f.source) + (f.zone ? ' · zone ' + f.zone : '') + ' · ended ' + when(f.ended_at)) + '</span></div>' +
+      '<div class=sd-name>' + esc(f.name || 'A fight') + '</div></div>' +
+      (t ? '<div class=sd-tiles>' + tile('Bystanders safe', t.safe) + tile('Got clear', t.clear) + tile('Hurt', t.hurt, t.hurt ? 'bad' : '') + tile('Ended by', esc(f.ended_by === 'game' ? 'the game' : f.ended_by && me && f.ended_by === me.steamid ? 'you' : f.ended_by ? 'staff' : 'the fight')) + '</div>' : '') + '</div>'
+  }
+  const f = fights.running.find(x => x.id === id)
+  if (!f) return empty('That fight is over', 'It’s under Ended on the left now.')
+  const pol = f.policy ? (f.source === 'pvp' ? 'PvP: no bystanders' : 'Bystanders: ' + POLICY[f.policy.bystanders][0] + (f.policy.stray ? ' · stray shots on' : ' · stray shots off')) : ''
+  const col = (title, list) => '<div class=sd-tile><div class=sd-lab>' + title + '</div><div class=sd-who-list>' +
+    (list.length ? list.map(a => '<span>' + esc(a.name) + '</span>' + (a.acting ? tag('Acting', 'p') : tag(a.state === 'Up' ? (a.kind === 'bystander' ? 'In the area' : 'Unhurt') : a.state, TONE[a.state] || (/^Bruised/.test(a.state) ? 'y' : '')))).join('') : '<span class=sd-none>None</span><span></span>') + '</div></div>'
+  const heroes = f.actors.filter(a => a.kind === 'player'), foes = f.actors.filter(a => a.kind === 'enemy'), bys = f.actors.filter(a => a.kind === 'bystander')
+  let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(f.status === 'waiting' ? 'Spawning' : 'Round ' + f.round, 'g') +
+    '<span>' + esc((SOURCE[f.source] || f.source) + (f.zone ? ' · zone ' + f.zone : '') + ' · started ' + when(f.created_at)) + '</span></div>' +
+    '<div class=sd-name>' + esc(f.name || 'A fight') + '</div><div class=sd-who>' + esc(pol) + '</div></div>' +
+    '<div class="sd-tiles two">' + tile('Turn', esc(f.turn || 'Nobody yet')) + tile('Time left', f.turn_ends_s === null ? '–' : f.turn_ends_s + ' s') +
+    tile('Waiting on', esc(f.waitingOn.length ? f.waitingOn.join(', ') + ': Toughness roll' : 'Nobody'), 'wide') + '</div></div>'
+  h += '<div class="sd-stats three">' + col(f.source === 'pvp' ? 'Fighters' : 'Heroes', heroes) + (f.source === 'pvp' ? '' : col('Enemies', foes) + col('Bystanders', bys)) + '</div>'
+  if (f.noLine.length) h += '<p class=sd-hint>No stat line yet for ' + f.noLine.map(esc).join(', ') + ', so they fight with the default. Add one under NPC types.</p>'
+  h += '<div class="sd-tile sd-log"><div class=sd-lab>Last moves</div>' + (f.log.length ? '<ol>' + f.log.slice().reverse().map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>' : '<p>Nothing yet.</p>') + '</div>'
+  return h + '<div class=sd-acts>' + msgs() + '<div class=sd-row-acts>' + sureBtn('End the fight', 'stop:' + f.id) +
+    '<span class=sd-hint>Stops it now and files it under Ended as “Ended by staff”.</span></div></div>'
+}
+
+/* ---------- Encounters ---------- */
+function blankSetup() { return { id: '', name: '', zone: '', policy: { bystanders: 'shields', stray: true }, armed: false, spawn: [{ npc: '', kind: 'enemy', count: 3, names: '' }, { npc: '', kind: 'bystander', count: 4, names: '' }] } }
+function blankType() { return { id: '', name: '', kind: 'enemy', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
+// The form follows the address: a fresh copy when you open something else, kept while you type.
+function forms() {
+  if (tab === 'encounters' && (!setup || setup.key !== sel)) {
+    if (sel === 'new') setup = Object.assign(blankSetup(), { key: 'new' })
+    else if (sel && fights) {
+      const s = fights.setups.find(z => z.id === sel)
+      setup = s ? Object.assign(JSON.parse(JSON.stringify(s)), { key: sel }) : null
+      if (setup) setup.spawn.forEach(r => { r.names = r.names.join(', ') })
+    } else setup = null
+  }
+  if (tab === 'types' && (!type || type.key !== sel)) {
+    if (sel === 'new') type = Object.assign(blankType(), { key: 'new' })
+    else if (sel && fights) {
+      const t = fights.npcTypes.find(z => z.id === sel)
+      type = t ? Object.assign(JSON.parse(JSON.stringify(t)), { key: sel, existing: true }) : null
+      if (type && type.kind === 'bystander') type.line = Object.assign(blankType().line, { attacks: [] })
+    } else type = null
+  }
+}
+function spawnText(s) {
+  return s.spawn.map(r => {
+    const t = fights.npcTypes.find(x => x.id === r.npc), name = t ? t.name : r.npc
+    return r.count + ' × ' + name + (r.kind === 'bystander' ? ', bystanders' : '')
+  }).join(' · ')
+}
+function setupPanel() {
+  if (!fights) return wait(fightErr || 'Loading…')
+  if (!setup) return empty(sel ? 'Not found' : 'Pick an encounter', sel ? 'That encounter was deleted.' : 'Pick one on the left to change it or arm it, or build a new one for a game zone.', btn('New encounter', 'new', 'go'))
+  const saved = setup.id && fights.setups.find(z => z.id === setup.id)
+  let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + (saved ? (saved.armed ? tag('Armed', 'p') : tag('Not armed')) : tag('New', 'p')) +
+    '<span>' + esc(saved ? zoneName(saved.zone) + (saved.used_at ? ' · last ran ' + when(saved.used_at) : ' · not run yet') : 'Not saved yet') + '</span></div>' +
+    '<div class=sd-name>' + esc(setup.name || (saved ? saved.name : 'New encounter')) + '</div>' +
+    (saved ? '<div class=sd-who>' + esc(spawnText(saved)) + '</div>' : '') + '</div>' +
+    (saved ? '<div class=sd-row-acts>' + (saved.armed ? btn('Disarm', 'arm:' + saved.id + ':0') : btn('Arm it', 'arm:' + saved.id + ':1', 'go')) + sureBtn('Delete', 'delsetup:' + saved.id) + '</div>' : '') + '</div>'
+  return h + msgs() + setupForm()
+}
+function setupForm() {
+  const ids = fights.npcTypes.map(t => t.id)
+  const zoneField = fights.zones.length
+    ? '<select data-f="zone"><option value="">Pick a zone</option>' + fights.zones.map(z => '<option value="' + esc(z.id) + '"' + (z.id === setup.zone ? ' selected' : '') + '>' + esc(z.name + (z.district ? ' · ' + z.district : '') + (z.active ? '' : ' (gone from the game)')) + '</option>').join('') + '</select>'
+    : '<input data-f="zone" value="' + esc(setup.zone) + '" placeholder="bank_main">'
+  let h = '<div class=form><div class=fgrid><label><span>Name</span><input data-f="name" value="' + esc(setup.name) + '" maxlength=80 placeholder="First National hold-up"></label>' +
+    '<label><span>Zone</span>' + zoneField + '</label></div>' +
+    (fights.zones.length ? '' : '<p class=hint>The game sends its zone list when the server starts. Until then, type the zone id the game uses.</p>') +
+    '<div class=rows><div class="rowhead s"><span>NPC type</span><span>Who</span><span>How many</span><span>Names, comma-separated (optional)</span><span></span></div>'
+  setup.spawn.forEach((r, i) => {
+    h += '<div class=srow><input list=npcIds data-r="' + i + ':npc" value="' + esc(r.npc) + '" placeholder="npc_thug">' +
+      '<select data-r="' + i + ':kind"><option value=enemy' + (r.kind === 'enemy' ? ' selected' : '') + '>Enemies</option><option value=bystander' + (r.kind === 'bystander' ? ' selected' : '') + '>Bystanders</option></select>' +
+      '<input type=number min=1 max=30 data-r="' + i + ':count" value="' + esc(r.count) + '">' +
+      '<input data-r="' + i + ':names" value="' + esc(r.names) + '" placeholder="' + (r.kind === 'bystander' ? 'Ms. Ortiz, the teller' : 'Vic Lomax') + '">' +
+      '<button type=button class=x data-act="rmrow:' + i + '" title="Remove">×</button></div>'
+  })
+  h += '<datalist id=npcIds>' + ids.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
+    '<div class=formActs>' + btn('+ Add a row', 'addrow', 'sm quiet') + '</div></div>' +
+    '<div class=rows><span class=k>Bystanders</span><div class=seg>' + Object.keys(POLICY).map(k => '<button type=button data-act="policy:' + k + '" class="' + (setup.policy.bystanders === k ? 'on' : '') + '">' + POLICY[k][0] + '</button>').join('') + '</div>' +
+    '<p class=hint>' + esc(POLICY[setup.policy.bystanders][1]) + '</p>' +
+    '<label class=check><input type=checkbox data-f="stray"' + (setup.policy.stray ? ' checked' : '') + '>Stray shots: a ranged miss by 5 or more hits a bystander within 2 m</label>' +
+    '<label class=check><input type=checkbox data-f="armed"' + (setup.armed ? ' checked' : '') + '>Armed: starts when a player walks into the zone</label></div>' +
+    (setup.err ? '<div class=ferr>' + esc(setup.err) + '</div>' : '') +
+    '<div class=formActs>' + btn(setup.id ? 'Save changes' : 'Save', 'savesetup', 'go') + (setup.id ? btn('Undo changes', 'resetsetup', 'quiet') : '') + '</div></div>'
+  return h
+}
+
+/* ---------- NPC types ---------- */
+function lineText(l, kind) {
+  if (kind === 'bystander') return 'Minion · Toughness 0 · no attacks'
+  return (l.minion ? 'Minion · ' : '') + 'Tough ' + l.tough + ' · Dodge ' + l.dodge + ' · Parry ' + l.parry + (l.attacks.length ? ' · ' + l.attacks.map(a => a.name + ' ' + sgn(a.bonus) + '/' + a.rank).join(', ') : ' · no attacks')
+}
+function typePanel() {
+  if (!fights) return wait(fightErr || 'Loading…')
+  const def = '<p class=sd-hint>The game can spawn any NPC id. One with no line here fights as: ' + esc(lineText(fights.defaults.enemy, 'enemy')) + '.</p>'
+  if (!type) return empty(sel ? 'Not found' : 'Pick a type', sel ? 'That type was deleted.' : 'Each NPC id the game spawns can have its own stat line. Pick one on the left, or add a new one.', btn('New type', 'new', 'go')) + def
+  const l = type.line, num = (k, lab) => '<label><span>' + lab + '</span><input type=number min=0 max=20 data-l="' + k + '" value="' + esc(l[k]) + '"></label>'
+  let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(type.kind === 'bystander' ? 'Bystander' : 'Enemy', type.kind === 'bystander' ? 'g' : 'r') +
+    '<span>' + esc(type.existing ? 'Game id ' + type.id : 'Not saved yet') + '</span></div><div class=sd-name>' + esc(type.name || type.id || 'New type') + '</div></div>' +
+    (type.existing ? '<div class=sd-row-acts>' + sureBtn('Delete', 'deltype:' + type.id) + '</div>' : '') + '</div>' + msgs() +
+    '<div class=form><div class=fgrid><label><span>Game id</span><input data-t="id" value="' + esc(type.id) + '" placeholder="npc_thug"' + (type.existing ? ' readonly' : '') + '></label>' +
+    '<label><span>Shown as</span><input data-t="name" value="' + esc(type.name) + '" placeholder="Thug" maxlength=60></label></div>' +
+    '<div class=rows><span class=k>Who</span><div class=seg>' +
+    '<button type=button data-act="kind:enemy" class="' + (type.kind === 'enemy' ? 'on' : '') + '">Enemy</button><button type=button data-act="kind:bystander" class="' + (type.kind === 'bystander' ? 'on' : '') + '">Bystander</button></div></div>'
+  if (type.kind === 'bystander') {
+    h += '<p class=hint>Bystanders are always minions with Toughness 0: one failed roll and they’re down.</p>'
+  } else {
+    h += '<div class="fgrid six rows">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + '</div>' +
+      '<label class=check><input type=checkbox data-l="minion"' + (l.minion ? ' checked' : '') + '>Minion: any failed Toughness roll takes them out</label>' +
+      '<div class=rows><div class="rowhead a"><span>Attack</span><span>Bonus</span><span>Rank</span><span>Range</span><span>Radius m</span><span></span></div>'
+    l.attacks.forEach((a, i) => {
+      h += '<div class=arow><input data-a="' + i + ':name" value="' + esc(a.name) + '" maxlength=40>' +
+        '<input type=number min=-5 max=20 data-a="' + i + ':bonus" value="' + esc(a.bonus) + '">' +
+        '<input type=number min=0 max=20 data-a="' + i + ':rank" value="' + esc(a.rank) + '">' +
+        '<select data-a="' + i + ':range">' + RANGES.map(([k, t]) => '<option value=' + k + (a.range === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+        '<input type=number min=1 max=60 data-a="' + i + ':radius_m" value="' + esc(a.range === 'area' ? (a.radius_m || 9) : '') + '"' + (a.range === 'area' ? '' : ' disabled') + '>' +
+        '<button type=button class=x data-act="rmatk:' + i + '" title="Remove">×</button></div>'
+    })
+    h += (l.attacks.length < 4 ? '<div class=formActs>' + btn('+ Add an attack', 'addatk', 'sm quiet') + '</div>' : '') + '</div>'
+  }
+  return h + (type.err ? '<div class=ferr>' + esc(type.err) + '</div>' : '') +
+    '<div class=formActs>' + btn('Save', 'savetype', 'go') + (type.existing ? btn('Undo changes', 'resettype', 'quiet') : '') + '</div></div>' + def
+}
+
+/* ---------- typing ---------- */
+document.addEventListener('input', e => { readField(e.target) })
+document.addEventListener('change', e => {
+  const t = e.target
+  readField(t)
+  if ((t.dataset.r && t.dataset.r.endsWith(':kind')) || (t.dataset.a && t.dataset.a.endsWith(':range'))) paintMain(true)
+})
+function readField(t) {
+  const d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value
+  if (t.id === 'sdNote') note = t.value
+  if (d.f && setup) { if (d.f === 'stray') setup.policy.stray = v; else setup[d.f] = v }
+  if (d.r && setup) { const [i, k] = d.r.split(':'); setup.spawn[i][k] = v }
+  if (d.t && type) type[d.t] = v
+  if (d.l && type) type.line[d.l] = t.type === 'checkbox' ? v : Number(v)
+  if (d.a && type) { const [i, k] = d.a.split(':'); type.line.attacks[i][k] = k === 'name' || k === 'range' ? v : Number(v) }
+}
+
+/* ---------- buttons ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]')
+  if (!b || b.disabled) return
+  const act = b.dataset.act, [a, x, y] = act.split(':')
+  if (['end', 'stop', 'dead', 'delsetup', 'deltype'].includes(a) && !(a === 'end' && x === 'keep') && sure !== act) {
+    sure = act; clearTimeout(sureT); sureT = setTimeout(() => { sure = ''; paintMain() }, 4000); paintMain(); return
+  }
+  sure = ''; clearTimeout(sureT)
+  run(a, x, y, b)
+})
+// After a button: say what happened, or what went wrong, and reload.
+function done(r, msg, then) {
+  if (r.status === 401) { load(); return false }
+  if (!r.ok) { actErr = r.data.error || 'That didn’t go through. Try again.'; paintMain(true); return false }
+  actErr = ''; flash = msg || ''; note = ''
+  if (then) then()
+  load(true); paintMain(true)
+  return true
+}
+function busy(el) { el.disabled = true; el.closest('.sd-acts, .sd-row-acts, .formActs')?.querySelectorAll('button').forEach(z => { z.disabled = true }) }
+function review(decision, own, el) {
+  const id = sel, nm = full[id] ? (full[id].data.id.hero || full[id].name) : 'It'
+  if (decision === 'changes' && !note.trim()) { actErr = 'Say what needs changing first. The player sees this note.'; paintMain(true); $('sdNote')?.focus(); return }
+  busy(el)
+  return api('POST', '/api/characters/' + encodeURIComponent(id) + '/review', { decision, note, own }).then(r => {
+    if (r.status === 409 && r.data.own) { ownAsk = id; actErr = ''; return paintMain(true) }
+    ownAsk = ''
+    done(r, decision === 'approve' ? nm + ' is approved and ready to play.' : 'Sent back to the player with your note.', () => loadFull(id, true))
+  })
+}
+function run(a, x, y, el) {
+  if (a === 'signout') return api('POST', '/api/auth/logout').then(() => { me = { signedIn: false }; paintAcct(); gate('Signed out', 'Sign in again to use the staff desk.', true) })
+  // Sheets
+  if (a === 'approve') return review('approve', false, el)
+  if (a === 'approve-own') return review('approve', true, el)
+  if (a === 'leave-own') { ownAsk = ''; flash = 'Left for another staff member.'; return paintMain(true) }
+  if (a === 'sendback' || a === 'reopen') return review('changes', false, el)
+  if (a === 'end') {
+    const id = sel
+    if (x === 'keep' && !note.trim()) { actErr = 'Tell the player why they’re staying. They see this note.'; paintMain(true); $('sdNote')?.focus(); return }
+    busy(el)
+    return api('POST', '/api/characters/' + encodeURIComponent(id) + '/end', { decision: x, note }).then(r =>
+      done(r, x === 'keep' ? 'They stay active. The player sees your note.' : x === 'dead' ? 'Marked dead. The sheet is under Past characters now.' : 'Retired. The sheet is under Past characters now.', () => loadFull(id, true)))
+  }
+  // Fights
+  if (a === 'stop') { busy(el); return api('POST', '/api/staff/battles', { do: 'end', id: x }).then(r => done(r, 'Fight ended. It’s under Ended now.')) }
+  if (a === 'lives') { busy(el); return api('POST', '/api/staff/battles', { do: 'lives', charId: x }).then(r => done(r, 'They live. The character can play again once they’ve healed.')) }
+  if (a === 'dead') {
+    const d = fights.deaths.find(z => z.id === x)
+    busy(el)
+    return api('POST', '/api/characters/' + encodeURIComponent(x) + '/end', { decision: 'dead', note: 'Died in a fight' + (d && d.death.name ? ': ' + d.death.name : '') + '.' })
+      .then(r => done(r, 'Death confirmed. The sheet is under Past characters now.'))
+  }
+  // Encounters and NPC types
+  if (a === 'new') { location.hash = tab + '/new'; return }
+  if (a === 'arm') { busy(el); return api('POST', '/api/staff/setups', { id: x, armed: y === '1' }).then(r => done(r, y === '1' ? 'Armed. It starts when a player walks into the zone.' : 'Disarmed.', () => { if (setup) setup.armed = y === '1' })) }
+  if (a === 'delsetup') return fetch('/api/staff/setups?id=' + encodeURIComponent(x), { method: 'DELETE', credentials: 'same-origin' }).then(() => { setup = null; location.hash = 'encounters' })
+  if (a === 'addrow') { setup.spawn.push({ npc: '', kind: 'enemy', count: 1, names: '' }); return paintMain(true) }
+  if (a === 'rmrow') { setup.spawn.splice(Number(x), 1); return paintMain(true) }
+  if (a === 'policy') { setup.policy.bystanders = x; return paintMain(true) }
+  if (a === 'resetsetup') { setup = null; forms(); return paintMain(true) }
+  if (a === 'savesetup') {
+    const body = { name: setup.name, zone: setup.zone, policy: setup.policy, armed: !!setup.armed, spawn: setup.spawn.map(r => ({ npc: String(r.npc).trim(), kind: r.kind, count: Number(r.count) || 1, names: String(r.names || '') })) }
+    if (setup.id) body.id = setup.id
+    busy(el)
+    return api('POST', '/api/staff/setups', body).then(r => {
+      if (!r.ok) { setup.err = r.data.error || 'Not saved.'; return paintMain(true) }
+      const id = r.data.id || setup.id
+      setup = null; flash = 'Saved.'
+      return loadFights().then(() => { if (sel !== id) location.hash = 'encounters/' + id; else { forms(); paintMain(true) } })
+    })
+  }
+  if (a === 'kind') {
+    type.kind = x
+    if (x === 'enemy' && !type.line.attacks.length) type.line.attacks.push({ name: 'Strike', bonus: 3, rank: 2, range: 'close' })
+    return paintMain(true)
+  }
+  if (a === 'addatk') { type.line.attacks.push({ name: 'Attack', bonus: 3, rank: 2, range: 'close' }); return paintMain(true) }
+  if (a === 'rmatk') { type.line.attacks.splice(Number(x), 1); return paintMain(true) }
+  if (a === 'resettype') { type = null; forms(); return paintMain(true) }
+  if (a === 'savetype') {
+    busy(el)
+    return api('POST', '/api/staff/npc-types', { id: String(type.id).trim(), name: type.name, kind: type.kind, line: type.line }).then(r => {
+      if (!r.ok) { type.err = r.data.error || 'Not saved.'; return paintMain(true) }
+      const id = r.data.type.id
+      type = null; flash = 'Saved.'
+      return loadFights().then(() => { if (sel !== id) location.hash = 'types/' + id; else { forms(); paintMain(true) } })
+    })
+  }
+  if (a === 'deltype') return fetch('/api/staff/npc-types?id=' + encodeURIComponent(x), { method: 'DELETE', credentials: 'same-origin' }).then(() => { type = null; location.hash = 'types' })
+}
+
+/* ---------- start ---------- */
+route()
+fetch('/data/rules.json').then(r => r.json()).then(j => { rules = j; paint() }).catch(() => {})
+fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ signedIn: false, available: false })).then(m => {
+  me = m; paintAcct()
+  if (!m.available) return gate('Not open yet', 'Sign-in isn’t switched on for this site yet.', false)
+  if (!m.signedIn) return gate('Staff only', 'Sign in with the Steam account staff know you by.', true)
+  if (!m.staff) return gate('Staff only', 'The staff desk is for the people who run the server.', false)
+  paint(); load(true)
+  // Fights move fast; sheets less so.
+  let ticks = 0
+  setInterval(() => {
+    if (document.hidden || !me.staff) return
+    ticks++
+    if (tab !== 'sheets' || ticks % 3 === 0) loadFights()
+    if (ticks % 3 === 0) loadSheets()
+  }, 10000)
+})
+})()

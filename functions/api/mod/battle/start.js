@@ -40,7 +40,7 @@ export async function onRequestPost({ request, env }) {
     if (!SAFE_ID.test(id) || seen.has(id)) { warnings.push('Skipped an NPC whose id is missing, repeated or not letters, numbers and _ . : -: "' + id.slice(0, 40) + '".'); continue; }
     seen.add(id);
     const a = npcActor({ id, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '' }, lines);
-    if (a.noLine) warnings.push('No stat line for "' + (n.npc || '?') + '" yet, so it uses the default. Staff can add one on /encounters.');
+    if (a.noLine) warnings.push('No stat line for "' + (n.npc || '?') + '" yet, so it uses the default. Staff can add one on the staff desk, under NPC types.');
     actors.push(a);
     if (n.pos) pos[id] = n.pos;
   }

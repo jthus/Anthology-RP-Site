@@ -73,8 +73,14 @@ function flush() {
   return inflight
 }
 function paintAcct() {
-  $('acct').innerHTML = me && me.signedIn ? (cur ? '<span class="saved" id="saved"></span>' + btn('Your character', 'roster', 'lnk') : '') +
+  $('acct').innerHTML = me && me.signedIn ? deskLink() + (cur ? '<span class="saved" id="saved"></span>' + btn('Your character', 'roster', 'lnk') : '') +
     (me.avatar ? '<img src="' + esc(me.avatar) + '" alt="">' : '') + '<span class="who">' + esc(me.name || 'Signed in') + '</span>' + btn('Sign out', 'signout', 'lnk') : ''
+}
+// Staff only: the way into the staff desk, with what's waiting there.
+function deskLink() {
+  if (!me.staff) return ''
+  let n = me.desk ? me.desk.waiting : 0
+  return '<a class="deskLink" href="/staff">Staff desk' + (n ? ' <i>' + n + '</i>' : '') + '</a>'
 }
 function enterGate() {
   cur = null; locked = false; dirty = false
@@ -181,32 +187,19 @@ function roster(msg) {
       try { history.replaceState(null, '', '/builder') } catch {}
       let h = '<div class="homeHead"><small>■ Your character</small><span>Mutants &nbsp;/&nbsp; One at a time</span></div>'
       if (msg) h += '<p class="note">' + esc(msg) + '</p>'
-      h += '<div class="homeGrid' + (me.staff ? ' staff' : '') + '"><div class="homeMain">' + (main ? activePanel(main, d && d.data) : emptyPanel(past))
+      h += '<div class="homeGrid"><div class="homeMain">' + (main ? activePanel(main, d && d.data) : emptyPanel(past))
       let extra = open.filter(c => c !== main && c.id !== main.id)
       if (extra.length) h += '<div class="card extra"><p class="note bad">You have more than one character open from before the one-at-a-time rule. Keep one: throw away the drafts you don’t need, or ask staff to retire one that has rolled.</p>' +
         extra.map(c => '<article class="gone"><div><b>' + esc(c.name) + '</b><p class="meta">' + STATUS[c.status] + ' · ' + c.spent + ' of ' + c.budget + ' PP' + (c.rolled ? ' · rolled' : '') + '</p></div>' +
           btn('Open', 'open:' + c.id) + (canDelete(c) ? btn('Throw it away', 'delchar:' + c.id, 'quiet') : btn('Request retirement', 'askretire:' + c.id)) + '</article>').join('') + '</div>'
-      h += '</div><aside class="homeSide">' + rulesCard(main) + pastCard(past) + '</aside>' + (me.staff ? '<aside class="homeDesk" id="staffDesk"></aside>' : '') + '</div>'
+      h += '</div><aside class="homeSide">' + rulesCard(main) + pastCard(past) + '</aside>' + '</div>'
       $('gate').innerHTML = h
       rosterCache = list
-      if (me.staff) staffQueue()
+      paintAcct()
     })
   }).catch(() => fatal('Your characters didn’t load. Refresh the page to try again.'))
 }
 let rosterCache = []
-function staffQueue() {
-  Promise.all([api('GET', '/api/staff/characters?status=retire'), api('GET', '/api/staff/characters?status=submitted')]).then(([a, s]) => {
-    if (!a.ok || !s.ok || !$('studio').hidden || !$('staffDesk')) return
-    let n = s.data.counts || {}, asks = a.data.characters, sent = s.data.characters
-    let row = (c, line, label) => '<article class="gone"><div><b>' + esc(c.name) + '</b><p class="meta">' + esc((c.owner && c.owner.name) || 'Unknown player') + ' · ' + line + '</p>' +
-      (c.retire_requested_at && c.retire_reason ? '<p class="why">“' + esc(c.retire_reason) + '”</p>' : '') + '</div>' + btn(label, 'open:' + c.id + ':sheet', 'yes') + '</article>'
-    let h = '<div class="card staffdesk"><small>■ Staff desk</small>' +
-      '<h4>Retirement requests <span>' + asks.length + '</span></h4>' + (asks.length ? asks.map(c => row(c, 'asked ' + when(c.retire_requested_at), 'Answer')).join('') : '<p class="empty">None waiting.</p>') +
-      '<h4>New sheets <span>' + sent.length + '</span></h4>' + (sent.length ? sent.map(c => row(c, 'sent ' + when(c.submitted_at) + ', ' + c.spent + ' of ' + c.budget + ' PP', 'Read it')).join('') : '<p class="empty">Nothing waiting.</p>') +
-      '<p class="foot">Approved: ' + (n.approved || 0) + ' · Sent back: ' + (n.changes || 0) + ' · Retired: ' + (n.retired || 0) + ' · Dead: ' + (n.dead || 0) + '</p></div>'
-    $('staffDesk').innerHTML = h
-  })
-}
 function retireDialog(id) {
   let c = rosterCache.find(x => x.id === id), n = esc(nameOf(c))
   let dlg = $('retireBox'); if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'retireBox'; $('builder').appendChild(dlg) }
@@ -250,7 +243,7 @@ function tidy(x) {
   return x
 }
 function useChar(c, mine, st) {
-  cur = { id: c.id, status: c.status, note: c.staff_note, mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at,
+  cur = { id: c.id, status: c.status, note: c.staff_note, mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at, reviewer: c.reviewer, own_review: c.own_review,
     retire_reason: c.retire_reason, retire_requested_at: c.retire_requested_at, ended_at: c.ended_at, end_note: c.end_note }
   ch = tidy(merge(S.blank(), c.data)); dirty = false
   locked = !mine || c.status === 'approved' || isEnded(c)
@@ -263,6 +256,12 @@ function useChar(c, mine, st) {
   paintAcct(); render(); scrollTop()
   setSaved(locked ? (mine ? 'Locked' : 'Reading only') : 'Saved')
 }
+// " by Ana", " by you, on your own sheet": staff can approve their own, and the sheet says so.
+function approver() {
+  let r = cur.reviewer; if (!r) return ''
+  if (cur.own_review) return cur.mine ? ' by you, on your own sheet' : ' by its owner, on their own sheet'
+  return ' by ' + esc(me && r.steamid === me.steamid ? 'you' : r.name || 'staff')
+}
 function statusBox() {
   if (!cur) return ''
   let s = cur.status, h = '<div class="status keep st-' + s + '"><span class="stt">' + STATUS[s] + '</span>'
@@ -270,23 +269,12 @@ function statusBox() {
   else if (s === 'draft') h += '<p>' + (cs.ok ? 'Everything checks out. Send it to staff when you’re happy with it.' : 'Not ready to send yet. The checks below say what’s left.') + '</p>'
   else if (s === 'submitted') h += '<p>Sent ' + when(cur.submitted_at) + '. If you change anything now, it comes back to you as a draft and you’ll need to send it again.</p>'
   else if (s === 'changes') h += '<p><b>Staff asked for changes:</b> ' + esc(cur.note) + '</p><p>Make them, then send it again.</p>'
-  else if (s === 'approved') h += '<p>Approved ' + when(cur.reviewed_at) + '. The sheet is locked now. Ask staff if something needs to change.</p>' + (cur.note ? '<p>' + esc(cur.note) + '</p>' : '')
+  else if (s === 'approved') h += '<p>Approved ' + when(cur.reviewed_at) + approver() + '. The sheet is locked now. Ask staff if something needs to change.</p>' + (cur.note ? '<p>' + esc(cur.note) + '</p>' : '')
   else if (isEnded(cur)) h += '<p>' + (s === 'dead' ? 'Died ' : 'Retired ') + when(cur.ended_at) + '. The sheet is kept on file and can’t be changed.</p>' + (cur.end_note ? '<p>' + esc(cur.end_note) + '</p>' : '')
   if (cur.mine && (s === 'draft' || s === 'changes') && cs.ok) h += btn('Send to staff', 'submit', 'yes')
-  if (isEnded(cur)) return h + '</div>'
-  if (me && me.staff && s !== 'draft') h += '<label>' + (s === 'approved' ? 'Note to the player, if you open it back up' : 'Note to the player') +
-    '<textarea class="review-note" placeholder="' + (s === 'approved' ? 'What needs to change' : 'Required if you send it back') + '"></textarea></label><div class="ra">' +
-    (s !== 'approved' ? btn('Approve', 'review:approve', 'yes') : '') + btn(s === 'approved' ? 'Open it for changes' : 'Send it back', 'review:changes') + '</div>'
-  return h + '</div>' + (me && me.staff ? endBox() : '')
-}
-// Staff: answer a retirement request, or retire a character or mark it dead.
-function endBox() {
-  if (!cur.retire_requested_at && cur.status !== 'approved') return ''
-  let h = '<div class="status keep endBox">'
-  if (cur.retire_requested_at) h += '<span class="stt">Retirement request</span><p><b>' + esc((cur.owner && cur.owner.name) || 'The player') + ' asked ' + when(cur.retire_requested_at) + ':</b> “' + esc(cur.retire_reason) + '”</p>'
-  else h += '<span class="stt">End this character</span><p>Use this when the character dies in play, or when staff retire them without a request.</p>'
-  return h + '<label>Note to the player (they see this)<textarea class="end-note" placeholder="' + (cur.retire_requested_at ? 'Required if you keep them active' : 'How it ended, for their past characters') + '"></textarea></label><div class="ra">' +
-    btn('Retire ' + esc(ch.id.hero || ch.id.name || 'them'), 'staffend:retire', 'yes') + (cur.retire_requested_at ? btn('Keep them active', 'staffend:keep') : '') + btn('Mark dead', 'staffend:dead', 'danger') + '</div></div>'
+  // Staff reading someone else's sheet: the decisions are made on the staff desk.
+  if (!cur.mine && me && me.staff) h += '<p><a class="deskBack" href="/staff#sheets/' + encodeURIComponent(cur.id) + '">Review it on the staff desk &rarr;</a></p>'
+  return h + '</div>'
 }
 function submit(el) {
   el.disabled = true
@@ -296,27 +284,6 @@ function submit(el) {
       if (r.ok) { cur.status = 'submitted'; cur.submitted_at = r.data.submitted_at || Date.now(); render(); return }
       el.disabled = false; alertBox(r.data.error || 'That didn’t go through. Try again.')
     })
-  })
-}
-function review(decision, el) {
-  let box = el.closest('.status'), note = box.querySelector('.review-note')
-  if (decision === 'changes' && !note.value.trim()) { note.focus(); note.placeholder = 'Say what needs changing first'; return }
-  el.disabled = true
-  api('POST', '/api/characters/' + encodeURIComponent(cur.id) + '/review', { decision, note: note.value }).then(r => {
-    if (r.ok) { cur.status = r.data.status; cur.note = r.data.staff_note; cur.reviewed_at = r.data.reviewed_at; render(); return }
-    el.disabled = false; alertBox(r.data.error || 'That didn’t go through.')
-  })
-}
-function staffEnd(decision, el) {
-  let box = el.closest('.endBox'), note = box.querySelector('.end-note')
-  if (decision === 'keep' && !note.value.trim()) { note.focus(); note.placeholder = 'Tell the player why they’re staying'; return }
-  if (decision !== 'keep' && !twice(el, decision === 'dead' ? 'Click again: mark dead' : 'Click again: retire')) return
-  el.disabled = true
-  api('POST', '/api/characters/' + encodeURIComponent(cur.id) + '/end', { decision, note: note.value }).then(r => {
-    if (!r.ok) { el.disabled = false; alertBox(r.data.error || 'That didn’t go through.'); return }
-    cur.retire_requested_at = null; cur.end_note = r.data.end_note
-    if (decision !== 'keep') { cur.status = r.data.status; cur.ended_at = r.data.ended_at; locked = true; document.body.classList.add('locked'); setSaved('Locked') }
-    render()
   })
 }
 function sendRetire(id, el) {
@@ -729,7 +696,7 @@ function showChoices() {
 // A sheet you can only read: switch off everything that would change it.
 function lockStage() {
   if (!locked) return
-  const free = /^(step|print|copy|download|review)/
+  const free = /^(step|print|copy|download)/
   $('choices').querySelectorAll('input,select,textarea,button').forEach(x => {
     if (x.closest('.keep') || x.dataset.cue != null || x.tagName === 'BUTTON' && free.test(x.dataset.act || '')) return
     if (x.tagName === 'SUMMARY') return
@@ -917,8 +884,6 @@ document.addEventListener('click', e => {
   if (a === 'copy') return copyText(b)
   if (a === 'download') return download()
   if (a === 'submit') return submit(b)
-  if (a === 'review') return review(i, b)
-  if (a === 'staffend') return staffEnd(i, b)
   if (locked) return
   if (a === 'roll') return rollOnce(b)
   if (a === 'safe' || a === 'gamble') { if (ch.pp.roll) return; ch.pp.mode = a }

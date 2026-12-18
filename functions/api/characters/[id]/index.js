@@ -4,7 +4,8 @@ import { json, fail, requireUser, body, loadChar, shape, withServerFacts, check,
 export async function onRequestGet({ request, env, params }) {
   const u = await requireUser(request, env); if (u.error) return u.error;
   const row = await env.DB.prepare(
-    'SELECT c.*, p.name AS owner_name FROM characters c LEFT JOIN players p ON p.steamid = c.steamid WHERE c.id = ?'
+    `SELECT c.*, p.name AS owner_name, r.name AS reviewer_name, e.name AS ender_name FROM characters c LEFT JOIN players p ON p.steamid = c.steamid
+     LEFT JOIN players r ON r.steamid = c.reviewed_by LEFT JOIN players e ON e.steamid = c.ended_by WHERE c.id = ?`
   ).bind(params.id).first();
   if (!row || (row.steamid !== u.s.sid && !u.me.staff)) return fail(404, 'No character here.');
   return json({ character: shape(row, { data: true }), mine: row.steamid === u.s.sid });
