@@ -1,4 +1,4 @@
-import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, mergePos, context } from '../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, mergePos, context, sweepStale } from '../../../../lib/battle-db.js';
 
 // The game server starts a fight itself: a crime it made up ("game"), or a PvP challenge both players accepted ("pvp").
 // players: ["7656..."] or [{"steamid":"7656...","pos":[x,y,z]}]. npcs: [{"id","npc","kind","name","pos"}].
@@ -14,6 +14,8 @@ export async function onRequestPost({ request, env }) {
   if (source === 'pvp' && npcs.length) return fail(400, 'A PvP fight has no NPCs or bystanders.');
   if (source === 'pvp' && people.length < 2) return fail(400, 'A PvP fight needs at least two players.');
   if (source === 'game' && !npcs.some(n => n.kind !== 'bystander')) return fail(400, 'A crime needs at least one enemy.');
+  // A fight the game server walked away from (crash, restart) would otherwise keep its players "in a fight".
+  await sweepStale(env);
 
   // Players: each needs an approved character and can't already be in a fight.
   const actors = [], skipped = [], seen = new Set();
