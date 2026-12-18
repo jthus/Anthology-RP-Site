@@ -55,7 +55,8 @@ const isEnded = c => c.status === 'retired' || c.status === 'dead'
 const openAsk = c => !!c.retire_requested_at && !isEnded(c)
 const ownerId = c => c.steamid || (c.owner && c.owner.steamid) || ''
 const isMine = c => !!me && ownerId(c) === me.steamid
-const ownerName = c => isMine(c) ? 'You' : (c.owner && c.owner.name) || 'Unknown player'
+// A player who has never signed in on the site (a test account from the game, say) has no name here: show their Steam ID.
+const ownerName = c => isMine(c) ? 'You' : (c.owner && (c.owner.name || (c.owner.steamid && 'Steam ID ' + c.owner.steamid))) || 'Unknown player'
 const staffName = p => !p ? 'staff' : me && p.steamid === me.steamid ? 'you' : p.name || 'staff'
 function approvedLine(c) {
   if (c.own_review) return isMine(c) ? 'you approved it yourself' : 'approved their own sheet'
