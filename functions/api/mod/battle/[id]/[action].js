@@ -1,0 +1,85 @@
+import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, runBattle, loadBattle, mergePos } from '../../../../../lib/battle-db.js';
+
+// The game server's calls about one fight:
+//   GET  events?since=N   what happened since event N (play it out in the world)
+//   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
+//   POST positions        {"pos":{"<id>":[x,y,z]}}  where everyone stands now (Unreal cm, +X north, +Y east)
+//   POST leave            {"steamid"}  a player walked out of the zone
+//   POST abort            {"reason"}   call the fight off (server restart, crash)
+export async function onRequestGet({ request, env, params }) {
+  const bad = modKey(request, env); if (bad) return bad;
+  if (params.action !== 'events') return fail(404, 'Unknown call.');
+  const since = Math.max(0, Number(new URL(request.url).searchParams.get('since')) || 0);
+  const r = await runBattle(env, params.id, null);
+  if (r.error) return r.error;
+  const rows = await env.DB.prepare('SELECT data FROM battle_events WHERE battle_id = ? AND seq > ? ORDER BY seq LIMIT 200').bind(params.id, since).all();
+  const events = (rows.results || []).map(x => JSON.parse(x.data));
+  const st = r.st;
+  return json({
+    id: st.id, seq: events.length ? events[events.length - 1].seq : Math.max(since, 0), last: st.seq,
+    status: st.status === 'ended' ? 'ended' : st.status, round: st.round,
+    turn: st.turn && st.turn.begun ? { actor: st.turn.id } : null,
+    events, end: st.end ? { result: st.end.result, tally: st.end.tally, winner: st.end.winner } : null
+  });
+}
+
+export async function onRequestPost({ request, env, params }) {
+  const bad = modKey(request, env); if (bad) return bad;
+  const b = await readJson(request);
+  if (!b) return fail(400, 'Send JSON.');
+  const id = params.id;
+
+  if (params.action === 'positions') {
+    const row = await loadBattle(env, id);
+    if (!row) return fail(404, 'No fight here.');
+    if (row.status !== 'running') return json({ ok: true, status: 'ended' });
+    const pos = mergePos(JSON.parse(row.pos || '{}'), b.pos);
+    await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), Date.now(), id).run();
+    return json({ ok: true });
+  }
+
+  if (params.action === 'spawned') {
+    const npcs = (Array.isArray(b.npcs) ? b.npcs : []).slice(0, 60).filter(n => n && SAFE_ID.test(String(n.id || '')));
+    const lines = await npcLines(env, npcs.map(n => String(n.npc || '')));
+    const posIn = {};
+    for (const n of npcs) if (n.pos) posIn[String(n.id)] = n.pos;
+    const row = await loadBattle(env, id);
+    if (!row) return fail(404, 'No fight here.');
+    const pos = mergePos(JSON.parse(row.pos || '{}'), posIn);
+    await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), Date.now(), id).run();
+    const added = [];
+    const r = await runBattle(env, id, (st, ctx) => {
+      if (st.status === 'ended') return { error: 'That fight is over.', status: 409 };
+      for (const n of npcs) {
+        const nid = String(n.id);
+        if (st.actors[nid]) continue;
+        B.addNpc(st, npcActor({ id: nid, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '' }, lines), ctx);
+        added.push(nid);
+      }
+      if (st.status === 'waiting') B.begin(st, ctx);   // everyone is in place: first turn
+    });
+    if (r.error) return r.error;
+    return json({ ok: true, added, status: r.st.status, round: r.st.round });
+  }
+
+  if (params.action === 'leave') {
+    const sid = String(b.steamid || '');
+    if (!STEAMID.test(sid)) return fail(400, 'steamid must be a SteamID64');
+    const r = await runBattle(env, id, (st, ctx) => {
+      if (!B.leave(st, sid, ctx)) return { error: 'They’re not in this fight.', status: 404 };
+    });
+    if (r.error) return r.error;
+    return json({ ok: true, leaves: r.st.actors[sid] && r.st.actors[sid].gone ? 'now' : 'end_of_round', status: r.st.status });
+  }
+
+  if (params.action === 'abort') {
+    const r = await runBattle(env, id, (st, ctx) => {
+      if (st.status === 'ended') return { error: 'That fight is already over.', status: 409 };
+      B.stop(st, 'aborted', 'game', ctx);
+    });
+    if (r.error) return r.error;
+    return json({ ok: true, status: r.st.status });
+  }
+
+  return fail(404, 'Unknown call.');
+}

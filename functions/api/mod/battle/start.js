@@ -1,0 +1,61 @@
+import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, mergePos, context } from '../../../../lib/battle-db.js';
+
+// The game server starts a fight itself: a crime it made up ("game"), or a PvP challenge both players accepted ("pvp").
+// players: ["7656..."] or [{"steamid":"7656...","pos":[x,y,z]}]. npcs: [{"id","npc","kind","name","pos"}].
+export async function onRequestPost({ request, env }) {
+  const bad = modKey(request, env); if (bad) return bad;
+  const b = await readJson(request);
+  if (!b) return fail(400, 'Send JSON.');
+  const source = b.source;
+  if (source !== 'game' && source !== 'pvp') return fail(400, 'source must be "game" or "pvp". Staff fights start through /api/mod/battle/enter.');
+  const people = (Array.isArray(b.players) ? b.players : []).slice(0, 12)
+    .map(p => typeof p === 'object' && p ? { sid: String(p.steamid || ''), pos: p.pos } : { sid: String(p), pos: null });
+  const npcs = (Array.isArray(b.npcs) ? b.npcs : []).slice(0, 60).filter(n => n && typeof n === 'object');
+  if (source === 'pvp' && npcs.length) return fail(400, 'A PvP fight has no NPCs or bystanders.');
+  if (source === 'pvp' && people.length < 2) return fail(400, 'A PvP fight needs at least two players.');
+  if (source === 'game' && !npcs.some(n => n.kind !== 'bystander')) return fail(400, 'A crime needs at least one enemy.');
+
+  // Players: each needs an approved character and can't already be in a fight.
+  const actors = [], skipped = [], seen = new Set();
+  let pos = {};
+  for (const p of people) {
+    if (!STEAMID.test(p.sid)) { skipped.push({ steamid: p.sid, reason: 'Not a SteamID64.' }); continue; }
+    if (seen.has(p.sid)) continue;
+    seen.add(p.sid);
+    if (await activeFightOf(env, p.sid)) { skipped.push({ steamid: p.sid, reason: 'Already in a fight.' }); continue; }
+    const pa = await playerActor(env, p.sid);
+    if (pa.error) { skipped.push({ steamid: p.sid, reason: pa.error }); continue; }
+    actors.push(pa.actor);
+    if (p.pos) pos[p.sid] = p.pos;
+  }
+  if (!actors.length || (source === 'pvp' && actors.length < 2)) return fail(409, 'Not enough players can fight.', { skipped });
+
+  // NPCs: their stat lines come from the types staff keep on the site.
+  const lines = await npcLines(env, npcs.map(n => String(n.npc || '')));
+  const warnings = [];
+  for (const n of npcs) {
+    const id = String(n.id || '').trim();
+    if (!SAFE_ID.test(id) || seen.has(id)) { warnings.push('Skipped an NPC whose id is missing, repeated or not letters, numbers and _ . : -: "' + id.slice(0, 40) + '".'); continue; }
+    seen.add(id);
+    const a = npcActor({ id, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '' }, lines);
+    if (a.noLine) warnings.push('No stat line for "' + (n.npc || '?') + '" yet, so it uses the default. Staff can add one on /encounters.');
+    actors.push(a);
+    if (n.pos) pos[id] = n.pos;
+  }
+  pos = mergePos({}, pos);
+
+  const want = b.policy || {};
+  const policy = source === 'game'
+    ? { bystanders: ['leave', 'shields', 'ruthless'].includes(want.bystanders) ? want.bystanders : 'shields', stray: want.stray !== false }
+    : null;
+  const st = B.newFight({
+    id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64),
+    name: String(b.name || (source === 'pvp' ? 'A fight' : 'A crime')).slice(0, 80), policy, actors
+  }, context(pos));
+  await createBattle(env, st, { scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });
+  return json({
+    encounter: { id: st.id, status: st.status, round: st.round, source },
+    actors: Object.values(st.actors).map(a => ({ id: a.id, kind: a.kind, name: a.name })),
+    skipped, warnings
+  });
+}

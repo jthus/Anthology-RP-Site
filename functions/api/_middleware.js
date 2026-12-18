@@ -13,14 +13,37 @@ const SCHEMA = [
      staff_note TEXT, reviewed_by TEXT, reviewed_at INTEGER, submitted_at INTEGER,
      created_at INTEGER, updated_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS characters_owner ON characters (steamid, updated_at)`,
-  `CREATE INDEX IF NOT EXISTS characters_status ON characters (status, submitted_at)`
+  `CREATE INDEX IF NOT EXISTS characters_status ON characters (status, submitted_at)`,
+  // The battler: one row per fight (its whole state as JSON), its event feed, and who is in it.
+  `CREATE TABLE IF NOT EXISTS battles (
+     id TEXT PRIMARY KEY, source TEXT NOT NULL, zone TEXT, name TEXT, scenario TEXT, status TEXT NOT NULL,
+     state TEXT NOT NULL, rev TEXT NOT NULL, seq INTEGER NOT NULL DEFAULT 0, pos TEXT, pos_at INTEGER,
+     setup_id TEXT, result TEXT, tally TEXT, created_at INTEGER, updated_at INTEGER, ended_at INTEGER, ended_by TEXT)`,
+  `CREATE INDEX IF NOT EXISTS battles_status ON battles (status, zone)`,
+  `CREATE TABLE IF NOT EXISTS battle_events (
+     battle_id TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER, type TEXT, data TEXT, PRIMARY KEY (battle_id, seq))`,
+  `CREATE TABLE IF NOT EXISTS battle_players (
+     battle_id TEXT NOT NULL, steamid TEXT NOT NULL, char_id TEXT, joined_at INTEGER, done INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (battle_id, steamid))`,
+  `CREATE INDEX IF NOT EXISTS battle_players_who ON battle_players (steamid, done)`,
+  `CREATE TABLE IF NOT EXISTS npc_types (
+     id TEXT PRIMARY KEY, name TEXT, kind TEXT NOT NULL DEFAULT 'enemy', line TEXT NOT NULL, updated_at INTEGER, updated_by TEXT)`,
+  `CREATE TABLE IF NOT EXISTS battle_setups (
+     id TEXT PRIMARY KEY, name TEXT NOT NULL, zone TEXT NOT NULL, spawn TEXT NOT NULL, policy TEXT NOT NULL,
+     armed INTEGER NOT NULL DEFAULT 0, created_by TEXT, created_at INTEGER, updated_at INTEGER, used_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS zones (
+     id TEXT PRIMARY KEY, name TEXT, district TEXT, centre TEXT, size TEXT, active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER)`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',
   'ALTER TABLE characters ADD COLUMN retire_requested_at INTEGER',
   'ALTER TABLE characters ADD COLUMN ended_at INTEGER',
   'ALTER TABLE characters ADD COLUMN ended_by TEXT',
-  'ALTER TABLE characters ADD COLUMN end_note TEXT'
+  'ALTER TABLE characters ADD COLUMN end_note TEXT',
+  // Injuries carried out of a fight, and a death in a fight waiting for staff to confirm.
+  'ALTER TABLE characters ADD COLUMN injury TEXT',
+  'ALTER TABLE characters ADD COLUMN injury_at INTEGER',
+  'ALTER TABLE characters ADD COLUMN fight_death TEXT'
 ];
 let ready = null;
 

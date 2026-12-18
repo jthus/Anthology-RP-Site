@@ -1,0 +1,27 @@
+import { requireUser } from '../../../../lib/server.js';
+import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js';
+
+// What a player does in their fight. The site rolls every die.
+//   attack     {"attack":"a1","target":"gunman_1","trade":{"type":"accurate","points":2},"effort":false}
+//   area       {"attack":"a2","center":"thug_1"} or {"at":[east_m,north_m]}; add "confirm":true to fire (without it you get a preview)
+//   toughness  {}  roll your Toughness against the hit you just took
+//   reroll     {}  spend a Hero Point: roll again, keep the better, 1–10 counts as 11–20
+//   accept     {}  take the result
+//   clear      {}  get up to 2 bystanders within 5 m clear of the fight
+//   recover    {}  once a fight, shake off your worst injury
+//   end-turn   {}
+const ACTIONS = ['attack', 'area', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'end-turn'];
+
+export async function onRequestPost({ request, env, params }) {
+  const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
+  if (!ACTIONS.includes(params.action)) return fail(404, 'Unknown action.');
+  const b = await readJson(request);
+  if (!b) return fail(400, 'Send JSON.');
+  const sid = u.s.sid;
+  const r = await runBattle(env, params.id, (st, ctx) => {
+    if (!st.actors[sid]) return { error: 'You’re not in this fight.', status: 403 };
+    return B.act(st, sid, params.action, b, ctx);
+  });
+  if (r.error) return r.error;
+  return json({ ok: true, result: r.out && r.out.result, fight: B.view(r.st, sid, r.ctx) });
+}
