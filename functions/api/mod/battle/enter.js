@@ -49,9 +49,10 @@ export async function onRequestPost({ request, env }) {
         const base = String(row.npc || 'npc').replace(/^npc_/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 24) || 'npc';
         counts[base] = (counts[base] || 0) + 1;
         const id = base + '_' + counts[base];
-        const a = npcActor({ id, npc: row.npc, kind: row.kind, name: names[i] || row.label || '' }, lines);
+        // The bestiary says whether they fight, in case staff moved the entry since the encounter was saved.
+        const a = npcActor({ id, npc: row.npc, kind: (lines[row.npc] && lines[row.npc].kind) || row.kind, name: names[i] || row.label || '' }, lines);
         actors.push(a);
-        spawn.push({ id, npc: row.npc, kind: a.kind, name: a.name });
+        spawn.push({ id, npc: row.npc, kind: a.kind, name: a.name, look: a.look || null });
       }
     }
     const pos = b.pos ? mergePos({}, { [sid]: b.pos }) : {};

@@ -1,15 +1,16 @@
 import { requireUser } from '../../../lib/server.js';
-import { B, json, fail, readJson, runBattle, sweepStale, DEFAULT_LINES } from '../../../lib/battle-db.js';
+import { B, json, fail, readJson, runBattle, sweepStale, DEFAULT_LINES, mergeBestiary } from '../../../lib/battle-db.js';
 
-// Staff: everything the staff desk shows about fights, encounters and NPC types.
+// Staff: everything the staff desk shows about fights, encounters and the bestiary.
 export async function onRequestGet({ request, env }) {
   const u = await requireUser(request, env); if (u.error) return u.error;
   if (!u.me.staff) return fail(403, 'Only staff can see this.');
   await sweepStale(env);
   const now = Date.now();
-  const [zones, types, setups, running, ended, deaths, recent] = await env.DB.batch([
+  const [zones, types, looks, setups, running, ended, deaths, recent] = await env.DB.batch([
     env.DB.prepare('SELECT id, name, district, active FROM zones ORDER BY active DESC, name'),
-    env.DB.prepare('SELECT id, name, kind, line, updated_at FROM npc_types ORDER BY kind, id'),
+    env.DB.prepare('SELECT id, name, kind, line, look, updated_at FROM npc_types ORDER BY name, id'),
+    env.DB.prepare('SELECT id, name, kind, active FROM looks ORDER BY active DESC, name'),
     env.DB.prepare('SELECT * FROM battle_setups ORDER BY armed DESC, updated_at DESC LIMIT 100'),
     env.DB.prepare(`SELECT id, source, zone, name, scenario, state, created_at, updated_at FROM battles WHERE status = 'running' ORDER BY created_at DESC LIMIT 30`),
     env.DB.prepare(`SELECT id, source, zone, name, scenario, result, tally, created_at, ended_at, ended_by FROM battles WHERE status = 'ended' ORDER BY ended_at DESC LIMIT 25`),
@@ -23,7 +24,8 @@ export async function onRequestGet({ request, env }) {
   for (const e of recent.results) { const d = JSON.parse(e.data); if (d.text) (log[e.battle_id] = log[e.battle_id] || []).push(d.text); }
   return json({
     zones: zones.results,
-    npcTypes: types.results.map(t => ({ id: t.id, name: t.name, kind: t.kind, line: JSON.parse(t.line), updated_at: t.updated_at })),
+    looks: looks.results,
+    npcTypes: mergeBestiary(types.results),
     defaults: DEFAULT_LINES,
     setups: setups.results.map(s => ({ id: s.id, name: s.name, zone: s.zone, spawn: JSON.parse(s.spawn), policy: JSON.parse(s.policy), armed: !!s.armed, updated_at: s.updated_at, used_at: s.used_at })),
     running: running.results.map(r => {

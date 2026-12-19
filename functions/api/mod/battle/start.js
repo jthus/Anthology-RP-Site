@@ -32,7 +32,7 @@ export async function onRequestPost({ request, env }) {
   }
   if (!actors.length || (source === 'pvp' && actors.length < 2)) return fail(409, 'Not enough players can fight.', { skipped });
 
-  // NPCs: their stat lines come from the types staff keep on the site.
+  // NPCs: "npc" names a bestiary entry, which gives the stat line.
   const lines = await npcLines(env, npcs.map(n => String(n.npc || '')));
   const warnings = [];
   for (const n of npcs) {
@@ -40,7 +40,7 @@ export async function onRequestPost({ request, env }) {
     if (!SAFE_ID.test(id) || seen.has(id)) { warnings.push('Skipped an NPC whose id is missing, repeated or not letters, numbers and _ . : -: "' + id.slice(0, 40) + '".'); continue; }
     seen.add(id);
     const a = npcActor({ id, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '' }, lines);
-    if (a.noLine) warnings.push('No stat line for "' + (n.npc || '?') + '" yet, so it uses the default. Staff can add one on the staff desk, under NPC types.');
+    if (a.noLine) warnings.push('No bestiary entry with the id "' + (n.npc || '?') + '", so it uses the default line. GET /api/mod/bestiary lists the ids.');
     actors.push(a);
     if (n.pos) pos[id] = n.pos;
   }

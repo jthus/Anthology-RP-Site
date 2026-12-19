@@ -91,6 +91,10 @@
 .sd-note textarea:focus{outline:2px solid var(--pink);outline-offset:1px}
 .sd-row-acts{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:20px}
 .sd-top>.sd-row-acts{margin-top:0;flex:0 0 auto}
+/* beside a bestiary entry's name: where it's used, and deleting it */
+.sd-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:14px;max-width:340px}
+.sd-side .sd-tile{min-width:220px;box-sizing:border-box}
+.sd-side .sd-row-acts{margin-top:0}
 .sd-info{margin:0 0 6px;max-width:80ch;font:17px/1.55 'Segoe UI',Arial,sans-serif;color:#c9ced6}
 .sd-info b{color:#f3eee2}
 .sd-info i{color:#eee4cf}
@@ -114,21 +118,26 @@
 .deskPage .btn.quiet{border-color:#ffffff33;color:#a9b0ba}
 .deskPage .btn[disabled]{opacity:.5;cursor:default}
 
-/* forms (encounters and NPC types) */
+/* forms (encounters and the bestiary) */
 .deskPage .form{margin-top:clamp(18px,3vh,28px);padding:16px 18px;background:#0b1016;border-top:3px solid var(--pink)}
 .deskPage .k,.deskPage .form label>span{display:block;font:700 11px/1.4 var(--plex);letter-spacing:.14em;text-transform:uppercase;color:#a9b0ba}
 .deskPage .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .deskPage .fgrid.six{grid-template-columns:repeat(6,minmax(0,1fr))}
 .deskPage .fgrid.seven{grid-template-columns:repeat(7,minmax(0,1fr))}
+.deskPage .fgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* On a wide panel a form sits in two columns: what it is on the left, its numbers on the right. */
+.deskPage .form.two{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:0 clamp(22px,2.2vw,40px);align-items:start;max-width:1500px}
+.deskPage .form.two.wide{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.deskPage .fcol{min-width:0}
 .deskPage .form input,.deskPage .form select{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;background:#070b10;border:1.5px solid #ffffff33;border-bottom:2.5px solid var(--pink);border-radius:0;color:#f3eee2;font:500 15px 'Segoe UI',Arial,sans-serif}
 .deskPage .form input[type=number]{font-family:var(--plex);font-weight:700}
 .deskPage .form input:focus,.deskPage .form select:focus{outline:2px solid var(--pink);outline-offset:1px}
 .deskPage .form input[type=checkbox]{width:auto;margin:0 8px 0 0;accent-color:var(--pink)}
-.deskPage .form input[disabled]{opacity:.4}
+.deskPage .form input[disabled],.deskPage .form select[disabled]{opacity:.4}
 .deskPage .check{display:flex;align-items:center;margin-top:12px;font:700 12px var(--plex);letter-spacing:.06em;text-transform:uppercase;color:#c9ced6}
 .deskPage .rows{margin-top:14px}
 .deskPage .rowhead,.deskPage .srow,.deskPage .arow{display:grid;gap:8px;align-items:end}
-.deskPage .srow,.deskPage .rowhead.s{grid-template-columns:1.4fr 1fr .55fr 1.8fr auto}
+.deskPage .srow,.deskPage .rowhead.s{grid-template-columns:1.5fr .5fr 1.5fr auto}
 .deskPage .arow,.deskPage .rowhead.a{grid-template-columns:1.4fr .6fr .6fr 1fr .6fr auto}
 .deskPage .rowhead{font:700 10px var(--plex);letter-spacing:.12em;text-transform:uppercase;color:#a9b0ba;margin-bottom:-2px}
 .deskPage .srow+.srow,.deskPage .arow+.arow{margin-top:6px}
@@ -151,11 +160,14 @@
 }
 @media(max-width:1500px){
   .sd-top{flex-direction:column;gap:20px}
+  .sd-side{align-items:flex-start;flex-direction:row;max-width:none}
   .sd-tiles{grid-template-columns:repeat(4,minmax(0,190px))}
   .sd-tiles.two{grid-template-columns:repeat(3,minmax(0,190px))}
   .sd-tiles .wide{grid-column:auto}
 }
 @media(max-width:1400px){
+  .deskPage .form.two,.deskPage .form.two.wide{grid-template-columns:1fr}
+  .deskPage .fcol+.fcol{margin-top:16px}
   .sd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sd-stats>.sd-tile:last-child{grid-column:1/-1}
   .sd-stats.three{grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -35,7 +35,7 @@ async function roster(env, id) {
   return json({
     id: st.id, status: st.status, round: st.round,
     actors: Object.values(st.actors).map(a => ({
-      id: a.id, kind: a.kind, npc: a.npc || null, name: a.name, minion: !!a.minion,
+      id: a.id, kind: a.kind, npc: a.npc || null, look: a.look || null, name: a.name, minion: !!a.minion,
       down: !!a.down, gone: !!a.gone, cleared: !!a.cleared, pending: !!a.pending, heldBy: a.heldBy || null,
       pos: pos[a.id] || null
     }))

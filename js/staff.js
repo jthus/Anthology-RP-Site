@@ -1,17 +1,23 @@
 /* Anthology RP: the staff desk.
-   Sheets to approve or send back, fights on the server, encounters staff build for a game zone, and NPC stat lines.
-   The address says what's open: #sheets/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #types/ID. */
+   Sheets to approve or send back, fights on the server, encounters staff build for a game zone, and the bestiary they pick enemies from.
+   The address says what's open: #sheets/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #bestiary/ID. */
 (() => {
 'use strict'
 const $ = id => document.getElementById(id)
 const esc = x => String(x ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 const S = window.ANTH_SHEET
-const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['types', 'NPC types']]
-const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], types: ['NPC types', 'Stat lines'] }
+const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary']]
+const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], bestiary: ['Enemies &amp; bystanders', 'Bestiary'] }
+// The bestiary's groups: key, name, heading, tag colour, and what the group means in a fight.
+const GROUPS = [
+  ['grunt', 'Grunt', 'Grunts', 'y', 'A grunt is out of the fight on the first Toughness roll they fail.'],
+  ['villain', 'Villain', 'Villains', 'r', 'A villain takes Bruised, Dazed and Staggered like a hero, and fights on until they’re knocked out.'],
+  ['bystander', 'Bystander', 'Bystanders', 'g', 'A bystander doesn’t fight and has Toughness 0: one failed roll and they’re down.']
+]
 const POLICY = {
   leave: ['Left alone', 'Enemies ignore bystanders. Only stray shots and blasts can hurt them.'],
-  shields: ['Hostages', 'A named enemy grabs the nearest bystander and hides behind them. Strays hit the hostage first.'],
+  shields: ['Hostages', 'A villain grabs the nearest bystander and hides behind them. Stray shots hit the hostage first.'],
   ruthless: ['Ruthless', 'Enemies sometimes shoot a bystander instead of a hero.']
 }
 const RESULT = { stopped: 'Heroes won', escaped: 'Heroes left', heroes_down: 'Heroes fell', pvp: 'PvP settled', aborted: 'Called off', staff_ended: 'Ended by staff' }
@@ -23,7 +29,7 @@ let me = null, rules = null
 let tab = 'sheets', sel = ''              // from the address
 let chars = null, sheetErr = ''           // every character past the draft stage
 const full = {}                           // whole characters, with their sheets, by id
-let fights = null, fightErr = ''          // fights, deaths, encounters and NPC types
+let fights = null, fightErr = ''          // fights, deaths, encounters and the bestiary
 let note = '', flash = '', actErr = ''    // the note being typed, and what the last button did
 let ownAsk = ''                           // the character whose "your own sheet?" question is showing
 let sure = '', sureT                      // a two-click confirm in progress
@@ -81,7 +87,8 @@ function counts() {
 
 /* ---------- the address ---------- */
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), i = h.indexOf('/'), t = i < 0 ? h : h.slice(0, i)
+  const h = decodeURIComponent(location.hash.slice(1)), i = h.indexOf('/'), was = i < 0 ? h : h.slice(0, i)
+  const t = was === 'types' ? 'bestiary' : was   // the tab's old name, in case of a saved link
   tab = TABS.some(x => x[0] === t) ? t : 'sheets'
   sel = i < 0 ? '' : h.slice(i + 1)
 }
@@ -116,7 +123,7 @@ function loadFights() {
     fightErr = ''; fights = r.data; forms(); paint()
   }).catch(() => { fightErr = 'The site didn’t answer. Trying again shortly.'; paint() })
 }
-// The sheet list keeps the counts right on every tab; fights, encounters and types share one load.
+// The sheet list keeps the counts right on every tab; fights, encounters and the bestiary share one load.
 function load(quiet) {
   const jobs = [loadSheets(), loadFights()]
   if (tab === 'sheets' && sel && chars) jobs.push(loadFull(sel, !quiet))
@@ -187,13 +194,13 @@ function paintQueue() {
     armed.forEach(s => { h += row('#encounters/' + s.id, sel === s.id, s.name, esc(zoneName(s.zone) + ' · ' + POLICY[s.policy.bystanders][0]), tag('Armed', 'p')) })
     h += grp('Not armed', idle.length, true)
     idle.forEach(s => { h += row('#encounters/' + s.id, sel === s.id, s.name, esc(zoneName(s.zone) + (s.used_at ? ' · last ran ' + when(s.used_at) : ' · not run yet'))) })
-  } else if (tab === 'types') {
-    h += '<div class=sd-qacts>' + btn('New type', 'new', 'sm go') + '</div>'
-    const en = fights.npcTypes.filter(t => t.kind !== 'bystander'), by = fights.npcTypes.filter(t => t.kind === 'bystander')
-    h += grp('Enemies', en.length)
-    en.forEach(t => { h += row('#types/' + t.id, sel === t.id, t.name || t.id, esc(t.id) + ' · ' + esc(lineText(t.line, t.kind))) })
-    h += grp('Bystanders', by.length, true)
-    by.forEach(t => { h += row('#types/' + t.id, sel === t.id, t.name || t.id, esc(t.id)) })
+  } else if (tab === 'bestiary') {
+    h += '<div class=sd-qacts>' + btn('New enemy', 'new', 'sm go') + '</div>'
+    GROUPS.forEach(([g, , plural], gi) => {
+      const list = fights.npcTypes.filter(t => t.group === g)
+      h += grp(plural, list.length, gi === GROUPS.length - 1)
+      list.forEach(t => { h += row('#bestiary/' + t.id, sel === t.id, t.name, esc(shortLine(t)), originTag(t)) })
+    })
   }
   $('queue').innerHTML = h
 }
@@ -209,7 +216,7 @@ function paintMain(force) {
   if (!force && key === shown) return
   shown = key
   const keep = document.activeElement && document.activeElement.id === 'sdNote'
-  $('main').innerHTML = tab === 'sheets' ? sheetPanel() : tab === 'fights' ? fightPanel() : tab === 'encounters' ? setupPanel() : typePanel()
+  $('main').innerHTML = tab === 'sheets' ? sheetPanel() : tab === 'fights' ? fightPanel() : tab === 'encounters' ? setupPanel() : entryPanel()
   if (keep && $('sdNote')) { const t = $('sdNote'); t.focus(); t.setSelectionRange(t.value.length, t.value.length) }
 }
 const wait = text => '<p class=sd-wait>' + esc(text) + '</p>'
@@ -347,15 +354,15 @@ function fightPanel() {
     '<div class="sd-tiles two">' + tile('Turn', esc(f.turn || 'Nobody yet')) + tile('Time left', f.turn_ends_s === null ? '–' : f.turn_ends_s + ' s') +
     tile('Waiting on', esc(f.waitingOn.length ? f.waitingOn.join(', ') + ': Toughness roll' : 'Nobody'), 'wide') + '</div></div>'
   h += '<div class="sd-stats three">' + col(f.source === 'pvp' ? 'Fighters' : 'Heroes', heroes) + (f.source === 'pvp' ? '' : col('Enemies', foes) + col('Bystanders', bys)) + '</div>'
-  if (f.noLine.length) h += '<p class=sd-hint>No stat line yet for ' + f.noLine.map(esc).join(', ') + ', so they fight with the default. Add one under NPC types.</p>'
+  if (f.noLine.length) h += '<p class=sd-hint>The game named ' + f.noLine.map(esc).join(', ') + ', which isn’t in the bestiary, so they fight with the default line.</p>'
   h += '<div class="sd-tile sd-log"><div class=sd-lab>Last moves</div>' + (f.log.length ? '<ol>' + f.log.slice().reverse().map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>' : '<p>Nothing yet.</p>') + '</div>'
   return h + '<div class=sd-acts>' + msgs() + '<div class=sd-row-acts>' + sureBtn('End the fight', 'stop:' + f.id) +
     '<span class=sd-hint>Stops it now and files it under Ended as “Ended by staff”.</span></div></div>'
 }
 
 /* ---------- Encounters ---------- */
-function blankSetup() { return { id: '', name: '', zone: '', policy: { bystanders: 'shields', stray: true }, armed: false, spawn: [{ npc: '', kind: 'enemy', count: 3, names: '' }, { npc: '', kind: 'bystander', count: 4, names: '' }] } }
-function blankType() { return { id: '', name: '', kind: 'enemy', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, impervious: 0, attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
+function blankSetup() { return { id: '', name: '', zone: '', policy: { bystanders: 'shields', stray: true }, armed: false, spawn: [{ npc: 'thug', count: 3, names: '' }, { npc: 'bystander', count: 4, names: '' }] } }
+function blankType() { return { id: '', name: '', group: 'grunt', look: '', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, impervious: 0, attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
 // The form follows the address: a fresh copy when you open something else, kept while you type.
 function forms() {
   if (tab === 'encounters' && (!setup || setup.key !== sel)) {
@@ -366,10 +373,10 @@ function forms() {
       if (setup) setup.spawn.forEach(r => { r.names = r.names.join(', ') })
     } else setup = null
   }
-  if (tab === 'types' && (!type || type.key !== sel)) {
+  if (tab === 'bestiary' && (!type || type.key !== sel)) {
     if (sel === 'new') type = Object.assign(blankType(), { key: 'new' })
     else if (sel && fights) {
-      const t = fights.npcTypes.find(z => z.id === sel)
+      const t = entry(sel)
       type = t ? Object.assign(JSON.parse(JSON.stringify(t)), { key: sel, existing: true }) : null
       if (type && type.kind === 'bystander') type.line = Object.assign(blankType().line, { attacks: [] })
     } else type = null
@@ -377,8 +384,8 @@ function forms() {
 }
 function spawnText(s) {
   return s.spawn.map(r => {
-    const t = fights.npcTypes.find(x => x.id === r.npc), name = t ? t.name : r.npc
-    return r.count + ' × ' + name + (r.kind === 'bystander' ? ', bystanders' : '')
+    const t = entry(r.npc), name = t ? t.name : r.npc
+    return r.count + ' × ' + name + ((t ? t.kind : r.kind) === 'bystander' && !/bystander/i.test(name) ? ', bystanders' : '')
   }).join(' · ')
 }
 function setupPanel() {
@@ -392,68 +399,116 @@ function setupPanel() {
     (saved ? '<div class=sd-row-acts>' + (saved.armed ? btn('Disarm', 'arm:' + saved.id + ':0') : btn('Arm it', 'arm:' + saved.id + ':1', 'go')) + sureBtn('Delete', 'delsetup:' + saved.id) + '</div>' : '') + '</div>'
   return h + msgs() + setupForm()
 }
+// Who spawns: picked from the bestiary, never typed.
+function whoSelect(r, i) {
+  let h = '<select data-r="' + i + ':npc" aria-label="Who"><option value="">Pick who</option>'
+  GROUPS.forEach(([g, , plural]) => {
+    const list = fights.npcTypes.filter(t => t.group === g)
+    if (list.length) h += '<optgroup label="' + plural + '">' + list.map(t => '<option value="' + esc(t.id) + '"' + (t.id === r.npc ? ' selected' : '') + '>' +
+      esc(t.name + (t.kind === 'bystander' ? '' : ' · Tough ' + t.line.tough)) + '</option>').join('') + '</optgroup>'
+  })
+  // A row saved before the bestiary, or one whose entry has been deleted since.
+  if (r.npc && !entry(r.npc)) h += '<option value="' + esc(r.npc) + '" selected>' + esc(r.npc) + ' (not in the bestiary)</option>'
+  return h + '</select>'
+}
+// Zones the game has now, plus the one this encounter already has if the game dropped it.
+const zonesNow = () => fights.zones.filter(z => z.active || (setup && z.id === setup.zone))
+function zoneSelect() {
+  const zs = zonesNow()
+  if (!zs.length && !setup.zone) return '<select data-f="zone" disabled><option value="">No zones from the game yet</option></select>'
+  return '<select data-f="zone"><option value="">Pick a zone</option>' +
+    zs.map(z => '<option value="' + esc(z.id) + '"' + (z.id === setup.zone ? ' selected' : '') + '>' + esc(z.name + (z.district ? ' · ' + z.district : '') + (z.active ? '' : ' (gone from the game)')) + '</option>').join('') +
+    (setup.zone && !zs.some(z => z.id === setup.zone) ? '<option value="' + esc(setup.zone) + '" selected>' + esc(setup.zone) + ' (not in the game’s list)</option>' : '') + '</select>'
+}
 function setupForm() {
-  const ids = fights.npcTypes.map(t => t.id)
-  const zoneField = fights.zones.length
-    ? '<select data-f="zone"><option value="">Pick a zone</option>' + fights.zones.map(z => '<option value="' + esc(z.id) + '"' + (z.id === setup.zone ? ' selected' : '') + '>' + esc(z.name + (z.district ? ' · ' + z.district : '') + (z.active ? '' : ' (gone from the game)')) + '</option>').join('') + '</select>'
-    : '<input data-f="zone" value="' + esc(setup.zone) + '" placeholder="bank_main">'
-  let h = '<div class=form><div class=fgrid><label><span>Name</span><input data-f="name" value="' + esc(setup.name) + '" maxlength=80 placeholder="First National hold-up"></label>' +
-    '<label><span>Zone</span>' + zoneField + '</label></div>' +
-    (fights.zones.length ? '' : '<p class=hint>The game sends its zone list when the server starts. Until then, type the zone id the game uses.</p>') +
-    '<div class=rows><div class="rowhead s"><span>NPC type</span><span>Who</span><span>How many</span><span>Names, comma-separated (optional)</span><span></span></div>'
+  let h = '<div class="form two wide"><div class=fcol><div class=fgrid><label><span>Name</span><input data-f="name" value="' + esc(setup.name) + '" maxlength=80 placeholder="First National hold-up"></label>' +
+    '<label><span>Zone</span>' + zoneSelect() + '</label></div>' +
+    (fights.zones.some(z => z.active) ? '' : '<p class=hint>The game sends its zones when the server starts. A new encounter can’t be saved until it has.</p>') +
+    '<div class=rows><div class="rowhead s"><span>Who</span><span>How many</span><span>Names, comma-separated (optional)</span><span></span></div>'
   setup.spawn.forEach((r, i) => {
-    h += '<div class=srow><input list=npcIds data-r="' + i + ':npc" value="' + esc(r.npc) + '" placeholder="npc_thug">' +
-      '<select data-r="' + i + ':kind"><option value=enemy' + (r.kind === 'enemy' ? ' selected' : '') + '>Enemies</option><option value=bystander' + (r.kind === 'bystander' ? ' selected' : '') + '>Bystanders</option></select>' +
-      '<input type=number min=1 max=30 data-r="' + i + ':count" value="' + esc(r.count) + '">' +
-      '<input data-r="' + i + ':names" value="' + esc(r.names) + '" placeholder="' + (r.kind === 'bystander' ? 'Ms. Ortiz, the teller' : 'Vic Lomax') + '">' +
+    const t = entry(r.npc)
+    h += '<div class=srow>' + whoSelect(r, i) +
+      '<input type=number min=1 max=30 data-r="' + i + ':count" value="' + esc(r.count) + '" aria-label="How many">' +
+      '<input data-r="' + i + ':names" value="' + esc(r.names) + '" placeholder="' + (t && t.kind === 'bystander' ? 'Ms. Ortiz, the teller' : 'Benny, Sal') + '" aria-label="Names">' +
       '<button type=button class=x data-act="rmrow:' + i + '" title="Remove">×</button></div>'
   })
-  h += '<datalist id=npcIds>' + ids.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
-    '<div class=formActs>' + btn('+ Add a row', 'addrow', 'sm quiet') + '</div></div>' +
-    '<div class=rows><span class=k>Bystanders</span><div class=seg>' + Object.keys(POLICY).map(k => '<button type=button data-act="policy:' + k + '" class="' + (setup.policy.bystanders === k ? 'on' : '') + '">' + POLICY[k][0] + '</button>').join('') + '</div>' +
+  h += '<div class=formActs>' + btn('+ Add a row', 'addrow', 'sm quiet') + '</div></div></div>' +
+    '<div class=fcol><span class=k>Bystanders</span><div class=seg>' + Object.keys(POLICY).map(k => '<button type=button data-act="policy:' + k + '" class="' + (setup.policy.bystanders === k ? 'on' : '') + '">' + POLICY[k][0] + '</button>').join('') + '</div>' +
     '<p class=hint>' + esc(POLICY[setup.policy.bystanders][1]) + '</p>' +
     '<label class=check><input type=checkbox data-f="stray"' + (setup.policy.stray ? ' checked' : '') + '>Stray shots: a ranged miss by 5 or more hits a bystander within 2 m</label>' +
-    '<label class=check><input type=checkbox data-f="armed"' + (setup.armed ? ' checked' : '') + '>Armed: starts when a player walks into the zone</label></div>' +
+    '<label class=check><input type=checkbox data-f="armed"' + (setup.armed ? ' checked' : '') + '>Armed: starts when a player walks into the zone</label>' +
     (setup.err ? '<div class=ferr>' + esc(setup.err) + '</div>' : '') +
-    '<div class=formActs>' + btn(setup.id ? 'Save changes' : 'Save', 'savesetup', 'go') + (setup.id ? btn('Undo changes', 'resetsetup', 'quiet') : '') + '</div></div>'
+    '<div class=formActs>' + btn(setup.id ? 'Save changes' : 'Save', 'savesetup', 'go') + (setup.id ? btn('Undo changes', 'resetsetup', 'quiet') : '') + '</div></div></div>'
   return h
 }
 
-/* ---------- NPC types ---------- */
+/* ---------- Bestiary ---------- */
+const entry = id => fights ? fights.npcTypes.find(t => t.id === id) : undefined
+const originTag = t => t.stock ? tag(t.edited ? 'Stock, edited' : 'Stock') : tag('Custom', 'p')
+const noRoll = a => a.range === 'area' || a.range === 'perception'
 function lineText(l, kind) {
   if (kind === 'bystander') return 'Minion · Toughness 0 · no attacks'
   return (l.minion ? 'Minion · ' : '') + 'Tough ' + l.tough + (l.impervious ? ' (Impervious ' + l.impervious + ')' : '') + ' · Dodge ' + l.dodge + ' · Parry ' + l.parry + (l.attacks.length ? ' · ' + l.attacks.map(a => a.name + ' ' + sgn(a.bonus) + '/' + a.rank).join(', ') : ' · no attacks')
 }
-function typePanel() {
+// One line for the list: how tough they are and the attack that hits hardest.
+function shortLine(t) {
+  if (t.kind === 'bystander') return 'Toughness 0 · no attacks'
+  const a = t.line.attacks.reduce((best, x) => (!best || x.rank >= best.rank ? x : best), null)
+  return 'Tough ' + t.line.tough + (a ? ' · ' + a.name + (noRoll(a) ? '' : ' ' + sgn(a.bonus)) + ', rank ' + a.rank : ' · no attacks')
+}
+const headWho = () => type.group === 'bystander' ? 'Toughness 0 · no attacks' : ['Toughness', 'Dodge', 'Parry'].map((w, i) => w + ' ' + (Number(type.line[['tough', 'dodge', 'parry'][i]]) || 0)).join(' · ')
+// The big name and the line under it follow what's being typed.
+function headLive() {
+  if ($('sdName')) $('sdName').textContent = type.name || 'New enemy'
+  if ($('sdWho')) $('sdWho').textContent = headWho()
+}
+function lookSelect() {
+  const cur = type.look || '', ls = fights.looks.filter(l => l.active || l.id === cur)
+  if (!ls.length && !cur) return '<select data-t="look" disabled><option value="">No looks from the game yet</option></select>'
+  const opt = l => '<option value="' + esc(l.id) + '"' + (l.id === cur ? ' selected' : '') + '>' + esc(l.name + (l.active ? '' : ' (gone from the game)')) + '</option>'
+  const part = (label, list) => list.length ? '<optgroup label="' + label + '">' + list.map(opt).join('') + '</optgroup>' : ''
+  return '<select data-t="look"><option value="">None picked</option>' +
+    part('Enemies', ls.filter(l => l.kind === 'enemy')) + part('Bystanders', ls.filter(l => l.kind === 'bystander')) + part('Others', ls.filter(l => l.kind !== 'enemy' && l.kind !== 'bystander')) +
+    (cur && !ls.some(l => l.id === cur) ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + ' (not in the game’s list)</option>' : '') + '</select>'
+}
+function entryPanel() {
   if (!fights) return wait(fightErr || 'Loading…')
-  const def = '<p class=sd-hint>The game can spawn any NPC id. One with no line here fights as: ' + esc(lineText(fights.defaults.enemy, 'enemy')) + '.</p>'
-  if (!type) return empty(sel ? 'Not found' : 'Pick a type', sel ? 'That type was deleted.' : 'Each NPC id the game spawns can have its own stat line. Pick one on the left, or add a new one.', btn('New type', 'new', 'go')) + def
-  const l = type.line, num = (k, lab) => '<label><span>' + lab + '</span><input type=number min=0 max=20 data-l="' + k + '" value="' + esc(l[k] == null ? 0 : l[k]) + '"></label>'
-  let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(type.kind === 'bystander' ? 'Bystander' : 'Enemy', type.kind === 'bystander' ? 'g' : 'r') +
-    '<span>' + esc(type.existing ? 'Game id ' + type.id : 'Not saved yet') + '</span></div><div class=sd-name>' + esc(type.name || type.id || 'New type') + '</div></div>' +
-    (type.existing ? '<div class=sd-row-acts>' + sureBtn('Delete', 'deltype:' + type.id) + '</div>' : '') + '</div>' + msgs() +
-    '<div class=form><div class=fgrid><label><span>Game id</span><input data-t="id" value="' + esc(type.id) + '" placeholder="npc_thug"' + (type.existing ? ' readonly' : '') + '></label>' +
-    '<label><span>Shown as</span><input data-t="name" value="' + esc(type.name) + '" placeholder="Thug" maxlength=60></label></div>' +
-    '<div class=rows><span class=k>Who</span><div class=seg>' +
-    '<button type=button data-act="kind:enemy" class="' + (type.kind === 'enemy' ? 'on' : '') + '">Enemy</button><button type=button data-act="kind:bystander" class="' + (type.kind === 'bystander' ? 'on' : '') + '">Bystander</button></div></div>'
-  if (type.kind === 'bystander') {
-    h += '<p class=hint>Bystanders are always minions with Toughness 0: one failed roll and they’re down.</p>'
-  } else {
-    h += '<div class="fgrid seven rows">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + num('impervious', 'Impervious') + '</div>' + '<p class=hint>Impervious: a hit whose rank is half this or less (rounded up) does nothing to them, unless the attack is Penetrating. Leave it at 0 for none.</p>' +
-      '<label class=check><input type=checkbox data-l="minion"' + (l.minion ? ' checked' : '') + '>Minion: any failed Toughness roll takes them out</label>' +
-      '<div class=rows><div class="rowhead a"><span>Attack</span><span>Bonus</span><span>Rank</span><span>Range</span><span>Radius m</span><span></span></div>'
+  const def = '<p class=sd-hint>An enemy the game spawns that isn’t in the bestiary fights as: ' + esc(lineText(fights.defaults.enemy, 'enemy')) + '.</p>'
+  if (!type) return empty(sel ? 'Not found' : 'Pick an entry', sel ? 'That entry was deleted.' : 'Pick one on the left to see its numbers or change them, or make a new enemy.', btn('New enemy', 'new', 'go')) + def
+  const saved = type.existing ? entry(type.id) : null
+  const G = GROUPS.find(g => g[0] === type.group) || GROUPS[0], by = type.group === 'bystander', l = type.line
+  const num = (k, lab) => '<label><span>' + lab + '</span><input type=number min=0 max=20 data-l="' + k + '" value="' + esc(l[k] == null ? 0 : l[k]) + '"></label>'
+  const used = saved ? fights.setups.filter(s => s.spawn.some(r => r.npc === saved.id)).map(s => s.name) : []
+  const from = !saved ? 'Not saved yet'
+    : saved.stock ? 'From the rulebook' + (saved.edited ? ', changed ' + when(saved.updated_at) : '') + ' · power level ' + saved.pl
+    : 'Changed ' + when(saved.updated_at)
+  let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(G[1], G[3]) + (saved ? originTag(saved) : tag('Custom', 'p')) + '<span>' + esc(from) + '</span></div>' +
+    '<div class=sd-name id=sdName>' + esc(type.name || 'New enemy') + '</div><div class=sd-who id=sdWho>' + esc(headWho()) + '</div></div>' +
+    '<div class=sd-side>' + (used.length ? tile('In ' + (used.length === 1 ? '1 encounter' : used.length + ' encounters'), used.slice(0, 4).map(esc).join('<br>') + (used.length > 4 ? '<br>and ' + (used.length - 4) + ' more' : '')) : '') +
+    (saved && !saved.stock ? '<div class=sd-row-acts>' + sureBtn('Delete', 'deltype:' + saved.id) + '</div>' : '') + '</div></div>' + msgs() +
+    '<div class="form two"><div class=fcol><label><span>Name</span><input data-t="name" value="' + esc(type.name) + '" placeholder="Vic Lomax" maxlength=60></label>' +
+    '<div class=rows><span class=k>Group</span><div class=seg>' + GROUPS.map(g => '<button type=button data-act="group:' + g[0] + '" class="' + (type.group === g[0] ? 'on' : '') + '">' + g[1] + '</button>').join('') + '</div>' +
+    '<p class=hint>' + esc(G[4]) + '</p></div>' +
+    '<div class=rows><label><span>Looks like</span>' + lookSelect() + '</label>' +
+    '<p class=hint>' + (fights.looks.some(l => l.active) ? 'What the game spawns for this entry. With none picked, it uses a stand-in.' : 'The game sends its list of looks when the server starts.') + '</p></div></div><div class=fcol>'
+  if (by) h += '<p class=hint>Bystanders have no numbers to set.</p>'
+  else {
+    h += '<div class="fgrid four">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + num('impervious', 'Impervious') + '</div>' +
+      '<p class=hint>Impervious: a hit of half this rank or less (rounded up) does nothing, unless it’s Penetrating.</p>' +
+      '<div class=rows><div class="rowhead a"><span>Attack</span><span>To hit</span><span>Rank</span><span>Range</span><span>Radius m</span><span></span></div>'
     l.attacks.forEach((a, i) => {
-      h += '<div class=arow><input data-a="' + i + ':name" value="' + esc(a.name) + '" maxlength=40>' +
-        '<input type=number min=-5 max=20 data-a="' + i + ':bonus" value="' + esc(a.bonus) + '">' +
-        '<input type=number min=0 max=20 data-a="' + i + ':rank" value="' + esc(a.rank) + '">' +
-        '<select data-a="' + i + ':range">' + RANGES.map(([k, t]) => '<option value=' + k + (a.range === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
-        '<input type=number min=1 max=60 data-a="' + i + ':radius_m" value="' + esc(a.range === 'area' ? (a.radius_m || 9) : '') + '"' + (a.range === 'area' ? '' : ' disabled') + '>' +
+      h += '<div class=arow><input data-a="' + i + ':name" value="' + esc(a.name) + '" maxlength=40 aria-label="Attack name">' +
+        '<input type=number min=-5 max=20 data-a="' + i + ':bonus" value="' + esc(noRoll(a) ? '' : a.bonus) + '" aria-label="To hit"' + (noRoll(a) ? ' disabled title="Area and Perception attacks don’t roll to hit"' : '') + '>' +
+        '<input type=number min=0 max=20 data-a="' + i + ':rank" value="' + esc(a.rank) + '" aria-label="Rank">' +
+        '<select data-a="' + i + ':range" aria-label="Range">' + RANGES.map(([k, t]) => '<option value=' + k + (a.range === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+        '<input type=number min=1 max=60 data-a="' + i + ':radius_m" value="' + esc(a.range === 'area' ? (a.radius_m || 9) : '') + '" aria-label="Radius in metres"' + (a.range === 'area' ? '' : ' disabled') + '>' +
         '<button type=button class=x data-act="rmatk:' + i + '" title="Remove">×</button></div>'
     })
     h += (l.attacks.length < 4 ? '<div class=formActs>' + btn('+ Add an attack', 'addatk', 'sm quiet') + '</div>' : '') + '</div>'
   }
   return h + (type.err ? '<div class=ferr>' + esc(type.err) + '</div>' : '') +
-    '<div class=formActs>' + btn('Save', 'savetype', 'go') + (type.existing ? btn('Undo changes', 'resettype', 'quiet') : '') + '</div></div>' + def
+    '<div class=formActs>' + btn(type.existing ? 'Save changes' : 'Save', 'savetype', 'go') + (type.existing ? btn('Undo changes', 'resettype', 'quiet') : '') +
+    (saved && saved.stock && saved.edited ? sureBtn('Back to the book’s numbers', 'resetstock:' + saved.id, 'quiet') : '') + '</div></div></div>' + def
 }
 
 /* ---------- typing ---------- */
@@ -461,7 +516,7 @@ document.addEventListener('input', e => { readField(e.target) })
 document.addEventListener('change', e => {
   const t = e.target
   readField(t)
-  if ((t.dataset.r && t.dataset.r.endsWith(':kind')) || (t.dataset.a && t.dataset.a.endsWith(':range'))) paintMain(true)
+  if ((t.dataset.r && t.dataset.r.endsWith(':npc')) || (t.dataset.a && t.dataset.a.endsWith(':range'))) paintMain(true)
 })
 function readField(t) {
   const d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value
@@ -471,6 +526,10 @@ function readField(t) {
   if (d.t && type) type[d.t] = v
   if (d.l && type) type.line[d.l] = t.type === 'checkbox' ? v : Number(v)
   if (d.a && type) { const [i, k] = d.a.split(':'); type.line.attacks[i][k] = k === 'name' || k === 'range' ? v : Number(v) }
+  if (type && (d.t === 'name' || d.l)) headLive()
+  // A form's complaint goes once the form is being fixed.
+  const f = (d.f || d.r) ? setup : (d.t || d.l || d.a) ? type : null
+  if (f && f.err) { f.err = ''; document.querySelector('#main .form .ferr')?.remove() }
 }
 
 /* ---------- buttons ---------- */
@@ -478,7 +537,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]')
   if (!b || b.disabled) return
   const act = b.dataset.act, [a, x, y] = act.split(':')
-  if (['end', 'stop', 'dead', 'delsetup', 'deltype'].includes(a) && !(a === 'end' && x === 'keep') && sure !== act) {
+  if (['end', 'stop', 'dead', 'delsetup', 'deltype', 'resetstock'].includes(a) && !(a === 'end' && x === 'keep') && sure !== act) {
     sure = act; clearTimeout(sureT); sureT = setTimeout(() => { sure = ''; paintMain() }, 4000); paintMain(); return
   }
   sure = ''; clearTimeout(sureT)
@@ -527,16 +586,16 @@ function run(a, x, y, el) {
     return api('POST', '/api/characters/' + encodeURIComponent(x) + '/end', { decision: 'dead', note: 'Died in a fight' + (d && d.death.name ? ': ' + d.death.name : '') + '.' })
       .then(r => done(r, 'Death confirmed. The sheet is under Past characters now.'))
   }
-  // Encounters and NPC types
+  // Encounters and the bestiary
   if (a === 'new') { location.hash = tab + '/new'; return }
   if (a === 'arm') { busy(el); return api('POST', '/api/staff/setups', { id: x, armed: y === '1' }).then(r => done(r, y === '1' ? 'Armed. It starts when a player walks into the zone.' : 'Disarmed.', () => { if (setup) setup.armed = y === '1' })) }
   if (a === 'delsetup') return fetch('/api/staff/setups?id=' + encodeURIComponent(x), { method: 'DELETE', credentials: 'same-origin' }).then(() => { setup = null; location.hash = 'encounters' })
-  if (a === 'addrow') { setup.spawn.push({ npc: '', kind: 'enemy', count: 1, names: '' }); return paintMain(true) }
+  if (a === 'addrow') { setup.spawn.push({ npc: '', count: 1, names: '' }); return paintMain(true) }
   if (a === 'rmrow') { setup.spawn.splice(Number(x), 1); return paintMain(true) }
   if (a === 'policy') { setup.policy.bystanders = x; return paintMain(true) }
   if (a === 'resetsetup') { setup = null; forms(); return paintMain(true) }
   if (a === 'savesetup') {
-    const body = { name: setup.name, zone: setup.zone, policy: setup.policy, armed: !!setup.armed, spawn: setup.spawn.map(r => ({ npc: String(r.npc).trim(), kind: r.kind, count: Number(r.count) || 1, names: String(r.names || '') })) }
+    const body = { name: setup.name, zone: setup.zone, policy: setup.policy, armed: !!setup.armed, spawn: setup.spawn.map(r => ({ npc: r.npc, count: Number(r.count) || 1, names: String(r.names || '') })) }
     if (setup.id) body.id = setup.id
     busy(el)
     return api('POST', '/api/staff/setups', body).then(r => {
@@ -546,9 +605,9 @@ function run(a, x, y, el) {
       return loadFights().then(() => { if (sel !== id) location.hash = 'encounters/' + id; else { forms(); paintMain(true) } })
     })
   }
-  if (a === 'kind') {
-    type.kind = x
-    if (x === 'enemy' && !type.line.attacks.length) type.line.attacks.push({ name: 'Strike', bonus: 3, rank: 2, range: 'close' })
+  if (a === 'group') {
+    type.group = x
+    if (x !== 'bystander' && !type.line.attacks.length) type.line.attacks.push({ name: 'Strike', bonus: 3, rank: 2, range: 'close' })
     return paintMain(true)
   }
   if (a === 'addatk') { type.line.attacks.push({ name: 'Attack', bonus: 3, rank: 2, range: 'close' }); return paintMain(true) }
@@ -556,14 +615,26 @@ function run(a, x, y, el) {
   if (a === 'resettype') { type = null; forms(); return paintMain(true) }
   if (a === 'savetype') {
     busy(el)
-    return api('POST', '/api/staff/npc-types', { id: String(type.id).trim(), name: type.name, kind: type.kind, line: type.line }).then(r => {
+    const body = { name: type.name, group: type.group, look: type.look || '', line: type.line }
+    if (type.existing) body.id = type.id
+    return api('POST', '/api/staff/npc-types', body).then(r => {
       if (!r.ok) { type.err = r.data.error || 'Not saved.'; return paintMain(true) }
       const id = r.data.type.id
       type = null; flash = 'Saved.'
-      return loadFights().then(() => { if (sel !== id) location.hash = 'types/' + id; else { forms(); paintMain(true) } })
+      return loadFights().then(() => { if (sel !== id) location.hash = 'bestiary/' + id; else { forms(); paintMain(true) } })
     })
   }
-  if (a === 'deltype') return fetch('/api/staff/npc-types?id=' + encodeURIComponent(x), { method: 'DELETE', credentials: 'same-origin' }).then(() => { type = null; location.hash = 'types' })
+  // Deleting one staff made is refused while an encounter still uses it. For a stock entry it puts the book's numbers back.
+  if (a === 'deltype' || a === 'resetstock') {
+    busy(el)
+    return api('DELETE', '/api/staff/npc-types?id=' + encodeURIComponent(x)).then(r => {
+      if (!r.ok) { actErr = r.data.error || 'That didn’t go through. Try again.'; return paintMain(true) }
+      type = null; actErr = ''
+      if (a === 'deltype') { location.hash = 'bestiary'; return loadFights() }
+      flash = 'Back to the book’s numbers.'
+      return loadFights().then(() => { forms(); paintMain(true) })
+    })
+  }
 }
 
 /* ---------- start ---------- */

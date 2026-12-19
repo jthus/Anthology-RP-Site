@@ -1,7 +1,8 @@
 import { requireUser } from '../../../lib/server.js';
-import { json, fail, readJson, newId } from '../../../lib/battle-db.js';
+import { json, fail, readJson, newId, bestiary } from '../../../lib/battle-db.js';
 
 // Staff: encounters they build for a game zone. Armed, one starts when a player walks into that zone.
+// The zone comes from the list the game sent, and every row names a bestiary entry.
 export async function onRequestPost({ request, env }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
   if (!u.me.staff) return fail(403, 'Only staff can do this.');
@@ -19,14 +20,23 @@ export async function onRequestPost({ request, env }) {
   const name = String(b.name || '').trim().slice(0, 80);
   const zone = String(b.zone || '').trim().slice(0, 64);
   if (!name) return fail(400, 'Give the encounter a name.');
-  if (!/^[A-Za-z0-9_.:-]+$/.test(zone)) return fail(400, 'Pick the game zone it happens in.');
-  const spawn = (Array.isArray(b.spawn) ? b.spawn : []).slice(0, 20).map(r => ({
-    npc: String(r.npc || '').trim().slice(0, 64),
-    kind: r.kind === 'bystander' ? 'bystander' : 'enemy',
+  if (!zone) return fail(400, 'Pick the zone it happens in.');
+  if (!await env.DB.prepare('SELECT id FROM zones WHERE id = ? AND active = 1').bind(zone).first()) {
+    // A zone the game has dropped, or one typed in before the list, stays on an encounter that already had it.
+    const old = b.id ? await env.DB.prepare('SELECT zone FROM battle_setups WHERE id = ?').bind(String(b.id)).first() : null;
+    if (!old || old.zone !== zone) return fail(400, 'Pick the zone from the list. The game sends its zones when the server starts.');
+  }
+  const entries = Object.create(null);
+  for (const e of await bestiary(env)) entries[e.id] = e;
+  const rows = (Array.isArray(b.spawn) ? b.spawn : []).slice(0, 20).filter(r => r && typeof r === 'object');
+  if (rows.some(r => !entries[String(r.npc || '')])) return fail(400, 'Pick who spawns in every row.');
+  const spawn = rows.map(r => ({
+    npc: String(r.npc),
+    kind: entries[String(r.npc)].kind,
     count: Math.max(1, Math.min(30, Math.round(Number(r.count) || 1))),
     label: String(r.label || '').trim().slice(0, 60),
     names: (Array.isArray(r.names) ? r.names : String(r.names || '').split(',')).map(s => String(s).trim().slice(0, 60)).filter(Boolean).slice(0, 30)
-  })).filter(r => /^[A-Za-z0-9_.:-]+$/.test(r.npc));
+  }));
   if (!spawn.some(r => r.kind === 'enemy')) return fail(400, 'Add at least one enemy.');
   const total = spawn.reduce((n, r) => n + r.count, 0);
   if (total > 60) return fail(400, 'That’s ' + total + ' NPCs. Keep it to 60 or fewer.');
