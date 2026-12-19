@@ -6,6 +6,13 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
 //   POST positions        {"pos":{"<id>":[x,y,z]}}  where people stand now (Unreal cm, +X north, +Y east); any or all
 //                         of them. A hero past their walk or off their turn comes back in {"put_back":{"<id>":[x,y,z]}}
+//                         A hero's reach on their turn is their walk along the ground (height not counted) or, with
+//                         Flight on or a leap or teleport, that power's distance in a straight line.
+//   POST fell             {"id":"<actor id>","m":12.5,"pos":[x,y,z]}  someone dropped m metres and landed (pos optional:
+//                         where). Any time, on anyone's turn. Send it after a "falls" event (a flyer who can't stay
+//                         up) once you've put them on the ground, and for any other real fall. The site works out the
+//                         damage and answers {"ok","fell","m","rank","prone"}; rank 0 means unhurt. Don't send a
+//                         hero's own jump inside their Leaping distance: that isn't a fall.
 //   POST leave            {"steamid"}  a player walked out of the zone
 //   POST abort            {"reason"}   call the fight off (server restart, crash)
 export async function onRequestGet({ request, env, params }) {
@@ -37,6 +44,7 @@ async function roster(env, id) {
     actors: Object.values(st.actors).map(a => ({
       id: a.id, kind: a.kind, npc: a.npc || null, look: a.look || null, name: a.name, minion: !!a.minion,
       down: !!a.down, gone: !!a.gone, cleared: !!a.cleared, pending: !!a.pending, heldBy: a.heldBy || null,
+      flying: B.flying(a), prone: !!a.prone,
       pos: pos[a.id] || null
     }))
   });
@@ -83,6 +91,23 @@ export async function onRequestPost({ request, env, params }) {
     });
     if (r.error) return r.error;
     return json({ ok: true, added, status: r.st.status, round: r.st.round });
+  }
+
+  if (params.action === 'fell') {
+    const who = String(b.id || '');
+    if (!SAFE_ID.test(who)) return fail(400, 'id must be someone in the fight');
+    const m = Number(b.m);
+    if (!isFinite(m) || m < 0 || m > 100000) return fail(400, 'm must be the metres fallen');
+    // Where they landed isn't a walk, so it's saved as it is.
+    const landed = b.pos ? mergePos({}, { [who]: b.pos })[who] : null;
+    let out = null;
+    const r = await runBattle(env, id, (st, ctx) => {
+      out = B.fall(st, who, m, ctx);
+      if (out.error) return out;
+      if (landed) ctx.pos[who] = landed;
+    });
+    if (r.error) return r.error;
+    return json(Object.assign({ ok: true }, out));
   }
 
   if (params.action === 'leave') {

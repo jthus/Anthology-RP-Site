@@ -11,6 +11,11 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              {"at":[east_m,north_m,up_m]} (up_m below zero is down); with two numbers it's centred at the hero's height.
 //   activate   {"power":"a3"} or {"power":"d0"}  switch on a power with Activation (a move action or the standard action,
 //              as its "activate" field says), or bring back a Concentration power that dropped (standard action)
+//              {"power":"m0"}  switch on a movement power from you.moves: Flight, or any with a flaw that has to be
+//              paid (free unless its "activate" field says "move" or "standard"). A leap or teleport like that is on
+//              for this turn only. One try per power per turn.
+//   deactivate {"power":"m0"}  switch a lasting movement power off (free). Stop flying in the air and you fall.
+//   stand      {}  get up from prone with your move action; {"quick":true} tries Acrobatics against 20 to do it for free
 //   toughness  {}  roll your Toughness against the hit you just took (or the defense the prompt names)
 //   reroll     {}  spend a Hero Point: roll again, keep the better, 1–10 counts as 11–20
 //   accept     {}  take the result
@@ -21,8 +26,10 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // Send "round":N (the fight's round when the player chose) with any of these: if that turn already ended, the
 // call is refused instead of landing on the next one. A result with "turn_over":true ended the turn by itself.
 // Moving itself isn't a call: the game reports positions, and walking back to where a move began takes it back.
+// you.moves lists how the hero can move and how far each way goes this turn; turn.walk_m is the walk (Speed
+// counted in) and turn.fly_m the flight, when they are flying.
 // The fight's view (you.attacks, you.powers) says which attacks are ready, and what each extra and flaw does.
-const ACTIONS = ['attack', 'area', 'activate', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'double-move', 'end-turn'];
+const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'double-move', 'end-turn'];
 
 export async function onRequestPost({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
