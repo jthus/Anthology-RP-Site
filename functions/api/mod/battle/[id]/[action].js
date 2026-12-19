@@ -4,7 +4,8 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //   GET  events?since=N   what happened since event N (play it out in the world)
 //   GET  roster           everyone in the fight, their state and last position
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
-//   POST positions        {"pos":{"<id>":[x,y,z]}}  where everyone stands now (Unreal cm, +X north, +Y east)
+//   POST positions        {"pos":{"<id>":[x,y,z]}}  where people stand now (Unreal cm, +X north, +Y east); any or all
+//                         of them. A hero past their walk or off their turn comes back in {"put_back":{"<id>":[x,y,z]}}
 //   POST leave            {"steamid"}  a player walked out of the zone
 //   POST abort            {"reason"}   call the fight off (server restart, crash)
 export async function onRequestGet({ request, env, params }) {
@@ -51,9 +52,13 @@ export async function onRequestPost({ request, env, params }) {
     const row = await loadBattle(env, id);
     if (!row) return fail(404, 'No fight here.');
     if (row.status !== 'running') return json({ ok: true, status: 'ended' });
-    const pos = mergePos(JSON.parse(row.pos || '{}'), b.pos);
+    // A hero reported past their walk, or moving off their turn, keeps the spot the site had.
+    // The reply lists those spots under put_back, so the game can move them there.
+    const had = JSON.parse(row.pos || '{}');
+    const w = B.checkWalk(B.load(row.state), mergePos({}, b.pos), had);
+    const pos = Object.assign({}, had, w.keep);
     await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), Date.now(), id).run();
-    return json({ ok: true });
+    return json(Object.keys(w.back).length ? { ok: true, put_back: w.back, why: w.why } : { ok: true });
   }
 
   if (params.action === 'spawned') {
