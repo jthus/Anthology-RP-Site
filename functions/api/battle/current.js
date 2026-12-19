@@ -6,7 +6,7 @@ import { B, json, fightOf, runBattle } from '../../../lib/battle-db.js';
 // landed on ("target"), an attack's "range" (close, ranged, perception or area) and the rest. The game's
 // overlay picks its animations from those. A blast's centre is "center", [x, y, z] in the game's cm.
 const LOG_FIELDS = ['actor', 'target', 'attack', 'range', 'hit', 'crit', 'multi', 'power', 'mode', 'why', 'm', 'rank',
-  'off', 'quick', 'ok', 'clear', 'result', 'works', 'radius_m', 'to', 'bystander', 'round'];
+  'off', 'quick', 'ok', 'clear', 'result', 'works', 'radius_m', 'to', 'bystander', 'round', 'walk_m', 'fly_m', 'move_m'];
 function logLine(e) {
   const o = { seq: e.seq, type: e.type, text: e.text };
   for (const k of LOG_FIELDS) if (e[k] !== undefined && e[k] !== null) o[k] = e[k];
