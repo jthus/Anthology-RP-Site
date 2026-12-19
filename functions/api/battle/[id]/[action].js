@@ -7,6 +7,8 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              one roll each, −1 per target to every roll) or split_max (Split: one roll, the rank shared out;
 //              "split":[3,2] says how, or it's shared evenly). An attack with both takes "mode":"split" or "spray".
 //   area       {"attack":"a2","center":"thug_1"} or {"at":[east_m,north_m]}; add "confirm":true to fire (without it you get a preview)
+//              A blast is a ball, so height counts. For a spot higher or lower than the hero stands, send
+//              {"at":[east_m,north_m,up_m]} (up_m below zero is down); with two numbers it's centred at the hero's height.
 //   activate   {"power":"a3"} or {"power":"d0"}  switch on a power with Activation (a move action or the standard action,
 //              as its "activate" field says), or bring back a Concentration power that dropped (standard action)
 //   toughness  {}  roll your Toughness against the hit you just took (or the defense the prompt names)
