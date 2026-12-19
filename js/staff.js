@@ -355,7 +355,7 @@ function fightPanel() {
 
 /* ---------- Encounters ---------- */
 function blankSetup() { return { id: '', name: '', zone: '', policy: { bystanders: 'shields', stray: true }, armed: false, spawn: [{ npc: '', kind: 'enemy', count: 3, names: '' }, { npc: '', kind: 'bystander', count: 4, names: '' }] } }
-function blankType() { return { id: '', name: '', kind: 'enemy', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
+function blankType() { return { id: '', name: '', kind: 'enemy', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, impervious: 0, attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
 // The form follows the address: a fresh copy when you open something else, kept while you type.
 function forms() {
   if (tab === 'encounters' && (!setup || setup.key !== sel)) {
@@ -422,13 +422,13 @@ function setupForm() {
 /* ---------- NPC types ---------- */
 function lineText(l, kind) {
   if (kind === 'bystander') return 'Minion · Toughness 0 · no attacks'
-  return (l.minion ? 'Minion · ' : '') + 'Tough ' + l.tough + ' · Dodge ' + l.dodge + ' · Parry ' + l.parry + (l.attacks.length ? ' · ' + l.attacks.map(a => a.name + ' ' + sgn(a.bonus) + '/' + a.rank).join(', ') : ' · no attacks')
+  return (l.minion ? 'Minion · ' : '') + 'Tough ' + l.tough + (l.impervious ? ' (Impervious ' + l.impervious + ')' : '') + ' · Dodge ' + l.dodge + ' · Parry ' + l.parry + (l.attacks.length ? ' · ' + l.attacks.map(a => a.name + ' ' + sgn(a.bonus) + '/' + a.rank).join(', ') : ' · no attacks')
 }
 function typePanel() {
   if (!fights) return wait(fightErr || 'Loading…')
   const def = '<p class=sd-hint>The game can spawn any NPC id. One with no line here fights as: ' + esc(lineText(fights.defaults.enemy, 'enemy')) + '.</p>'
   if (!type) return empty(sel ? 'Not found' : 'Pick a type', sel ? 'That type was deleted.' : 'Each NPC id the game spawns can have its own stat line. Pick one on the left, or add a new one.', btn('New type', 'new', 'go')) + def
-  const l = type.line, num = (k, lab) => '<label><span>' + lab + '</span><input type=number min=0 max=20 data-l="' + k + '" value="' + esc(l[k]) + '"></label>'
+  const l = type.line, num = (k, lab) => '<label><span>' + lab + '</span><input type=number min=0 max=20 data-l="' + k + '" value="' + esc(l[k] == null ? 0 : l[k]) + '"></label>'
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(type.kind === 'bystander' ? 'Bystander' : 'Enemy', type.kind === 'bystander' ? 'g' : 'r') +
     '<span>' + esc(type.existing ? 'Game id ' + type.id : 'Not saved yet') + '</span></div><div class=sd-name>' + esc(type.name || type.id || 'New type') + '</div></div>' +
     (type.existing ? '<div class=sd-row-acts>' + sureBtn('Delete', 'deltype:' + type.id) + '</div>' : '') + '</div>' + msgs() +
@@ -439,7 +439,7 @@ function typePanel() {
   if (type.kind === 'bystander') {
     h += '<p class=hint>Bystanders are always minions with Toughness 0: one failed roll and they’re down.</p>'
   } else {
-    h += '<div class="fgrid six rows">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + '</div>' +
+    h += '<div class="fgrid seven rows">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + num('impervious', 'Impervious') + '</div>' + '<p class=hint>Impervious: a hit whose rank is half this or less (rounded up) does nothing to them, unless the attack is Penetrating. Leave it at 0 for none.</p>' +
       '<label class=check><input type=checkbox data-l="minion"' + (l.minion ? ' checked' : '') + '>Minion: any failed Toughness roll takes them out</label>' +
       '<div class=rows><div class="rowhead a"><span>Attack</span><span>Bonus</span><span>Rank</span><span>Range</span><span>Radius m</span><span></span></div>'
     l.attacks.forEach((a, i) => {

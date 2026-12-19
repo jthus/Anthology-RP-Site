@@ -411,8 +411,14 @@ function powerRow(x, i, p) {
   if (atk && !atk.noRoll) extra += specSelect(pre + 'spec', p.spec, atk.ranged ? 'Ranged Combat' : 'Close Combat')
   extra += '<div class="pair">' + textInput('Power name (optional)', pre + 'name') + textInput('What it looks like', pre + 'look') + '</div>'
   extra += '<label>Extras & flaws<select data-mod="' + j + '"><option value="">Add a modifier…</option>' + rules.mods.map((v, k) => obj(p.mods, v.n) || fixed && S.modModel(v).per === 'rank' ? '' : '<option value="' + k + '">' + esc(v.n + ' · ' + v.cost) + '</option>').join('') + '</select></label>'
-  p.mods.forEach((a, k) => { let md = obj(rules.mods, a.n); if (!md) return; let mm = S.modModel(md); extra += '<div class=modrow><b>' + esc(md.n + ' · ' + md.cost) + '</b>' + (mm.opts.length > 1 ? select('Magnitude', pre + 'mods/' + k + '/v', mm.opts, a.v) : '') + (mm.each ? knob('mod:' + j + ':' + k, a.c || 1, 1) : '') + btn('Remove', 'removeMod:' + j + ':' + k) + '<p>' + esc(md.d) + '</p></div>' })
+  p.mods.forEach((a, k) => { let md = obj(rules.mods, a.n); if (!md) return; let mm = S.modModel(md); extra += '<div class=modrow><b>' + esc(md.n + ' · ' + md.cost) + '</b>' + (mm.opts.length > 1 ? select('Magnitude', pre + 'mods/' + k + '/v', mm.opts, a.v) : '') + (mm.each ? knob('mod:' + j + ':' + k, a.c || 1, 1) : '') + modPick(a, pre + 'mods/' + k + '/') + btn('Remove', 'removeMod:' + j + ':' + k) + '<p>' + esc(md.d) + '</p></div>' })
   return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', fixed ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (fixed ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n))
+}
+// The two modifiers that need one more choice before a fight can use them.
+function modPick(a, path) {
+  if (a.n === 'Alternate Resistance') return select('Resisted by', path + 'def', [['', 'Choose a defense'], 'Dodge', 'Fortitude', 'Will', 'Toughness'], a.def || '')
+  if (a.n === 'Check Required') return select('Roll', path + 'skill', [['', 'Choose a roll'], ...rules.skills.filter(s => !S.SPECIALIZED[s.n]).map(s => s.n), ...ch.spec.filter(s => s.s).map(s => s.n + ': ' + s.s), ...S.ABIL.map(b => b[1])], a.skill || '')
+  return ''
 }
 function catLabel(x) { return x.g || ({ move: 'Movement', sense: 'Senses' }[x.c]) || (x.c ? x.c[0].toUpperCase() + x.c.slice(1) : x.ab.toUpperCase()) }
 function catalog() {
@@ -431,7 +437,7 @@ function catalog() {
     }
     if (step === 4) {
       let a = adv(n), r = a?.r || 0, eq = n === 'Equipment'
-      return row(n, x.d, eq ? 'Automatic minimum ' + Math.ceil(cs.ep.spent / 5) + ' · ' + cs.ep.have + ' EP available' : (r || 1) + ' PP' + (!r && x.ranked ? ' per rank' : ''), x.ranked || eq ? knob('adv:' + i, r, eq ? Math.ceil(cs.ep.spent / 5) : 0, S.ADV_MAX[n] || 20) : btn(a ? 'Remove' : 'Add +', 'up:adv:' + i), !!a, a && !eq ? textInput('Details (optional)', 'adv/' + ch.adv.indexOf(a) + '/note') : '')
+      return row(n, x.d, eq ? 'Automatic minimum ' + Math.ceil(cs.ep.spent / 5) + ' · ' + cs.ep.have + ' EP available' : (r || 1) + ' PP' + (!r && x.ranked ? ' per rank' : ''), x.ranked || eq ? knob('adv:' + i, r, eq ? Math.ceil(cs.ep.spent / 5) : 0, S.ADV_MAX[n] || 20) : btn(a ? 'Remove' : 'Add +', 'up:adv:' + i), !!a, a && !eq ? (n === 'Improved Critical' ? select('With which attack', 'adv/' + ch.adv.indexOf(a) + '/atk', [['', 'Choose an attack'], ...cs.attacks.map(k => [k.name, k.name])], a.atk || '') : '') + textInput('Details (optional)', 'adv/' + ch.adv.indexOf(a) + '/note') : '')
     }
     let hit = cs.attacks.find(a => a.item === n), g = selected ? ch.gear.indexOf(selected) : -1, count = ch.gear.filter(y => y.n === n).length
     return row(n, x.d, x.g + ' · ' + x.ep + ' EP' + (selected ? ' · Equipped' + (count > 1 ? ' ×' + count : '') : ' · +' + Math.max(0, Math.ceil((cs.ep.spent + x.ep - cs.ep.have) / 5)) + ' PP'), btn(selected ? 'Remove' : 'Add +', 'gear:' + i), !!selected,

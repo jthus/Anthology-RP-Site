@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env }) {
   if (!/^[A-Za-z0-9_.:-]+$/.test(id)) return fail(400, 'The type id is the name the game uses, like npc_thug: letters, numbers and _ only.');
   const kind = b.kind === 'bystander' ? 'bystander' : 'enemy';
   const line = cleanLine(b.line || {});
-  if (kind === 'bystander') { line.minion = true; line.tough = 0; line.attacks = []; }
+  if (kind === 'bystander') { line.minion = true; line.tough = 0; line.impervious = 0; line.attacks = []; }
   const name = String(b.name || id).trim().slice(0, 60) || id;
   await env.DB.prepare(
     `INSERT INTO npc_types (id, name, kind, line, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?)

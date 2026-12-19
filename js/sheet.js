@@ -17,6 +17,8 @@
   var ADV_MAX = { 'Luck': 2, 'Evasion': 2, 'Attractive': 2, 'Takedown': 2, 'Daze': 2, 'Improved Critical': 4, 'Precise Attack': 4, 'Inspire': 5 };
   // Powers whose ranks add straight to the sheet.
   var TOUGH_POWERS = { 'Protection': 1, 'Force Field': 1, 'Scaly Tough': 1, 'Protection Field': 1 };
+  // Catalogue powers that are Impervious Protection already (see their "Built from").
+  var IMPERVIOUS_POWERS = { 'Scaly Tough': 1, 'Protection Field': 1 };
   var BODY_POWERS = { 'Growth': 1, 'Super-Dense': 1 };
 
   function num(v, d) { v = Number(v); return isFinite(v) ? v : (d || 0); }
@@ -130,21 +132,34 @@
     var advR = {}; (ch.adv || []).forEach(function (a) { advR[a.n] = (advR[a.n] || 0) + Math.max(1, num(a.r, 1)); });
 
     var defBonus = { dodge: 0, parry: 0, fort: 0, will: 0, tough: 0 }, skBonus = {}, prot = 0, stealthMod = 0, toughNotes = [];
+    // Powers that add to a defense, kept apart so a fight can switch one off (Activation, Unreliable, and so on).
+    var defParts = [];
+    function hasMod(pw, n) { return (pw.mods || []).some(function (x) { return x.n === n; }); }
 
     /* powers */
     var powers = (ch.powers || []).map(function (pw) {
       var cat = pIx[pw.n];
       if (!cat) return { pw: pw, cost: 0, missing: true };
-      var pr = pricePower(pw, cat, mIx, base), r = num(pw.r, 1), m = powerModel(cat);
+      var pr = pricePower(pw, cat, mIx, base), r = num(pw.r, 1), m = powerModel(cat), label = pw.name || pw.n;
       if (pw.n === 'Enhanced Trait' && pw.trait) {
         var t = pw.trait.split(':');
         if (t[0] === 'ab' && eff[t[1]] !== undefined) eff[t[1]] += r;
-        else if (t[0] === 'def' && defBonus[t[1]] !== undefined) defBonus[t[1]] += r;
+        else if (t[0] === 'def' && defBonus[t[1]] !== undefined) {
+          defBonus[t[1]] += r;
+          defParts.push({ name: label, power: pw.n, def: t[1], r: r, prot: false, imp: t[1] === 'tough' && hasMod(pw, 'Impervious'), mods: pw.mods || [] });
+        }
         else if (t[0] === 'sk') skBonus[t[1]] = (skBonus[t[1]] || 0) + r;
       }
-      if ((pw.n === 'Enhanced Trait' || pw.n === 'Energy Absorption') && !pw.trait) issue('err', 'powers', (pw.name || pw.n) + ': choose which trait it boosts.');
+      if ((pw.n === 'Enhanced Trait' || pw.n === 'Energy Absorption') && !pw.trait) issue('err', 'powers', label + ': choose which trait it boosts.');
+      (pw.mods || []).forEach(function (x) {
+        if (x.n === 'Alternate Resistance' && !x.def) issue('todo', 'powers', label + ': choose which defense resists it (Alternate Resistance).');
+        if (x.n === 'Check Required' && !x.skill) issue('todo', 'powers', label + ': choose what you roll for Check Required.');
+      });
       if (BODY_POWERS[pw.n]) { eff.str += r; eff.sta += r; if (pw.n === 'Growth') { defBonus.dodge -= Math.ceil(r / 2); defBonus.parry -= Math.ceil(r / 2); stealthMod -= r; } }
-      if (TOUGH_POWERS[pw.n]) prot += r;
+      if (TOUGH_POWERS[pw.n]) {
+        prot += r;
+        defParts.push({ name: label, power: pw.n, def: 'tough', r: r, prot: true, imp: !!IMPERVIOUS_POWERS[pw.n] || hasMod(pw, 'Impervious'), mods: pw.mods || [] });
+      }
       if (m.kind === 'form' && !num(pw.formPts)) issue('todo', 'powers', (pw.name || pw.n) + ': add up the points of the powers in your form.');
       var def = ranks[pw.n], max = def && def.max ? def.max : def && def.steps ? def.steps[def.steps.length - 1] : 20;
       if (m.kind !== 'total' && m.kind !== 'form' && r > max) issue('err', 'powers', (pw.name || pw.n) + ' only goes up to rank ' + max + '.');
@@ -180,6 +195,9 @@
     defs.tough += (advR['Defensive Roll'] || 0) + Math.max(prot, armor);
     if (armor && prot) toughNotes.push('Armor doesn’t stack with Protection, so only the higher counts.');
     if (armorBullets > Math.max(prot, armor)) toughNotes.push('+' + (armorBullets - Math.max(prot, armor)) + ' more against bullets.');
+    // Impervious Toughness: the ranks bought with Impervious, never more than the Toughness itself.
+    var imp = Math.min(defs.tough, sum(defParts.filter(function (p) { return p.def === 'tough' && p.imp; }).map(function (p) { return p.r; })));
+    if (imp > 0) toughNotes.push('Impervious ' + imp + ': an attack of rank ' + Math.ceil(imp / 2) + ' or less can’t hurt you.');
     var toughCap = defs.tough + (armorBullets > Math.max(prot, armor) ? armorBullets - Math.max(prot, armor) : 0);
     var tl = toughCap > defs.tough ? toughCap + ' (with your vest, against bullets)' : toughCap;
     if (defs.dodge + toughCap > CAP) issue('err', 'def', 'Dodge ' + defs.dodge + ' + Toughness ' + tl + ' is ' + (defs.dodge + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
@@ -220,12 +238,18 @@
       return base + r;
     }
     var attacks = [];
+    // Improved Critical widens the critical range of one attack, named in the builder.
+    var icAdv = (ch.adv || []).filter(function (x) { return x.n === 'Improved Critical'; })[0];
+    var icR = icAdv ? Math.max(1, num(icAdv.r, 1)) : 0, icAtk = icAdv ? String(icAdv.atk || '') : '';
     function addAttack(a) {
       a.noRoll = !!a.noRoll;
       a.bonus = a.noRoll ? null : combatBonus(a.ranged ? 'ranged' : 'close', a.spec) + (a.hit || 0);
       a.effRank = a.r + (a.str ? eff.str : 0);
       if (a.resist === undefined) a.resist = a.eff === 'Damage' ? 'Toughness' : a.eff === 'Snare' ? 'Dodge' : a.eff === 'Dazzle' ? 'Fortitude or Will' : 'Fortitude';
-      a.dc = a.resist ? (a.resist === 'Toughness' ? 15 : 10) + a.effRank : null;
+      // dmg: it injures like Damage (DC 15 + rank), even when Alternate Resistance has another defense resist it.
+      if (a.dmg === undefined) a.dmg = a.resist === 'Toughness';
+      a.dc = a.resist ? (a.dmg ? 15 : 10) + a.effRank : null;
+      a.critOn = 20 - (a.crit ? 1 : 0) - (icAtk && icAtk === a.name ? icR : 0);
       if (a.noRoll) { if (a.effRank > PL) issue('err', a.step, a.name + ': attacks with no roll to hit stop at rank ' + PL + ' (this one is ' + a.effRank + ').'); }
       else if (a.bonus + a.effRank > CAP) issue('err', a.step, a.name + ': +' + a.bonus + ' to hit with rank ' + a.effRank + ' is ' + (a.bonus + a.effRank) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
       attacks.push(a);
@@ -244,13 +268,16 @@
       var def = ranks[pw.n], text = '';
       try { var f = def && (typeof def === 'function' ? def : def.f); text = f ? f(Math.max(1, num(pw.r, 1)))[0] : ''; } catch (e) { text = ''; }
       var res = c.dl['Resisted by'] || ((text.match(/(Toughness|Fortitude or Will|Fortitude|Will|Dodge)/) || [])[1]) || '';
+      var dmg = res === 'Toughness';
+      if (mods['Alternate Resistance'] && mods['Alternate Resistance'].def) res = mods['Alternate Resistance'].def;
       var str = pw.n === 'Damage' ? (pw.str !== false && !ranged) : /your Strength/.test(text);
       var hit = 0;
       if (mods['Accurate']) hit += 2 * Math.max(1, num(mods['Accurate'].c, 1));
       if (mods['Inaccurate']) hit -= 2 * Math.max(1, num(mods['Inaccurate'].c, 1));
-      addAttack({ name: pw.name || pw.n, power: pw.n, eff: pw.n, r: Math.max(1, num(pw.r, 1)), str: str, ranged: ranged, noRoll: perception || area || pw.n === 'Energy Aura', area: area, hit: hit, spec: pw.spec || '', resist: res, step: 'powers' });
+      addAttack({ name: pw.name || pw.n, power: pw.n, eff: pw.n, r: Math.max(1, num(pw.r, 1)), str: str, ranged: ranged, noRoll: perception || area || pw.n === 'Energy Aura', area: area, hit: hit, spec: pw.spec || '', resist: res, dmg: dmg, step: 'powers' });
     });
     gearAtk.forEach(function (g) { g.step = 'gear'; g.spec = (ch.gearSpec || {})[g.item] || ''; addAttack(g); });
+    if (icAdv && !attacks.some(function (a) { return a.name === icAtk; })) issue('todo', 'adv', 'Improved Critical: choose which attack it’s for.');
 
     /* points */
     var spent = {
@@ -281,6 +308,7 @@
 
     return {
       pl: PL, budget: budget, spent: spent, left: left, base: base, ab: eff, defs: defs, toughNotes: toughNotes,
+      prot: prot, armor: armor, imp: imp, defParts: defParts,
       init: init, skills: skills, skRanks: skRanks, attacks: attacks, powers: powers,
       ep: { have: epHave, spent: epSpent }, issues: issues,
       ok: !issues.some(function (i) { return i.lvl === 'err' || i.lvl === 'todo'; })
@@ -296,7 +324,8 @@
     (pw.mods || []).forEach(function (x) {
       var md = index(rules.mods)[x.n]; if (!md) return;
       var mm = modModel(md), cnt = mm.each && num(x.c, 1) > 1 ? ' ' + num(x.c, 1) : '';
-      bits.push((md.k === 'flaw' ? '− ' : '+ ') + x.n + cnt + (x.note ? ': ' + x.note : ''));
+      var pick = x.n === 'Alternate Resistance' && x.def ? ' (' + x.def + ')' : x.n === 'Check Required' && x.skill ? ' (' + x.skill + ')' : '';
+      bits.push((md.k === 'flaw' ? '− ' : '+ ') + x.n + cnt + pick + (x.note ? ': ' + x.note : ''));
     });
     return core + (bits.length ? '; ' + bits.join(', ') : '');
   }

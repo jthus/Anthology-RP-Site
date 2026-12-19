@@ -119,6 +119,7 @@
 .deskPage .k,.deskPage .form label>span{display:block;font:700 11px/1.4 var(--plex);letter-spacing:.14em;text-transform:uppercase;color:#a9b0ba}
 .deskPage .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .deskPage .fgrid.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.deskPage .fgrid.seven{grid-template-columns:repeat(7,minmax(0,1fr))}
 .deskPage .form input,.deskPage .form select{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;background:#070b10;border:1.5px solid #ffffff33;border-bottom:2.5px solid var(--pink);border-radius:0;color:#f3eee2;font:500 15px 'Segoe UI',Arial,sans-serif}
 .deskPage .form input[type=number]{font-family:var(--plex);font-weight:700}
 .deskPage .form input:focus,.deskPage .form select:focus{outline:2px solid var(--pink);outline-offset:1px}
@@ -169,6 +170,7 @@
 @media(max-width:700px){
   .sd-stats,.sd-stats.three,.sd-story{grid-template-columns:1fr}
   .deskPage .fgrid.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .deskPage .fgrid.seven{grid-template-columns:repeat(4,minmax(0,1fr))}
   .deskPage .srow,.deskPage .rowhead.s{grid-template-columns:1fr 1fr}
   .deskPage .arow,.deskPage .rowhead.a{grid-template-columns:1fr 1fr 1fr}
   .deskPage .rowhead{display:none}
