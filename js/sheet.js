@@ -131,7 +131,7 @@
     ABIL.forEach(function (a) { base[a[0]] = num(ch.ab[a[0]]); eff[a[0]] = base[a[0]]; });
     var advR = {}; (ch.adv || []).forEach(function (a) { advR[a.n] = (advR[a.n] || 0) + Math.max(1, num(a.r, 1)); });
 
-    var defBonus = { dodge: 0, parry: 0, fort: 0, will: 0, tough: 0 }, skBonus = {}, prot = 0, stealthMod = 0, toughNotes = [];
+    var defBonus = { dodge: 0, parry: 0, fort: 0, will: 0, tough: 0 }, skBonus = {}, prot = 0, stealthMod = 0, toughNotes = [], quick = 0;
     // Powers that add to a defense, kept apart so a fight can switch one off (Activation, Unreliable, and so on).
     var defParts = [];
     function hasMod(pw, n) { return (pw.mods || []).some(function (x) { return x.n === n; }); }
@@ -148,13 +148,15 @@
           defBonus[t[1]] += r;
           defParts.push({ name: label, power: pw.n, def: t[1], r: r, prot: false, imp: t[1] === 'tough' && hasMod(pw, 'Impervious'), mods: pw.mods || [] });
         }
-        else if (t[0] === 'sk') skBonus[t[1]] = (skBonus[t[1]] || 0) + r;
+        // The skill's whole name, which for Close Combat, Ranged Combat and Expertise has its own colon ("Close Combat: Swords").
+        else if (t[0] === 'sk') { var sk = pw.trait.slice(3); skBonus[sk] = (skBonus[sk] || 0) + r; }
       }
       if ((pw.n === 'Enhanced Trait' || pw.n === 'Energy Absorption') && !pw.trait) issue('err', 'powers', label + ': choose which trait it boosts.');
       (pw.mods || []).forEach(function (x) {
         if (x.n === 'Alternate Resistance' && !x.def) issue('todo', 'powers', label + ': choose which defense resists it (Alternate Resistance).');
         if (x.n === 'Check Required' && !x.skill) issue('todo', 'powers', label + ': choose what you roll for Check Required.');
       });
+      if (pw.n === 'Super-Speed') quick += 4 * r;                      // quicker to act: +4 initiative a rank
       if (BODY_POWERS[pw.n]) { eff.str += r; eff.sta += r; if (pw.n === 'Growth') { defBonus.dodge -= Math.ceil(r / 2); defBonus.parry -= Math.ceil(r / 2); stealthMod -= r; } }
       if (TOUGH_POWERS[pw.n]) {
         prot += r;
@@ -242,7 +244,7 @@
       var skill = kind === 'close' ? 'Close Combat' : 'Ranged Combat', r = 0;
       (ch.spec || []).forEach(function (x) { if (x.n === skill && spec && x.s === spec) r = Math.max(r, num(x.r)); });
       var base = kind === 'close' ? eff.fgt + (advR['Close Attack'] || 0) : eff.dex + (advR['Ranged Attack'] || 0);
-      return base + r;
+      return base + r + (spec ? skBonus[skill + ': ' + spec] || 0 : 0);
     }
     var attacks = [];
     // Improved Critical widens the critical range of one attack, named in the builder.
@@ -315,7 +317,7 @@
     if (!ch.pp.mode) issue('todo', 'points', 'Choose Safe or Gamble.');
     else if (ch.pp.mode === 'gamble' && !ch.pp.roll) issue('todo', 'points', 'Make your Gamble roll. Until then you’re planning on 75.');
 
-    var init = eff.agl + 4 * (advR['Improved Initiative'] || 0);
+    var init = eff.agl + 4 * (advR['Improved Initiative'] || 0) + quick;
     var order = { err: 0, todo: 1, warn: 2, note: 3 };
     issues.sort(function (a, b) { return order[a.lvl] - order[b.lvl]; });
 
