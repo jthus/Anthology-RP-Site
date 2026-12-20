@@ -17,6 +17,7 @@
   var ADV_MAX = { 'Luck': 2, 'Evasion': 2, 'Attractive': 2, 'Takedown': 2, 'Daze': 2, 'Improved Critical': 4, 'Precise Attack': 4, 'Inspire': 5 };
   // Powers whose ranks add straight to the sheet.
   // Traits that bring a second character along. Shown in the builder but not on offer until the server has rules for followers.
+  var NAME_MAX = 32;
   var PARKED = { 'Minion': 1, 'Sidekick': 1, 'Summon': 1, 'Duplication': 1 };
   var TOUGH_POWERS = { 'Protection': 1, 'Force Field': 1, 'Scaly Tough': 1, 'Protection Field': 1 };
   // Catalogue powers that are Impervious Protection already (see their "Built from").
@@ -315,6 +316,9 @@
       else if ((bad = nameProblem(nm[p[0]], 2))) issue('err', 'who', 'Their ' + p[1] + ' ' + bad, 'name');
     });
     if (heroName && (bad = nameProblem(heroName, 2))) issue('err', 'who', 'Their hero name ' + bad, 'name');
+    // The game shows the real name, and its names stop at 32 characters: first name, a space, last name.
+    var whole = tidyName(nm.first) + ' ' + tidyName(nm.last);
+    if (nm.first && nm.last && whole.length > NAME_MAX) issue('err', 'who', 'Their first and last name come to ' + whole.length + ' characters with the space between. The most is ' + NAME_MAX + '.', 'name');
     if (!String(st.mutation).trim()) issue('todo', 'story', 'Describe your mutation.');
     if (!st.motivation || !st.motivation.n) issue('err', 'story', 'Choose a motivation.');
     if (!(st.complications || []).filter(function (c) { return c.n; }).length) issue('err', 'story', 'Add at least one complication besides your motivation.');
