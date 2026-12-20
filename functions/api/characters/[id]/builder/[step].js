@@ -38,6 +38,8 @@ export async function onRequestPost({ request, env, params }) {
   if (!BUILDER.STEPS.includes(b.step)) return refuse(fmt, fail(400, 'Say which step to answer with: ' + BUILDER.STEPS.join(', ') + '.'));
   const row = await loadChar(env, params.id);
   if (!row || row.steamid !== u.s.sid) return refuse(fmt, fail(404, 'No character here.'));
+  // A plain read, sent as a click so search text needn't go in the address. Changes nothing, so any sheet can be read.
+  if (b.do === 'view') return answer(fmt, BUILDER.view(row, sheetOf(row), await rulesFor(env), b.step, BUILDER.opts(b)));
   if (isEnded(row)) return refuse(fmt, fail(409, endedMessage(row)));
   if (row.status === 'approved') return refuse(fmt, fail(409, 'This character is approved, so it’s locked. Ask staff to open it for changes.'));
 
