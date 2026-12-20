@@ -1,4 +1,4 @@
-import { json, fail, requireUser, body, loadChar, shape, withServerFacts, check, charName, MAX_BYTES, isEnded, endedMessage, deletable } from '../../../../lib/server.js';
+import { json, fail, requireUser, body, loadChar, shape, withServerFacts, check, charName, SHEET, MAX_BYTES, isEnded, endedMessage, deletable } from '../../../../lib/server.js';
 import { rulesFor } from '../../../../lib/gear.js';
 
 // Read one character: its owner and staff can.
@@ -22,6 +22,7 @@ export async function onRequestPut({ request, env, params }) {
   let b; try { b = await body(request); } catch { return fail(413, 'That character is too big to save. Try a smaller picture.'); }
   if (!b || typeof b.data !== 'object') return fail(400, 'That wasn’t a character.');
   const data = withServerFacts(row, b.data);
+  SHEET.cleanNames(data.id);
   const text = JSON.stringify(data);
   if (text.length > MAX_BYTES) return fail(413, 'That character is too big to save. Try a smaller picture.');
   const c = check(data, await rulesFor(env)), now = Date.now();

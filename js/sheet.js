@@ -107,7 +107,7 @@
   function blank() {
     return {
       v: 1,
-      id: { hero: '', name: '', player: '', identity: 'secret', gender: '', age: '', height: '', weight: '', eyes: '', hair: '', group: '', base: '' },
+      id: { hero: '', first: '', last: '', name: '', player: '', identity: 'secret', gender: '', age: '', height: '', weight: '', eyes: '', hair: '', group: '', base: '' },
       story: { mutation: '', shows: '', look: '', personality: '', backstory: '', motivation: { n: '', note: '' }, complications: [], people: [], art: '' },
       pp: { mode: '', roll: null },
       ab: { str: 0, sta: 0, agl: 0, dex: 0, fgt: 0, int: 0, awe: 0, pre: 0 },
@@ -124,7 +124,7 @@
     var pIx = index(rules.powers), mIx = index(rules.mods), aIx = index(rules.advantages), sIx = index(rules.skills), gIx = index(rules.gear);
     var ranks = root.ANTH_RANKS || {};
     var issues = [];
-    function issue(lvl, step, msg) { issues.push({ lvl: lvl, step: step, msg: msg }); }
+    function issue(lvl, step, msg, key) { var o = { lvl: lvl, step: step, msg: msg }; if (key) o.key = key; issues.push(o); }
 
     /* abilities, before and after powers */
     var base = {}, eff = {};
@@ -302,7 +302,13 @@
 
     /* the story */
     var st = ch.story || {};
-    if (!String(ch.id.hero || ch.id.name).trim()) issue('todo', 'who', 'Give your character a name.');
+    // The real name is what the character goes by in the city, so it's required; the hero name is optional.
+    var nm = namesOf(ch.id), heroName = String(ch.id.hero == null ? '' : ch.id.hero).trim(), bad;
+    [['first', 'first name'], ['last', 'last name']].forEach(function (p) {
+      if (!nm[p[0]]) issue('todo', 'who', 'Give your character a ' + p[1] + '.', 'name');
+      else if ((bad = nameProblem(nm[p[0]], 2))) issue('err', 'who', 'Their ' + p[1] + ' ' + bad, 'name');
+    });
+    if (heroName && (bad = nameProblem(heroName, 2))) issue('err', 'who', 'Their hero name ' + bad, 'name');
     if (!String(st.mutation).trim()) issue('todo', 'story', 'Describe your mutation.');
     if (!st.motivation || !st.motivation.n) issue('err', 'story', 'Choose a motivation.');
     if (!(st.complications || []).filter(function (c) { return c.n; }).length) issue('err', 'story', 'Add at least one complication besides your motivation.');
@@ -344,7 +350,43 @@
     return k;
   }
 
+  /* ---------- names ----------
+     A real name is a first and a last name; the hero name is one box. Letters, spaces, hyphens and apostrophes.
+     Only lazy typing is tidied: all small letters or ALL CAPITALS gets proper capitals. Mixed capitals are left alone. */
+  var LETTER = /\p{L}/u, NAME_OK = /^[\p{L}\p{M} '’-]*$/u;
+  function tidyName(s) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    if (!LETTER.test(s)) return s;
+    if (s !== s.toLowerCase() && s !== s.toUpperCase()) return s;
+    return s.toLowerCase().replace(/(^|[ '’-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); });
+  }
+  // What's wrong with a name, as the end of a sentence, or '' when it's fine.
+  function nameProblem(s, min) {
+    s = String(s == null ? '' : s);
+    if (!NAME_OK.test(s)) return 'can only have letters, spaces, hyphens and apostrophes.';
+    if ((s.match(/\p{L}/gu) || []).length < min) return 'needs at least ' + min + ' letters.';
+    return '';
+  }
+  // First and last name. A sheet from before there were two boxes has one name: it splits at its first space.
+  function namesOf(id) {
+    id = id || {};
+    var f = String(id.first == null ? '' : id.first).trim(), l = String(id.last == null ? '' : id.last).trim();
+    if (!f && !l && id.name) { var n = String(id.name).replace(/\s+/g, ' ').trim(), i = n.indexOf(' '); f = i < 0 ? n : n.slice(0, i); l = i < 0 ? '' : n.slice(i + 1); }
+    return { first: f, last: l };
+  }
+  // Put a sheet's names in order: both boxes filled from an old single name, tidied, and id.name kept as the two together.
+  function cleanNames(id, tidy) {
+    if (!id || typeof id !== 'object') return id;
+    var n = namesOf(id);
+    id.first = tidy === false ? n.first : tidyName(n.first);
+    id.last = tidy === false ? n.last : tidyName(n.last);
+    if (tidy !== false) id.hero = tidyName(id.hero);
+    id.name = (id.first + ' ' + id.last).trim();
+    return id;
+  }
+
   root.ANTH_SHEET = {
+    tidyName: tidyName, nameProblem: nameProblem, namesOf: namesOf, cleanNames: cleanNames,
     ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, ADV_MAX: ADV_MAX,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index

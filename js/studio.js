@@ -241,12 +241,14 @@ function tidy(x) {
   x.powers.forEach(p => { if (!p.mods) p.mods = []; if (!p.id) p.id = uid() })
   if (!x.story.people) x.story.people = []
   if (!x.custom) x.custom = []
+  S.cleanNames(x.id, false)   // a sheet from before first and last name were separate boxes
   return x
 }
 function useChar(c, mine, st) {
   cur = { id: c.id, status: c.status, note: c.staff_note, mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at, reviewer: c.reviewer, own_review: c.own_review,
     retire_reason: c.retire_reason, retire_requested_at: c.retire_requested_at, ended_at: c.ended_at, end_note: c.end_note }
   ch = tidy(merge(S.blank(), c.data)); dirty = false
+  if (mine && ['draft', 'changes', 'submitted'].includes(c.status)) S.cleanNames(ch.id)   // as the next save will store them
   locked = !mine || c.status === 'approved' || isEnded(c)
   document.body.classList.remove('gate-mode'); document.body.classList.toggle('locked', locked)
   $('gate').hidden = true; $('studio').hidden = false
@@ -318,12 +320,12 @@ function calc() {
 function rankInfo(n, r) { let d = R[n], f = typeof d === 'function' ? d : d?.f; try { return f ? f(r)[0] : '' } catch { return '' } }
 
 /* ---------- profile ---------- */
-const identityLabels = { hero: 'Alias', name: 'Civilian name', identity: 'Identity', player: 'Player name', gender: 'Gender', age: 'Age', height: 'Height', weight: 'Weight', eyes: 'Eye color', hair: 'Hair', group: 'Affiliation', base: 'Home base' }
+const identityLabels = { hero: 'Alias', first: 'First name', last: 'Last name', name: 'Civilian name', identity: 'Identity', player: 'Player name', gender: 'Gender', age: 'Age', height: 'Height', weight: 'Weight', eyes: 'Eye color', hair: 'Hair', group: 'Affiliation', base: 'Home base' }
 const bioFields = [['Origin, mutation or training', 'story/mutation'], ['Look', 'story/look'], ['Personality', 'story/personality'], ['Backstory', 'story/backstory'], ['Notes', 'notes']]
 function textInput(label, k, long = false) {
   const name = k.split('/')[1], id = 'hint-' + k.replace(/[^a-z0-9]/gi, '-')
   const options = { gender: ['Woman', 'Man', 'Nonbinary', 'Agender', 'Genderfluid', 'Unknown'], eyes: ['Amber', 'Black', 'Blue', 'Brown', 'Gray', 'Green', 'Hazel', 'Violet', 'White', 'Varies'], hair: ['Black', 'Brown', 'Blond', 'Auburn', 'Red', 'Gray', 'White', 'Bald', 'Varies'], group: ['Independent', 'Unaffiliated'], base: ['Mobile', 'Unknown', 'None'] }
-  const hints = { player: 'Your player name or handle', group: 'Team, organization or independent', base: 'Neighborhood, hideout or mobile', height: 'e.g. 175 cm or 5 ft 9 in', weight: 'e.g. 70 kg or 154 lb', age: 'Years or unknown', hero: 'What the city calls them', name: 'Who they are off duty', mutation: 'Where did their abilities come from?', look: 'Silhouette, costume, distinguishing marks…', personality: 'What do they do under pressure?', backstory: 'What changed their life?', notes: 'Reminders, connections or scene ideas…' }
+  const hints = { player: 'Your player name or handle', group: 'Team, organization or independent', base: 'Neighborhood, hideout or mobile', height: 'e.g. 175 cm or 5 ft 9 in', weight: 'e.g. 70 kg or 154 lb', age: 'Years or unknown', hero: 'What the city calls them', first: 'Off duty, they’re…', last: 'Family name', name: 'Who they are off duty', mutation: 'Where did their abilities come from?', look: 'Silhouette, costume, distinguishing marks…', personality: 'What do they do under pressure?', backstory: 'What changed their life?', notes: 'Reminders, connections or scene ideas…' }
   let opts = k.startsWith('id/') ? options[name] : null
   if (k.startsWith('adv/')) {
     let n = ch.adv[+name].n
@@ -352,10 +354,15 @@ function suggestions(i) {
   return list
 }
 function radios(legend, name, list, v) { return '<fieldset><legend>' + legend + '</legend>' + list.map(([k, t]) => '<label><input type="radio" name="' + name + '" value="' + k + '" ' + (v === k ? 'checked' : '') + '><span>' + t + '</span></label>').join('') + '</fieldset>' }
+// Under the name boxes: what's wrong with a name, or the rule when nothing is.
+function nameHint() {
+  let bad = cs && cs.issues.find(i => i.key === 'name' && i.lvl === 'err')
+  return esc(bad ? bad.msg : 'Letters, spaces, hyphens and apostrophes. A name typed all in small letters or capitals is tidied for you.')
+}
 function profile() {
   let labels = (...keys) => keys.map(k => textInput(identityLabels[k], 'id/' + k)).join('')
   let people = ch.story.people.map((p, i) => '<div class="person">' + textInput('Name', 'story/people/' + i + '/name') + textInput('Who they are to them', 'story/people/' + i + '/who') + btn('Remove', 'delPerson:' + i) + '</div>').join('')
-  return `<div class="dossier"><div class="idPanel">${portraitControl()}<div class="idMain"><div class="idTitle">ANTHOLOGY RP &nbsp; / &nbsp; IDENTITY <i></i></div>${labels('hero', 'name')}${radios('Identity', 'visibility', [['secret', 'Secret'], ['public', 'Public']], ch.id.identity === 'public' ? 'public' : 'secret')}<div id="identityHelp">${identityHint()}</div>${radios('Can people tell by looking?', 'shows', [['no', 'No'], ['sometimes', 'Sometimes'], ['yes', 'Yes']], ch.story.shows)}</div></div>
+  return `<div class="dossier"><div class="idPanel">${portraitControl()}<div class="idMain"><div class="idTitle">ANTHOLOGY RP &nbsp; / &nbsp; IDENTITY <i></i></div>${labels('hero')}<div class="pair names">${labels('first', 'last')}</div><p class="fileHint" id="nameHelp">${nameHint()}</p>${radios('Identity', 'visibility', [['secret', 'Secret'], ['public', 'Public']], ch.id.identity === 'public' ? 'public' : 'secret')}<div id="identityHelp">${identityHint()}</div>${radios('Can people tell by looking?', 'shows', [['no', 'No'], ['sometimes', 'Sometimes'], ['yes', 'Yes']], ch.story.shows)}</div></div>
 <div class="part"><small>01</small><h3>Personal details</h3></div>
 <div class="bioGrid">${labels('age', 'gender', 'height', 'weight', 'eyes', 'hair')}</div>
 <div class="part"><small>02</small><h3>Connections</h3></div><div class="bioGrid">${labels('group', 'base')}</div>${labels('player')}
@@ -686,7 +693,7 @@ function totals() { return costs.map((k, i) => k ? bill(types[i], cs.spent[k] + 
 // What each step has cost so far, shown beside it in the step list.
 function stepTag(i) { return i === 0 ? (ch.pp.mode === 'gamble' && !ch.pp.roll ? '' : cs.budget + ' PP') : costs[i] ? cs.spent[costs[i]] + ' PP' : i === 6 && cs.ep.spent ? cs.ep.spent + ' EP' : '' }
 function defenses() { return S.DEFS.map(([k, n]) => bill(n, sign(cs.defs[k]))).join('') + bill('Initiative', sign(cs.init)) }
-function visibleIssues() { return cs.issues.filter(x => x.lvl !== 'warn' && (step >= 8 || !(x.step === 'who' || x.msg.includes('Describe your mutation')))) }
+function visibleIssues() { return cs.issues.filter(x => x.lvl !== 'warn' && !(x.key === 'name' && cur && ['approved', 'retired', 'dead'].includes(cur.status)) && (step >= 8 || !(x.step === 'who' || x.msg.includes('Describe your mutation')))) }
 function issueStep(x) { return x.msg.includes('Describe your mutation') ? 8 : { who: 8, points: 0, abil: 1, def: 2, skills: 3, adv: 4, powers: 5, gear: 6, story: 7 }[x.step] ?? 9 }
 function issues(max) {
   let list = visibleIssues(), shown = max ? list.slice(0, max) : list
@@ -840,7 +847,19 @@ document.addEventListener('input', e => {
   let v = b.value
   if (b.dataset.num !== undefined) { if (v === '' || v === '-') return; v = Math.max(+b.min || 0, Math.min(+b.max || 999, Math.round(+v) || 0)) }
   if (k.startsWith('spec/')) linkSpecial(+k.split('/')[1], v); else put(k, v)
+  if (k === 'id/first' || k === 'id/last') S.cleanNames(ch.id, false)
   save(); calc(); summary()
+  if (k.startsWith('id/') && $('nameHelp')) $('nameHelp').innerHTML = nameHint()
+})
+// Leaving a name box tidies lazy typing: all small letters or all capitals get proper capitals.
+document.addEventListener('focusout', e => {
+  let b = e.target, k = b.dataset && b.dataset.path
+  if (!cur || locked || !b.closest('#choices') || !['id/first', 'id/last', 'id/hero'].includes(k)) return
+  let v = S.tidyName(b.value)
+  if (v === b.value) return
+  b.value = v; put(k, v); S.cleanNames(ch.id, false)
+  save(); calc(); summary()
+  if ($('nameHelp')) $('nameHelp').innerHTML = nameHint()
 })
 document.addEventListener('change', e => {
   let b = e.target, k = b.dataset.path

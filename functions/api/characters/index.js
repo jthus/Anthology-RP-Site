@@ -1,4 +1,4 @@
-import { json, fail, requireUser, body, shape, newId, withServerFacts, check, charName, SEASON, MAX_BYTES, ACTIVE } from '../../../lib/server.js';
+import { json, fail, requireUser, body, shape, newId, withServerFacts, check, charName, SHEET, SEASON, MAX_BYTES, ACTIVE } from '../../../lib/server.js';
 import { rulesFor } from '../../../lib/gear.js';
 
 // Your characters: the one you play, and the ones who retired or died.
@@ -18,6 +18,7 @@ export async function onRequestPost({ request, env }) {
   if (open) return fail(409, `You already have a character: ${open.name || 'Unnamed'}. A new one opens up when they retire or die.`, { active: open.id });
   const row = { id: newId(), roll_total: null };
   const data = withServerFacts(row, b.data);
+  SHEET.cleanNames(data.id);
   const text = JSON.stringify(data);
   if (text.length > MAX_BYTES) return fail(413, 'That character is too big to save. Try a smaller picture.');
   const c = check(data, await rulesFor(env)), now = Date.now();
