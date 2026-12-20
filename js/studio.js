@@ -529,7 +529,7 @@ function navIcon(i) { return ink(['dice', 'str', 'shield', 'skill', 'star', 'pow
 function symbolFor(n) {
   let item = obj([[], [], [], rules.skills, rules.advantages, rules.powers, rules.gear][step] || [], n) || {}
   let k = item.g || item.c || item.ab
-  return ({ 'Close weapons': 'fgt', 'Bows & thrown weapons': 'dex', Guns: 'dex', Shields: 'shield', Armor: 'armor', combat: 'fgt', fortune: 'dice', skill: 'skill', attack: 'power', defense: 'shield', move: 'agl', sense: 'awe', general: 'star' })[k] || k || 'star'
+  return ({ 'Close weapons': 'fgt', 'Bows & thrown weapons': 'dex', Guns: 'dex', Shields: 'shield', Armor: 'armor', Tools: 'bag', combat: 'fgt', fortune: 'dice', skill: 'skill', attack: 'power', defense: 'shield', move: 'agl', sense: 'awe', general: 'star' })[k] || k || 'star'
 }
 
 /* ---------- steps ---------- */
