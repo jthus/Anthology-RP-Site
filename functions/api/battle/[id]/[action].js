@@ -27,7 +27,8 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // call is refused instead of landing on the next one. A result with "turn_over":true ended the turn by itself.
 // Moving itself isn't a call: the game reports positions, and walking back to where a move began takes it back.
 // you.moves lists how the hero can move and how far each way goes this turn; turn.walk_m is the walk (Speed
-// counted in) and turn.fly_m the flight, when they are flying.
+// counted in) and turn.fly_m the flight, when they are flying. turn.move_locked is true once a fall that hurt has
+// settled this turn's move: going back to where the turn began no longer takes it back.
 // The fight's view (you.attacks, you.powers) says which attacks are ready, and what each extra and flaw does.
 const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'double-move', 'end-turn'];
 
