@@ -16,6 +16,8 @@
   // Highest rank an advantage can take at PL 5, where the rules set one.
   var ADV_MAX = { 'Luck': 2, 'Evasion': 2, 'Attractive': 2, 'Takedown': 2, 'Daze': 2, 'Improved Critical': 4, 'Precise Attack': 4, 'Inspire': 5 };
   // Powers whose ranks add straight to the sheet.
+  // Traits that bring a second character along. Shown in the builder but not on offer until the server has rules for followers.
+  var PARKED = { 'Minion': 1, 'Sidekick': 1, 'Summon': 1, 'Duplication': 1 };
   var TOUGH_POWERS = { 'Protection': 1, 'Force Field': 1, 'Scaly Tough': 1, 'Protection Field': 1 };
   // Catalogue powers that are Impervious Protection already (see their "Built from").
   var IMPERVIOUS_POWERS = { 'Scaly Tough': 1, 'Protection Field': 1 };
@@ -130,6 +132,8 @@
     var base = {}, eff = {};
     ABIL.forEach(function (a) { base[a[0]] = num(ch.ab[a[0]]); eff[a[0]] = base[a[0]]; });
     var advR = {}; (ch.adv || []).forEach(function (a) { advR[a.n] = (advR[a.n] || 0) + Math.max(1, num(a.r, 1)); });
+    (ch.adv || []).forEach(function (a) { if (PARKED[a.n]) issue('err', 'adv', a.n + ' isn’t available yet. Take it off your sheet.', 'parked'); });
+    (ch.powers || []).forEach(function (p) { if (PARKED[p.n]) issue('err', 'powers', p.n + ' isn’t available yet. Take it off your sheet.', 'parked'); });
 
     var defBonus = { dodge: 0, parry: 0, fort: 0, will: 0, tough: 0 }, skBonus = {}, prot = 0, stealthMod = 0, toughNotes = [], quick = 0;
     // Powers that add to a defense, kept apart so a fight can switch one off (Activation, Unreliable, and so on).
@@ -389,7 +393,7 @@
 
   root.ANTH_SHEET = {
     tidyName: tidyName, nameProblem: nameProblem, namesOf: namesOf, cleanNames: cleanNames,
-    ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, ADV_MAX: ADV_MAX,
+    ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, PARKED: PARKED, ADV_MAX: ADV_MAX,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index
   };

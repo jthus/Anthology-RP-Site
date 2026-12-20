@@ -438,6 +438,7 @@ function catalog() {
     let n = x.n, selected = step === 3 ? ch.sk[n] || obj(ch.spec, n) : step === 4 ? adv(n) : step === 5 ? obj(ch.powers, n) : obj(ch.gear, n)
     if (step === 6 && x.offered === false && !selected) return ''   // staff stopped offering it; whoever has one keeps it
     if (owned && !selected || sub && catLabel(x) !== sub || !(n + ' ' + x.d + ' ' + catLabel(x)).toLowerCase().includes(query)) return ''
+    if ((step === 4 || step === 5) && S.PARKED[n] && !selected) return row(n, x.d, 'Not available yet', '', false).replace('class="itemrow ', 'class="itemrow parked ')
     if (step === 5) { let mine = ch.powers.filter(p => p.n === n); return mine.length ? mine.map(p => powerRow(x, i, p)).join('') : powerRow(x, i) }
     if (step === 3) {
       if (S.SPECIALIZED[n]) return row(n, x.d, x.ab.toUpperCase(), btn('Add specialty', 'spec:' + i), !!selected, ch.spec.map((a, j) => a.n !== n ? '' : '<div class="specline">' + specialty(a, j) + knob('specRank:' + j, a.r || 0, 0, 20) + ' Total ' + sign(cs.ab[x.ab] + (a.r || 0)) + '</div>').join(''))
@@ -693,7 +694,7 @@ function totals() { return costs.map((k, i) => k ? bill(types[i], cs.spent[k] + 
 // What each step has cost so far, shown beside it in the step list.
 function stepTag(i) { return i === 0 ? (ch.pp.mode === 'gamble' && !ch.pp.roll ? '' : cs.budget + ' PP') : costs[i] ? cs.spent[costs[i]] + ' PP' : i === 6 && cs.ep.spent ? cs.ep.spent + ' EP' : '' }
 function defenses() { return S.DEFS.map(([k, n]) => bill(n, sign(cs.defs[k]))).join('') + bill('Initiative', sign(cs.init)) }
-function visibleIssues() { return cs.issues.filter(x => x.lvl !== 'warn' && !(x.key === 'name' && cur && ['approved', 'retired', 'dead'].includes(cur.status)) && (step >= 8 || !(x.step === 'who' || x.msg.includes('Describe your mutation')))) }
+function visibleIssues() { return cs.issues.filter(x => x.lvl !== 'warn' && !((x.key === 'name' || x.key === 'parked') && cur && ['approved', 'retired', 'dead'].includes(cur.status)) && (step >= 8 || !(x.step === 'who' || x.msg.includes('Describe your mutation')))) }
 function issueStep(x) { return x.msg.includes('Describe your mutation') ? 8 : { who: 8, points: 0, abil: 1, def: 2, skills: 3, adv: 4, powers: 5, gear: 6, story: 7 }[x.step] ?? 9 }
 function issues(max) {
   let list = visibleIssues(), shown = max ? list.slice(0, max) : list

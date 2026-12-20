@@ -261,7 +261,7 @@ function sheetPanel() {
     : s === 'retired' ? [tag('Retired'), 'Retired ' + when(f.ended_at)]
     : [tag('Draft'), 'Not sent to staff yet']
   // Names follow a rule newer than some sheets: a hero already approved, retired or dead keeps the name they have.
-  const problems = cs.issues.filter(i => (i.lvl === 'err' || i.lvl === 'todo') && !(i.key === 'name' && ['approved', 'retired', 'dead'].includes(s)))
+  const problems = cs.issues.filter(i => (i.lvl === 'err' || i.lvl === 'todo') && !((i.key === 'name' || i.key === 'parked') && ['approved', 'retired', 'dead'].includes(s)))
   const who = [d.id.hero && d.id.name ? d.id.name : '', 'played by ' + (isMine(f) ? 'you' : ownerName(c))].filter(Boolean).join(' · ')
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + head[0] + '<span>' + esc(head[1]) + '</span></div>' +
     '<div class=sd-name>' + esc(nm) + '</div><div class=sd-who>' + esc(who) + '</div>' +

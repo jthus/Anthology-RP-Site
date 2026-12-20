@@ -188,6 +188,8 @@ header .acct .deskLink i{font-style:normal;padding:1px 7px;background:#912054;co
 /* catalog rows: skills, advantages, powers, gear */
 #builder .itemrow,#builder .itemrow.onfile{background:var(--gcard);border:0;border-top:4px solid #ffffff1f;box-shadow:none;color:#f3eee2}
 #builder .itemrow.onfile{border-top-color:var(--gy)}
+#builder .itemrow.parked{opacity:.45;border-top-style:dashed}
+#builder .itemrow.parked em{color:#c9ced6}
 #builder .itemrow .sl b{font:22px/1.15 var(--anton);text-transform:uppercase;letter-spacing:.01em}
 #builder .sl p,#builder .modrow p{color:#c9ced6}
 #builder .sl em{color:#ffc24b;font:700 12px/1.5 var(--plex);letter-spacing:.08em;text-transform:uppercase}
