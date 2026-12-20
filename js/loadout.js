@@ -96,7 +96,7 @@ function slotCard(s) {
   const cl = 'lo-slot ' + w[2] + (it ? '' : ' none') + (sel ? ' sel' : '') + (can ? ' can' : '')
   return '<button type=button class="' + cl + '" style="left:' + w[0] + 'px;top:' + w[1] + 'px" data-slot="' + s.id + '" aria-pressed="' + !!sel + '">' +
     ico(it, it ? '' : 'plus') + '<span><span class=lo-sl>' + s.label + '</span><span class=lo-nm>' + esc(it ? it.name : 'Empty') + '</span>' +
-    '<span class=lo-fx>' + esc(it ? first(it.d) : can ? 'Put it here' : editable() ? 'Pick from what’s stowed' : 'Nothing here') + '</span></span>' +
+    '<span class=lo-fx>' + esc(it ? first(it.d) : can ? 'Put it here' : editable() && L.stowed.some(o => !o.taken && goes(o.carry, s)) ? 'Pick from what’s stowed' : 'Nothing here') + '</span></span>' +
     (it ? '<span class=lo-ep>' + it.ep + ' EP</span>' : '') + '</button>'
 }
 function meter() {
