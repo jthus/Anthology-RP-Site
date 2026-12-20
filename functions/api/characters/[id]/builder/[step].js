@@ -47,8 +47,16 @@ export async function onRequestPost({ request, env, params }) {
   // A refused click answers with the step as it was, and a sentence for the player.
   const unchanged = msg => answer(fmt, BUILDER.view(row, sheetOf(row), rules, b.step, o, msg));
   let data = sheetOf(row);
-  const r = BUILDER.act(row, data, rules, b);
-  if (r.error) return unchanged(r.error);
+  // Start over: an unsent draft goes back to an empty sheet. A Gamble roll stays, so starting over can't reroll.
+  let r = {};
+  if (b.do === 'reset') {
+    if (String(b.row || '') !== 'reset') return unchanged('Start over is the row "reset".');
+    if (row.status !== 'draft') return unchanged(row.status === 'submitted' ? 'This sheet is with staff, so it can’t start over.' : 'Staff have looked at this sheet, so it can’t start over. Change it step by step instead.');
+    data = SHEET.blank();
+  } else {
+    r = BUILDER.act(row, data, rules, b);
+    if (r.error) return unchanged(r.error);
+  }
 
   // Sending to staff: the same checks as .../submit.
   if (r.send) {
