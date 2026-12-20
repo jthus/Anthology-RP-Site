@@ -1,7 +1,14 @@
-import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, runBattle, loadBattle, mergePos } from '../../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, runBattle, loadBattle, mergePos, changeMark, stampAfter, fightLog } from '../../../../../lib/battle-db.js';
 
 // The game server's calls about one fight:
-//   GET  events?since=N   what happened since event N (play it out in the world)
+//   GET  events?since=N   what happened since event N (play it out in the world). "rev" in the answer goes up
+//                         whenever anything a player's window shows may have changed: an event, a turn, a roll
+//                         asked for or answered, a position, a staff change, the end. Only time passing doesn't
+//                         move it (the turn's and a roll's ends_in_s count down by themselves).
+//   GET  views?since=N    every player's window in one answer: {"rev","seq","more","views":{"<steamid>":{"fight","log"}}}
+//                         Each piece is exactly what GET /api/battle/current?since=N gives that player. Ask again
+//                         only when events says rev has moved. Send back "seq" as the next since; "more" means
+//                         there are log lines past this page, so ask once more.
 //   GET  roster           everyone in the fight, their state and last position
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
 //   POST positions        {"pos":{"<id>":[x,y,z]}}  where people stand now (Unreal cm, +X north, +Y east); any or all
@@ -18,15 +25,21 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 export async function onRequestGet({ request, env, params }) {
   const bad = modKey(request, env); if (bad) return bad;
   if (params.action === 'roster') return roster(env, params.id);
-  if (params.action !== 'events') return fail(404, 'Unknown call.');
+  if (params.action !== 'events' && params.action !== 'views') return fail(404, 'Unknown call.');
   const since = Math.max(0, Number(new URL(request.url).searchParams.get('since')) || 0);
   const r = await runBattle(env, params.id, null);
   if (r.error) return r.error;
+  if (params.action === 'views') {
+    const { log, last, more } = await fightLog(env, params.id, since, 200);
+    const views = {};
+    for (const a of Object.values(r.st.actors)) if (a.kind === 'player') views[a.id] = { fight: B.view(r.st, a.id, r.ctx), log };
+    return json({ id: r.st.id, rev: changeMark(r), seq: more ? last : Math.max(r.st.seq, since), more, views });
+  }
   const rows = await env.DB.prepare('SELECT data FROM battle_events WHERE battle_id = ? AND seq > ? ORDER BY seq LIMIT 200').bind(params.id, since).all();
   const events = (rows.results || []).map(x => JSON.parse(x.data));
   const st = r.st;
   return json({
-    id: st.id, seq: events.length ? events[events.length - 1].seq : Math.max(since, 0), last: st.seq,
+    id: st.id, rev: changeMark(r), seq: events.length ? events[events.length - 1].seq : Math.max(since, 0), last: st.seq,
     status: st.status === 'ended' ? 'ended' : st.status, round: st.round,
     turn: st.turn && st.turn.begun ? { actor: st.turn.id } : null,
     events, end: st.end ? { result: st.end.result, tally: st.end.tally, winner: st.end.winner } : null
@@ -65,7 +78,7 @@ export async function onRequestPost({ request, env, params }) {
     const had = JSON.parse(row.pos || '{}');
     const w = B.checkWalk(B.load(row.state), mergePos({}, b.pos), had);
     const pos = Object.assign({}, had, w.keep);
-    await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), Date.now(), id).run();
+    await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), stampAfter(row), id).run();
     return json(Object.keys(w.back).length ? { ok: true, put_back: w.back, why: w.why } : { ok: true });
   }
 
@@ -77,7 +90,7 @@ export async function onRequestPost({ request, env, params }) {
     const row = await loadBattle(env, id);
     if (!row) return fail(404, 'No fight here.');
     const pos = mergePos(JSON.parse(row.pos || '{}'), posIn);
-    await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), Date.now(), id).run();
+    await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), stampAfter(row), id).run();
     const added = [];
     const r = await runBattle(env, id, (st, ctx) => {
       if (st.status === 'ended') return { error: 'That fight is over.', status: 409 };
