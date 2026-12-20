@@ -31,6 +31,8 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              brings round someone knocked out (they wake Staggered) or clears Dazed. Without "do": what they need.
 //   hero-recover {"what":"dazed"|"fatigue"}  spend a Hero Point to shake off Dazed or one level of fatigue at
 //              once. No action, and it works off your turn too.
+//   on-hand {"item":"s0"}  spend a Hero Point to have a piece of gear you left stowed on hand for the rest of
+//              the fight (the view's you.stowed lists them). No action. Its attacks join you.attacks.
 // Hero Points on your own rolls: send "rerolls":true with every action if the game can show the offer. Then
 // an attack that misses, a Healing, Treatment or quick-stand check that fails, and a dying hero's Fortitude
 // roll that isn't stable come back as {"pending":true,"prompt":"p7","rolls":[...]} and show up as the
@@ -45,7 +47,7 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // counted in) and turn.fly_m the flight, when they are flying. turn.move_locked is true once a fall that hurt has
 // settled this turn's move: going back to where the turn began no longer takes it back.
 // The fight's view (you.attacks, you.powers) says which attacks are ready, and what each extra and flaw does.
-const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'heal', 'treat', 'hero-recover', 'double-move', 'end-turn'];
+const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'heal', 'treat', 'hero-recover', 'on-hand', 'double-move', 'end-turn'];
 
 export async function onRequestPost({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;

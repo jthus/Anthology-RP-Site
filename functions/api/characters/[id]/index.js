@@ -1,4 +1,5 @@
 import { json, fail, requireUser, body, loadChar, shape, withServerFacts, check, charName, MAX_BYTES, isEnded, endedMessage, deletable } from '../../../../lib/server.js';
+import { rulesFor } from '../../../../lib/gear.js';
 
 // Read one character: its owner and staff can.
 export async function onRequestGet({ request, env, params }) {
@@ -23,7 +24,7 @@ export async function onRequestPut({ request, env, params }) {
   const data = withServerFacts(row, b.data);
   const text = JSON.stringify(data);
   if (text.length > MAX_BYTES) return fail(413, 'That character is too big to save. Try a smaller picture.');
-  const c = check(data), now = Date.now();
+  const c = check(data, await rulesFor(env)), now = Date.now();
   const status = row.status === 'submitted' ? 'draft' : row.status;
   await env.DB.prepare(
     'UPDATE characters SET name = ?, data = ?, status = ?, spent = ?, budget = ?, ok = ?, issues = ?, updated_at = ? WHERE id = ?'

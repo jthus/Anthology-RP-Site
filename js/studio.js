@@ -140,6 +140,7 @@ function activePanel(c, d) {
     '<div class="file"><span class="chip">File · ' + (c.status === 'approved' ? 'Active' : 'In progress') + '</span><h3>' + esc(c.name) + '</h3><p class="sub">' + esc(sub) + '</p>' +
     '<div class="state"><span class="stamp st-' + c.status + '">' + STATUS[c.status] + '</span><p>' + statusLine(c) + '</p></div>' + facts +
     '<div class="go">' + btn(c.status === 'approved' ? 'Read the sheet' : 'Open the builder', 'open:' + c.id, 'yes') + btn('Print sheet', 'printchar:' + c.id) +
+    (d && d.gear && d.gear.length ? btn('Loadout', 'loadout:' + c.id) : '') +
     (canDelete(c) ? btn('Throw it away', 'delchar:' + c.id, 'quiet') : '') + '</div></div></section>'
 }
 function emptyPanel(past, d) {
@@ -428,6 +429,7 @@ function catalog() {
   let query = $('lookup').value.trim().toLowerCase()
   let out = arr.map((x, i) => {
     let n = x.n, selected = step === 3 ? ch.sk[n] || obj(ch.spec, n) : step === 4 ? adv(n) : step === 5 ? obj(ch.powers, n) : obj(ch.gear, n)
+    if (step === 6 && x.offered === false && !selected) return ''   // staff stopped offering it; whoever has one keeps it
     if (owned && !selected || sub && catLabel(x) !== sub || !(n + ' ' + x.d + ' ' + catLabel(x)).toLowerCase().includes(query)) return ''
     if (step === 5) { let mine = ch.powers.filter(p => p.n === n); return mine.length ? mine.map(p => powerRow(x, i, p)).join('') : powerRow(x, i) }
     if (step === 3) {
@@ -869,6 +871,7 @@ document.addEventListener('click', e => {
   if (a === 'signout') return flush().then(() => api('POST', '/api/auth/logout')).then(() => { me = { signedIn: false, available: true }; try { history.replaceState(null, '', '/builder') } catch {}; showGate('signin') })
   if (a === 'open') return openChar(i, j)
   if (a === 'printchar') return openChar(i, 'sheet').then(() => setTimeout(() => print(), 300))
+  if (a === 'loadout') { location.href = '/loadout?c=' + encodeURIComponent(i); return }
   if (a === 'askretire') return retireDialog(i)
   if (a === 'sendretire') { e.preventDefault(); return sendRetire(i, b) }
   if (a === 'closedlg') { e.preventDefault(); return $('retireBox').close() }
@@ -937,9 +940,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- start ---------- */
 Promise.all([
   fetch('/data/rules.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }),
-  fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ signedIn: false, available: false }))
-]).then(([r, m]) => {
+  fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ signedIn: false, available: false })),
+  // The gear list as it stands today: the season's own, plus what staff have added or stopped offering.
+  fetch('/api/gear').then(r => r.ok ? r.json() : null).catch(() => null)
+]).then(([r, m, g]) => {
   rules = r; me = m || {}
+  if (g && Array.isArray(g.gear) && g.gear.length) rules.gear = g.gear
   traits = [...S.ABIL.map(([k, n]) => ['ab:' + k, n]), ...S.DEFS.filter(d => d[0] !== 'tough').map(([k, n]) => ['def:' + k, n]), ...rules.skills.filter(x => !S.SPECIALIZED[x.n]).map(x => ['sk:' + x.n, x.n])]
   let q = new URLSearchParams(location.search), h = location.hash.slice(1)
   if (!me.available) return showGate('closed')

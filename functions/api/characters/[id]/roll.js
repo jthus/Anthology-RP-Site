@@ -1,4 +1,5 @@
 import { json, fail, requireUser, loadChar, die, withServerFacts, check, isEnded, endedMessage, otherActive, TWO_OPEN } from '../../../../lib/server.js';
+import { rulesFor } from '../../../../lib/gear.js';
 
 // The Gamble: 2d10 + 64, rolled once, here, and kept.
 export async function onRequestPost({ request, env, params }) {
@@ -18,7 +19,7 @@ export async function onRequestPost({ request, env, params }) {
   if (!r.meta || r.meta.changes !== 1) return fail(409, 'This character has already rolled.');
   const fresh = await loadChar(env, row.id);
   const data = withServerFacts(fresh, JSON.parse(fresh.data));
-  const c = check(data);
+  const c = check(data, await rulesFor(env));
   await env.DB.prepare('UPDATE characters SET data = ?, budget = ?, spent = ?, ok = ?, issues = ? WHERE id = ?')
     .bind(JSON.stringify(data), c.budget, c.spent, c.ok ? 1 : 0, JSON.stringify(c.issues), row.id).run();
   return json({ roll: { a, b, total } });

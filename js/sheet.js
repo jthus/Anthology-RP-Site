@@ -171,7 +171,14 @@
     (ch.gear || []).forEach(function (g) {
       var it = gIx[g.n] || gIx[GEAR_RENAMED[g.n]]; if (!it) return;
       epSpent += it.ep;
-      var m;
+      var m, fx = it.fx;
+      // An item staff added says what it does outright.
+      if (fx) {
+        if (fx.t === 'armor') armor = Math.max(armor, num(fx.r));
+        else if (fx.t === 'shield') shield = Math.max(shield, num(fx.r));
+        else if (fx.t === 'attack') gearAtk.push({ name: g.note || it.n, eff: fx.eff, r: num(fx.r), ranged: !!fx.ranged, str: fx.eff === 'Damage' && !fx.ranged, hit: 0, crit: !!fx.crit, multi: false, from: 'gear', item: it.n });
+        return;
+      }
       if (it.g === 'Armor' && (m = it.d.match(/^\+(\d+) Toughness( against bullets only)?/))) {
         if (m[2]) armorBullets = Math.max(armorBullets, +m[1]); else armor = Math.max(armor, +m[1]);
       } else if (it.g === 'Shields' && (m = it.d.match(/^\+(\d+) Dodge and Parry/))) {

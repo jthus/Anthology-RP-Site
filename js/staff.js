@@ -1,14 +1,14 @@
 /* Anthology RP: the staff desk.
    Sheets to approve or send back, fights on the server, encounters staff build for a game zone, and the bestiary they pick enemies from.
-   The address says what's open: #sheets/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #bestiary/ID. */
+   The address says what's open: #sheets/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #bestiary/ID, #gear/ID. */
 (() => {
 'use strict'
 const $ = id => document.getElementById(id)
 const esc = x => String(x ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 const S = window.ANTH_SHEET
-const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary']]
-const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], bestiary: ['Enemies &amp; bystanders', 'Bestiary'] }
+const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary'], ['gear', 'Gear']]
+const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], bestiary: ['Enemies &amp; bystanders', 'Bestiary'], gear: ['What heroes can own', 'Gear'] }
 // The bestiary's groups: key, name, heading, tag colour, and what the group means in a fight.
 const GROUPS = [
   ['grunt', 'Grunt', 'Grunts', 'y', 'A grunt is out of the fight on the first Toughness roll they fail.'],
@@ -34,6 +34,7 @@ let note = '', flash = '', actErr = ''    // the note being typed, and what the 
 let ownAsk = ''                           // the character whose "your own sheet?" question is showing
 let sure = '', sureT                      // a two-click confirm in progress
 let setup = null, type = null             // the forms being edited
+let gear = null, gearErr = '', item = null, gearOpen = ''   // the gear list, the item being edited, and the group folded open
 let shown = ''                            // what the main panel shows now
 
 function api(method, url, body) {
@@ -123,9 +124,18 @@ function loadFights() {
     fightErr = ''; fights = r.data; forms(); paint()
   }).catch(() => { fightErr = 'The site didn’t answer. Trying again shortly.'; paint() })
 }
+function loadGear() {
+  return api('GET', '/api/staff/gear').then(r => {
+    if (!gateFor(r)) return
+    if (!r.ok) { gearErr = r.data.error || 'The gear list didn’t load. Trying again shortly.'; return paint() }
+    gearErr = ''; gear = r.data; withGear(); forms(); paint()
+  }).catch(() => { gearErr = 'The site didn’t answer. Trying again shortly.'; paint() })
+}
+// Sheets are worked out with today's gear list, so an item staff added counts on them.
+function withGear() { if (rules && gear) rules.gear = gear.gear }
 // The sheet list keeps the counts right on every tab; fights, encounters and the bestiary share one load.
 function load(quiet) {
-  const jobs = [loadSheets(), loadFights()]
+  const jobs = [loadSheets(), loadFights(), loadGear()]
   if (tab === 'sheets' && sel && chars) jobs.push(loadFull(sel, !quiet))
   return Promise.all(jobs)
 }
@@ -178,6 +188,8 @@ function paintQueue() {
         h += row('#sheets/' + c.id, sel === c.id, c.name || 'Unnamed', esc(ownerName(c) + ' · ' + line(c)), right)
       })
     })
+  } else if (tab === 'gear') {
+    h += gear ? gearQueue() : '<p class=sd-wait>' + esc(gearErr || 'Loading…') + '</p>'
   } else if (!fights) {
     h += '<p class=sd-wait>' + esc(fightErr || 'Loading…') + '</p>'
   } else if (tab === 'fights') {
@@ -211,12 +223,13 @@ function paintMain(force) {
   const parts = [tab, sel, flash, actErr, ownAsk, sure, sheetErr, fightErr]
   if (tab === 'sheets') { const c = chars && chars.find(x => x.id === sel), f = full[sel]; parts.push(JSON.stringify([chars && chars.map(x => x.id + x.status + (x.retire_requested_at || '')).join(), c, f && (f.status + f.updated_at + f.reviewed_at + (f.retire_requested_at || '')), !!rules])) }
   else if (tab === 'fights') parts.push(JSON.stringify(fights && [fights.running, fights.deaths, fights.ended]))
+  else if (tab === 'gear') parts.push(!!gear)
   else parts.push(!!fights)
   const key = parts.join('|')
   if (!force && key === shown) return
   shown = key
   const keep = document.activeElement && document.activeElement.id === 'sdNote'
-  $('main').innerHTML = tab === 'sheets' ? sheetPanel() : tab === 'fights' ? fightPanel() : tab === 'encounters' ? setupPanel() : entryPanel()
+  $('main').innerHTML = tab === 'sheets' ? sheetPanel() : tab === 'fights' ? fightPanel() : tab === 'encounters' ? setupPanel() : tab === 'gear' ? gearPanel() : entryPanel()
   if (keep && $('sdNote')) { const t = $('sdNote'); t.focus(); t.setSelectionRange(t.value.length, t.value.length) }
 }
 const wait = text => '<p class=sd-wait>' + esc(text) + '</p>'
@@ -250,7 +263,8 @@ function sheetPanel() {
   const problems = cs.issues.filter(i => i.lvl === 'err' || i.lvl === 'todo')
   const who = [d.id.hero && d.id.name ? d.id.name : '', 'played by ' + (isMine(f) ? 'you' : ownerName(c))].filter(Boolean).join(' · ')
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + head[0] + '<span>' + esc(head[1]) + '</span></div>' +
-    '<div class=sd-name>' + esc(nm) + '</div><div class=sd-who>' + esc(who) + '</div></div>' +
+    '<div class=sd-name>' + esc(nm) + '</div><div class=sd-who>' + esc(who) + '</div>' +
+    (d.gear.length ? '<p class=sd-gearlink><a href="/loadout?c=' + encodeURIComponent(f.id) + '">Gear and loadout &rarr;</a></p>' : '') + '</div>' +
     '<div class=sd-tiles>' +
       tile('Budget', (f.roll ? 'Gamble' : 'Safe') + ' · ' + cs.budget + ' PP') +
       tile('Spent', cs.spent.total + ' of ' + cs.budget) +
@@ -381,7 +395,85 @@ function forms() {
       if (type && type.kind === 'bystander') type.line = Object.assign(blankType().line, { attacks: [] })
     } else type = null
   }
+  if (tab === 'gear' && (!item || item.key !== sel)) {
+    if (sel === 'new') item = Object.assign(blankItem(), { key: 'new' })
+    else if (sel && gear) {
+      const g = gear.gear.find(x => gearKey(x) === sel)
+      item = g ? Object.assign(blankItem(), JSON.parse(JSON.stringify(g)), { key: sel, existing: true, note: g.note || '' }) : null
+      if (item && !item.fx) item.fx = { t: 'other' }
+    } else item = null
+    gearOpen = ''
+  }
 }
+/* ---------- Gear: the builder's list, and what staff add to it ---------- */
+const CARRY_WORD = { hand: 'In a hand', belt: 'On the belt', back: 'On the back', worn: 'Worn' }
+const FX_KIND = [['attack', 'Attack'], ['armor', 'Armor'], ['shield', 'Shield'], ['other', 'Other']]
+const gearKey = g => g.stock ? 's:' + g.n : g.id
+const blankItem = () => ({ id: '', n: '', g: 'Close weapons', carry: 'hand', note: '', offered: true, stock: false, fx: { t: 'attack', eff: 'Damage', r: 2, ranged: false, crit: false } })
+// The same sums the server does, so the price moves as the form changes.
+function gearBill(fx) {
+  const r = Math.max(1, Number(fx.r) || 1)
+  if (fx.t === 'attack') return [[fx.eff + ' ' + r + (fx.ranged ? ' at range' : ''), r * (fx.ranged ? 2 : 1)]].concat(fx.crit ? [['Crits on 19–20', 1]] : [])
+  if (fx.t === 'armor') return [['+' + r + ' Toughness', r]]
+  if (fx.t === 'shield') return [['+' + r + ' Dodge and Parry', r * 2]]
+  return [['A useful item', 1]]
+}
+function gearSays(fx) {
+  const r = Math.max(1, Number(fx.r) || 1)
+  return fx.t === 'attack' ? fx.eff + ' ' + r + (fx.ranged ? ' at range' : '') + (fx.crit ? ' · crits on 19–20' : '') : fx.t === 'armor' ? '+' + r + ' Toughness' : fx.t === 'shield' ? '+' + r + ' Dodge and Parry' : 'A useful item'
+}
+const firstBit = d => String(d || '').split('. ')[0].replace(/\.$/, '')
+function gearQueue() {
+  let h = '<div class=sd-qacts>' + btn('New item', 'new', 'sm go') + '</div>'
+  const cur = item && item.g
+  gear.groups.forEach((g, gi) => {
+    const list = gear.gear.filter(x => x.g === g), off = list.filter(x => !x.offered).length, open = gearOpen ? gearOpen === g : cur ? cur === g : gi === 0
+    h += '<button type=button class="sd-grp sd-fold' + (gi === gear.groups.length - 1 && !open ? ' last' : '') + '" data-act="ggrp:' + esc(g) + '" aria-expanded="' + open + '">' + esc(g) +
+      ' <span>' + list.length + (off ? ' · ' + off + ' off' : '') + '</span></button>'
+    if (open) list.forEach(x => {
+      h += row('#gear/' + encodeURIComponent(gearKey(x)), sel === gearKey(x), x.n, esc(firstBit(x.d) + ' · ' + x.ep + ' EP'), !x.offered ? tag('Off', 'r') : x.stock ? tag('Stock') : tag('Custom', 'p'))
+    })
+  })
+  return h
+}
+function gearPanel() {
+  if (!gear) return wait(gearErr || 'Loading…')
+  if (!item) return empty(sel ? 'Not found' : 'Pick an item', sel ? 'That item was taken off the list.' : 'Pick one on the left to see it or switch it off, or add something the list doesn’t have.', btn('New item', 'new', 'go'))
+  const saved = item.existing ? gear.gear.find(x => gearKey(x) === item.key) : null, st = item.stock, fx = item.fx
+  const bill = st ? null : gearBill(fx), total = st ? item.ep : bill.reduce((s, l) => s + l[1], 0)
+  const says = st ? firstBit(item.d) : gearSays(fx), own = (saved && saved.owners) || []
+  const from = !saved ? 'Not saved yet' : st ? 'From the builder’s list' : 'Added' + (saved.by_name ? ' by ' + saved.by_name : '') + (saved.at ? ' · ' + when(saved.at) : '')
+  const dis = st ? ' disabled' : ''
+  let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(item.g, 'y') + (st ? tag('Stock') : tag('Custom', 'p')) + (item.offered ? '' : tag('Off', 'r')) + '<span>' + esc(from) + '</span></div>' +
+    '<div class=sd-name>' + esc(item.n || 'New item') + '</div><div class=sd-who>' + esc(says + ' · ' + total + ' equipment point' + (total === 1 ? '' : 's')) + '</div></div>' +
+    '<div class=sd-side>' + tile('Owned by', own.length ? own.slice(0, 4).map(esc).join('<br>') + (own.length > 4 ? '<br>and ' + (own.length - 4) + ' more' : '') : 'No hero yet') +
+    (saved && !st ? '<div class=sd-row-acts>' + sureBtn('Delete', 'delitem:' + saved.id) + '</div>' : '') + '</div></div>' + msgs() +
+    '<div class="form two"><div class=fcol><label><span>Name</span><input data-g="n" value="' + esc(item.n) + '" placeholder="Nail bat" maxlength=40' + dis + '></label>' +
+    '<div class=rows><label><span>Group</span><select data-g="g"' + dis + '>' + gear.groups.map(g => '<option' + (item.g === g ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></label></div>' +
+    '<div class=rows><span class=k>Carried</span><div class=seg>' + gear.carry.map(c => '<button type=button data-act="gcarry:' + c + '" class="' + (item.carry === c ? 'on' : '') + '"' + dis + '>' + CARRY_WORD[c] + '</button>').join('') + '</div>' +
+    '<p class=hint>Where it sits on a hero’s loadout.' + (item.carry === 'belt' ? ' Something on the belt can be held in a hand too.' : '') + '</p></div>' +
+    (st ? '' : '<div class=rows><label><span>What players read</span><input data-g="note" value="' + esc(item.note) + '" placeholder="A bat with nails through the end." maxlength=160></label></div>') +
+    '<label class=check><input type=checkbox data-g="offered"' + (item.offered ? ' checked' : '') + '>Heroes can buy it in the builder</label>' +
+    (item.offered ? '' : '<p class=hint>Heroes who already own one keep it.</p>') + '</div><div class=fcol>'
+  if (st) h += '<span class=k>What it does</span><p class=sd-gearsays>' + esc(item.d) + '</p><p class=hint>The builder’s own items keep the book’s numbers. You can stop offering one.</p>'
+  else {
+    h += '<span class=k>What it does</span><div class=seg>' + FX_KIND.map(k => '<button type=button data-act="gkind:' + k[0] + '" class="' + (fx.t === k[0] ? 'on' : '') + '">' + k[1] + '</button>').join('') + '</div>'
+    if (fx.t === 'attack') h += '<div class="fgrid four rows"><label><span>Effect</span><select data-g="fx.eff"><option' + (fx.eff === 'Damage' ? ' selected' : '') + '>Damage</option><option' + (fx.eff === 'Affliction' ? ' selected' : '') + '>Affliction</option></select></label>' +
+      '<label><span>Rank</span><input type=number min=1 max=8 data-g="fx.r" value="' + esc(fx.r) + '"></label>' +
+      '<label><span>Range</span><select data-g="fx.ranged"><option value=""' + (fx.ranged ? '' : ' selected') + '>Close</option><option value="1"' + (fx.ranged ? ' selected' : '') + '>Ranged</option></select></label>' +
+      '<label><span>Crits on</span><select data-g="fx.crit"><option value=""' + (fx.crit ? '' : ' selected') + '>20</option><option value="1"' + (fx.crit ? ' selected' : '') + '>19–20</option></select></label></div>' +
+      (fx.eff === 'Affliction' ? '<p class=hint>Fights only play out attacks that injure like Damage so far, so an Affliction item is for scenes with staff.</p>' : '')
+    else if (fx.t === 'armor') h += '<div class="fgrid four rows"><label><span>Toughness</span><input type=number min=1 max=6 data-g="fx.r" value="' + esc(fx.r) + '"></label></div><p class=hint>Only the best armor a hero wears counts, and it doesn’t add to Protection.</p>'
+    else if (fx.t === 'shield') h += '<div class="fgrid four rows"><label><span>Dodge &amp; Parry</span><input type=number min=1 max=3 data-g="fx.r" value="' + esc(fx.r) + '"></label></div>'
+    else h += '<p class=hint>It does nothing in a fight. Say what it’s for under “What players read”.</p>'
+  }
+  h += '<div class=rows><span class=k>Cost</span><div class=sd-price><strong>' + total + ' EP</strong>' + (bill ? '<ul>' + bill.map(l => '<li>' + esc(l[0]) + ' <span>' + l[1] + '</span></li>').join('') + '</ul>' : '<ul><li>The book’s price <span>' + total + '</span></li></ul>') + '</div>' +
+    (st ? '' : '<p class=hint>Worked out from what it does, the same way the book’s own gear is priced.</p>') + '</div>' +
+    (item.err ? '<div class=ferr>' + esc(item.err) + '</div>' : '') +
+    '<div class=formActs>' + btn(saved ? 'Save changes' : 'Add it', 'saveitem', 'go') + (st ? '' : btn('Undo', 'resetitem', 'quiet')) + '</div></div></div>'
+  return h
+}
+
 function spawnText(s) {
   return s.spawn.map(r => {
     const t = entry(r.npc), name = t ? t.name : r.npc
@@ -517,6 +609,7 @@ document.addEventListener('change', e => {
   const t = e.target
   readField(t)
   if ((t.dataset.r && t.dataset.r.endsWith(':npc')) || (t.dataset.a && t.dataset.a.endsWith(':range'))) paintMain(true)
+  if (t.dataset.g && t.dataset.g !== 'n' && t.dataset.g !== 'note') { paintMain(true); if (t.dataset.g === 'g') paintQueue() }
 })
 function readField(t) {
   const d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value
@@ -524,6 +617,11 @@ function readField(t) {
   if (d.f && setup) { if (d.f === 'stray') setup.policy.stray = v; else setup[d.f] = v }
   if (d.r && setup) { const [i, k] = d.r.split(':'); setup.spawn[i][k] = v }
   if (d.t && type) type[d.t] = v
+  if (d.g && item) {
+    if (d.g.startsWith('fx.')) { const k = d.g.slice(3); item.fx[k] = k === 'r' ? Number(v) : k === 'eff' ? v : !!v }
+    else item[d.g] = v
+    if (item.err) { item.err = ''; document.querySelector('#main .form .ferr')?.remove() }
+  }
   if (d.l && type) type.line[d.l] = t.type === 'checkbox' ? v : Number(v)
   if (d.a && type) { const [i, k] = d.a.split(':'); type.line.attacks[i][k] = k === 'name' || k === 'range' ? v : Number(v) }
   if (type && (d.t === 'name' || d.l)) headLive()
@@ -537,7 +635,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]')
   if (!b || b.disabled) return
   const act = b.dataset.act, [a, x, y] = act.split(':')
-  if (['end', 'stop', 'dead', 'delsetup', 'deltype', 'resetstock'].includes(a) && !(a === 'end' && x === 'keep') && sure !== act) {
+  if (['end', 'stop', 'dead', 'delsetup', 'deltype', 'resetstock', 'delitem'].includes(a) && !(a === 'end' && x === 'keep') && sure !== act) {
     sure = act; clearTimeout(sureT); sureT = setTimeout(() => { sure = ''; paintMain() }, 4000); paintMain(); return
   }
   sure = ''; clearTimeout(sureT)
@@ -605,6 +703,34 @@ function run(a, x, y, el) {
       return loadFights().then(() => { if (sel !== id) location.hash = 'encounters/' + id; else { forms(); paintMain(true) } })
     })
   }
+  // Gear
+  if (a === 'ggrp') { gearOpen = gearOpen === x ? '' : x; return paintQueue() }
+  if (a === 'gcarry' && item) { item.carry = x; if (x === 'worn') item.fx = { t: 'armor', r: item.fx.t === 'armor' ? item.fx.r : 1 }; else if (item.fx.t === 'armor') item.fx = { t: 'other' }; return paintMain(true) }
+  if (a === 'gkind' && item) {
+    item.fx = x === 'attack' ? { t: x, eff: 'Damage', r: 2, ranged: false, crit: false } : x === 'armor' || x === 'shield' ? { t: x, r: 1 } : { t: 'other' }
+    if (x === 'armor') item.carry = 'worn'; else if (item.carry === 'worn') item.carry = x === 'shield' ? 'hand' : 'belt'
+    return paintMain(true)
+  }
+  if (a === 'resetitem') { item = null; forms(); return paintMain(true) }
+  if (a === 'saveitem' && item) {
+    busy(el)
+    const body = item.stock ? { stock: item.n, offered: !!item.offered } : { name: item.n, grp: item.g, carry: item.carry, descr: item.note, fx: item.fx, offered: !!item.offered }
+    if (!item.stock && item.existing) body.id = item.id
+    return api('POST', '/api/staff/gear', body).then(r => {
+      if (!r.ok) { item.err = r.data.error || 'Not saved.'; return paintMain(true) }
+      const id = item.stock ? item.key : r.data.item.id
+      item = null; flash = 'Saved.'
+      return loadGear().then(() => { if (sel !== id) location.hash = 'gear/' + encodeURIComponent(id); else { forms(); paint(true) } })
+    })
+  }
+  if (a === 'delitem') {
+    busy(el)
+    return api('DELETE', '/api/staff/gear?id=' + encodeURIComponent(x)).then(r => {
+      if (!r.ok) { actErr = r.data.error || 'That didn’t go through. Try again.'; return paintMain(true) }
+      item = null; actErr = ''; location.hash = 'gear'
+      return loadGear()
+    })
+  }
   if (a === 'group') {
     type.group = x
     if (x !== 'bystander' && !type.line.attacks.length) type.line.attacks.push({ name: 'Strike', bonus: 3, rank: 2, range: 'close' })
@@ -639,7 +765,7 @@ function run(a, x, y, el) {
 
 /* ---------- start ---------- */
 route()
-fetch('/data/rules.json').then(r => r.json()).then(j => { rules = j; paint() }).catch(() => {})
+fetch('/data/rules.json').then(r => r.json()).then(j => { rules = j; withGear(); paint() }).catch(() => {})
 fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ signedIn: false, available: false })).then(m => {
   me = m; paintAcct()
   if (!m.available) return gate('Not open yet', 'Sign-in isn’t switched on for this site yet.', false)

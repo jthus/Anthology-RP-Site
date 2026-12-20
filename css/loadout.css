@@ -1,0 +1,119 @@
+/* The loadout: what a hero carries, drawn on a figure. The plate is laid out at 1190 x 870 and scaled as one
+   piece to fit the window, so the lines always meet their cards. On a phone it becomes a plain list. */
+.loPage{background:var(--gnavy);color:#f3eee2}
+.loPage header{padding-inline:max(clamp(20px,2.9vw,80px),calc((100% - 2600px)/2))}
+#lo{display:flex;justify-content:center;align-items:flex-start;gap:clamp(20px,2.1vw,40px);box-sizing:border-box;
+  padding:clamp(14px,2.6vh,34px) clamp(20px,2.9vw,80px) clamp(18px,3.4vh,44px);
+  background:repeating-linear-gradient(transparent 0 3px,#0000002e 3px 4px),radial-gradient(#6260804d 1px,transparent 1.6px) 0 0/6px 6px,radial-gradient(ellipse at 55% 35%,#16212c,#0b1118 55%,#080e13)}
+.lo-wait{margin:0;padding:20px 0;font:700 13px var(--plex);letter-spacing:.12em;text-transform:uppercase;color:#a9b0ba}
+.lo-gate{max-width:640px;padding:24px 26px;background:#0d1219f2;border-top:6px solid var(--gy);box-shadow:8px 8px var(--gr)}
+.lo-gate h1{margin:0 0 8px;font:400 30px/1.1 var(--anton);text-transform:uppercase;text-shadow:none;transform:none;width:auto;letter-spacing:.01em}
+.lo-gate p{margin:0 0 16px;color:#c9ced6}
+.lo-main{flex:none;min-width:0}
+.lo-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 clamp(10px,1.6vh,18px);font:700 14px/1.4 var(--plex);letter-spacing:.18em;text-transform:uppercase;color:#c9ced6}
+.lo-crumb a{color:#ff6b6b;border-left:4px solid var(--gr);padding-left:14px}
+.lo-crumb a:hover{color:#ffb0b0}
+.lo-crumb .lock{margin-left:auto;padding:3px 9px;border:2px solid currentColor;font-size:11px;letter-spacing:.12em;color:#ff8a8a}
+
+/* the plate: sized by the script, its inside scaled */
+.lo-plate{position:relative;background:#0d1219f2;border-top:7px solid var(--gy);box-shadow:10px 10px var(--gr);overflow:hidden}
+.lo-stage{position:absolute;left:0;top:0;width:1190px;height:870px;transform-origin:0 0}
+.lo-head{position:absolute;left:40px;top:26px}
+.lo-head h1{margin:0;font:italic 400 58px/1 var(--anton);color:var(--gy);text-transform:uppercase;text-shadow:4px 4px var(--gr);transform:none;width:auto;letter-spacing:0}
+.lo-who{margin-top:8px;font:italic 700 25px/1.2 var(--crim);color:#eee4cf;max-width:640px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lo-meter{position:absolute;right:40px;top:30px;width:422px}
+.lo-meter .r{display:flex;justify-content:space-between;align-items:baseline;font:700 13px var(--plex);letter-spacing:.12em;text-transform:uppercase;color:#c9ced6}
+.lo-meter .r b{color:#f3eee2;font-weight:700}
+.lo-pips{display:flex;gap:3px;margin-top:8px;height:18px}
+.lo-pips i{flex:1 1 0;max-width:14px;box-sizing:border-box;background:var(--gy)}
+.lo-pips i.s{background:transparent;border:2px solid #a9b0ba}
+.lo-pips i.f{background:#ffffff1f}
+.lo-key{display:flex;gap:20px;margin-top:8px;font:700 12px var(--plex);letter-spacing:.1em;text-transform:uppercase;color:#c9ced6}
+.lo-key span{display:inline-flex;align-items:center;gap:8px}
+.lo-key i{width:10px;height:12px;box-sizing:border-box;background:var(--gy)}
+.lo-key i.s{background:transparent;border:2px solid #a9b0ba}
+.lo-key i.f{background:#ffffff1f}
+.lo-fig{position:absolute;left:0;top:0}
+.lo-fig .on{fill:var(--gy)}
+.lo-fig .off{fill:#0d1219;stroke:#ffffff59;stroke-width:1.5}
+.lo-fig .ask{fill:#0d1219;stroke:var(--gy);stroke-width:2;stroke-dasharray:5 4}
+.lo-fig .ln{fill:none;stroke:#ffffff47;stroke-width:2}
+.lo-fig .ln.on{fill:none;stroke:var(--gy)}
+.lo-fig .ln.ask{fill:none;stroke:var(--gy);stroke-dasharray:6 5}
+.lo-fig .dot{fill:#0d1219;stroke:#ffffff59;stroke-width:2.5}
+.lo-fig .dot.on,.lo-fig .dot.ask{stroke:var(--gy)}
+
+.lo-slot{position:absolute;width:300px;height:124px;box-sizing:border-box;padding:14px 16px;background:#0b1016;border:0;border-left:4px solid var(--gy);display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:start;text-align:left;color:#f3eee2;font:inherit;cursor:pointer}
+.lo-slot.r{border-left:0;border-right:4px solid var(--gy)}
+.lo-slot.b{width:250px;height:130px;grid-template-columns:44px 1fr;gap:12px;border-left:0;border-top:4px solid var(--gy)}
+.lo-slot.none{border-color:#ffffff40}
+.lo-slot:hover{background:#111924}
+.lo-slot.sel{background:#1a1608;outline:2px solid var(--gy);outline-offset:-2px}
+.lo-slot.none.sel,.lo-slot.can{background:#1a1608;outline:2px dashed var(--gy);outline-offset:-2px}
+.lo-slot[disabled]{cursor:default}
+.lo-slot[disabled]:hover{background:#0b1016}
+.lo-ico{width:56px;height:56px;display:grid;place-items:center;background:#10141c;border:1px solid #ffffff26;color:var(--gy)}
+.lo-ico svg{width:36px;height:36px}
+.lo-slot.b .lo-ico,.lo-row .lo-ico{width:44px;height:44px}
+.lo-slot.b .lo-ico svg,.lo-row .lo-ico svg{width:28px;height:28px}
+.lo-slot.none .lo-ico{border-style:dashed;color:#a9b0ba}
+.lo-slot.none.sel .lo-ico,.lo-slot.can .lo-ico{border-color:var(--gy);color:var(--gy)}
+.lo-sl{display:block;font:700 12px/1.3 var(--plex);letter-spacing:.14em;text-transform:uppercase;color:#ffc24b}
+.lo-nm{display:block;margin-top:3px;font:400 26px/1.05 var(--anton);text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lo-slot.b .lo-nm{font-size:21px}
+.lo-slot.none .lo-nm{color:#a9b0ba}
+.lo-slot.none.sel .lo-nm,.lo-slot.can .lo-nm{color:var(--gy)}
+.lo-fx{margin-top:5px;font:15px/1.35 'Segoe UI',Arial,sans-serif;color:#c9ced6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lo-slot.b .lo-fx{font-size:14px}
+.lo-ep{position:absolute;right:12px;bottom:10px;font:700 12px var(--plex);letter-spacing:.1em;color:#a9b0ba}
+
+/* beside the plate */
+.lo-side{flex:0 0 clamp(330px,24vw,460px);min-width:0;display:flex;flex-direction:column;gap:clamp(12px,1.8vh,20px)}
+.lo-card{background:#10141cf7;border-top:4px solid #ffffff26;padding:clamp(14px,2vh,22px) clamp(16px,1.3vw,24px);box-sizing:border-box}
+.lo-card.lead{border-top-color:var(--gy)}
+.lo-card h2{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:700 14px/1.4 var(--plex);letter-spacing:.18em;text-transform:uppercase;color:#c9ced6;text-shadow:none;transform:none;width:auto}
+.lo-card.lead h2{color:#ffc24b}
+.lo-card h2 span{font-size:12px;letter-spacing:.1em;color:#a9b0ba;white-space:nowrap}
+.lo-rows{margin-top:12px}
+.lo-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #ffffff1f}
+.lo-row.hot{margin-inline:calc(-1*clamp(16px,1.3vw,24px));padding-inline:clamp(16px,1.3vw,24px);background:#1a1608;box-shadow:inset 5px 0 var(--gy);border-top-color:transparent}
+.lo-row b{display:block;font:400 20px/1.1 var(--anton);text-transform:uppercase}
+.lo-row small{display:block;margin-top:3px;font:15px/1.35 'Segoe UI',Arial,sans-serif;letter-spacing:0;text-transform:none;color:#c9ced6}
+.lo-row.gone b{color:#c9ced6}
+.lo-row.gone .lo-ico{color:#a9b0ba}
+.lo-acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.lo-tag{display:inline-block;padding:3px 9px;border:2px solid currentColor;font:700 11px/1.2 var(--plex);letter-spacing:.12em;text-transform:uppercase;color:#ff8a8a}
+.loPage .btn{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;font:18px/1.1 var(--anton);text-transform:uppercase;letter-spacing:.02em;border:2px solid #ffffff4d;background:transparent;color:#f3eee2;cursor:pointer;white-space:nowrap}
+.loPage .btn:hover{border-color:var(--gy);color:var(--gy)}
+.loPage .btn.go{background:var(--gy);color:#090915;border-color:var(--gy);box-shadow:5px 5px var(--gr)}
+.loPage .btn.go:hover{background:#fff;border-color:#fff;color:#090915}
+.loPage .btn.sm{padding:5px 11px;font-size:15px}
+.loPage .btn[disabled]{opacity:.45;cursor:default}
+.lo-note{margin:12px 0 0;font:15px/1.5 'Segoe UI',Arial,sans-serif;color:#c9ced6}
+.lo-note.bad{color:#ff9a9a}
+.lo-give{margin:12px 0 0;padding:0;list-style:none}
+.lo-give li{display:grid;grid-template-columns:122px minmax(0,1fr);gap:12px;padding:7px 0;border-top:1px solid #ffffff1f;font:15px/1.4 'Segoe UI',Arial,sans-serif;color:#f3eee2}
+.lo-give li span{font:700 12px/1.75 var(--plex);letter-spacing:.1em;text-transform:uppercase;color:#a9b0ba}
+.lo-give em{font-style:normal;color:#a9b0ba}
+
+/* a desktop: the page fits the window, and only the side column scrolls if it has to */
+@media screen and (min-width:1001px) and (min-height:560px){
+  html,body.loPage{height:100%}
+  body.loPage{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  #lo{flex:1 1 auto;min-height:0;align-items:stretch}
+  .lo-side{overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;padding-right:2px}
+}
+/* a phone: no figure, the slots as a list */
+@media (max-width:1000px){
+  #lo{flex-direction:column;align-items:stretch}
+  .lo-main,.lo-side{flex:none;width:100%}
+  .lo-plate{width:auto!important;height:auto!important;overflow:visible;padding:18px 16px 20px}
+  .lo-stage{position:static;width:auto;height:auto;transform:none!important;display:flex;flex-direction:column;gap:10px}
+  .lo-head,.lo-meter{position:static;width:auto}
+  .lo-head h1{font-size:44px}
+  .lo-who{font-size:21px;white-space:normal}
+  .lo-meter{margin:6px 0 8px}
+  .lo-fig{display:none}
+  .lo-slot,.lo-slot.r,.lo-slot.b{position:relative;left:auto!important;top:auto!important;width:auto;height:auto;min-height:96px;border:0;border-left:4px solid var(--gy);grid-template-columns:44px 1fr}
+  .lo-slot.none{border-left-color:#ffffff40}
+}

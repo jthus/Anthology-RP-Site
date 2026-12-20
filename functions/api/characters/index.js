@@ -1,4 +1,5 @@
 import { json, fail, requireUser, body, shape, newId, withServerFacts, check, charName, SEASON, MAX_BYTES, ACTIVE } from '../../../lib/server.js';
+import { rulesFor } from '../../../lib/gear.js';
 
 // Your characters: the one you play, and the ones who retired or died.
 export async function onRequestGet({ request, env }) {
@@ -19,7 +20,7 @@ export async function onRequestPost({ request, env }) {
   const data = withServerFacts(row, b.data);
   const text = JSON.stringify(data);
   if (text.length > MAX_BYTES) return fail(413, 'That character is too big to save. Try a smaller picture.');
-  const c = check(data), now = Date.now();
+  const c = check(data, await rulesFor(env)), now = Date.now();
   // The insert itself checks again, so two quick clicks can't make two characters.
   const r = await env.DB.prepare(
     `INSERT INTO characters (id, steamid, season, name, data, status, spent, budget, ok, issues, created_at, updated_at)

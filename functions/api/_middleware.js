@@ -35,7 +35,12 @@ const SCHEMA = [
      id TEXT PRIMARY KEY, name TEXT, district TEXT, centre TEXT, size TEXT, active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER)`,
   // What the game can spawn an NPC as. The game sends the list; a bestiary entry points at one.
   `CREATE TABLE IF NOT EXISTS looks (
-     id TEXT PRIMARY KEY, name TEXT, kind TEXT, active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER)`
+     id TEXT PRIMARY KEY, name TEXT, kind TEXT, active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER)`,
+  // Gear staff added to the builder's list (stock = 0), and the builder's own items they switched off (stock = 1).
+  `CREATE TABLE IF NOT EXISTS gear_items (
+     id TEXT PRIMARY KEY, name TEXT NOT NULL, grp TEXT, carry TEXT, descr TEXT, fx TEXT, ep INTEGER,
+     offered INTEGER NOT NULL DEFAULT 1, stock INTEGER NOT NULL DEFAULT 0,
+     created_by TEXT, created_at INTEGER, updated_at INTEGER, updated_by TEXT)`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',
@@ -47,7 +52,9 @@ const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN injury TEXT',
   'ALTER TABLE characters ADD COLUMN injury_at INTEGER',
   'ALTER TABLE characters ADD COLUMN fight_death TEXT',
-  'ALTER TABLE npc_types ADD COLUMN look TEXT'
+  'ALTER TABLE npc_types ADD COLUMN look TEXT',
+  // Where a hero carries their gear, and anything staff have taken off them: {slots, taken}.
+  'ALTER TABLE characters ADD COLUMN loadout TEXT'
 ];
 let ready = null;
 
