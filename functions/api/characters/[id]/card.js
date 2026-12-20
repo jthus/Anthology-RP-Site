@@ -36,7 +36,7 @@ export async function onRequestGet({ request, env, params }) {
   return json({
     character: { id: row.id, name: charName(sheet), real_name: (sheet.id && sheet.id.name) || '', hero: (sheet.id && sheet.id.hero) || '', status: row.status },
     mine: row.steamid === u.s.sid,
-    pl: c.pl, spent: all.spent, budget: all.budget,
+    pl: c.pl, spent: all.spent.total, spent_on: all.spent, budget: all.budget,
     abilities: SHEET.ABIL.map(([key, name]) => ({ key, name, rank: c.ab[key] })),
     defenses: SHEET.DEFS.map(([key, name]) => ({ key, name, total: c.defs[key] })),
     initiative: c.init,
