@@ -44,6 +44,8 @@ export async function onRequestGet({ request, env, params }) {
     powers,
     // waiting: a death or a dying hero is with staff. bruises and fatigue are what they would walk into a fight with.
     condition: { state, waiting: !!death && !isEnded(row), bruises: inj ? inj.bruises || 0 : 0, fatigue: inj ? inj.fatigue || 0 : 0 },
+    // The sheet's own checks. Name and parked-trait checks don't apply to a hero already approved, as on the website.
+    issues: all.issues.filter(x => !(['approved', 'retired', 'dead'].includes(row.status) && (x.key === 'name' || x.key === 'parked'))),
     in_fight: !!fight,
     // Hero Points are handed out when a fight starts and are not kept between fights, so there is no count here.
     hero_points: null
