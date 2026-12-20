@@ -20,7 +20,22 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //   reroll     {}  spend a Hero Point: roll again, keep the better, 1–10 counts as 11–20
 //   accept     {}  take the result
 //   clear      {}  get up to 2 bystanders within 5 m clear of the fight
-//   recover    {}  once a fight, shake off your worst injury
+//   recover    {}  once a fight, catch your breath: your worst injury goes ({"what":"fatigue"} takes a level of
+//              fatigue off instead), and Dodge and Parry are 2 better until your next turn
+//   heal       {"power":"h0","target":"<id>"}  a Healing power from you.heals on a hero or a hurt bystander
+//              (no target: yourself). The standard action and a check against 10; each degree lifts one injury,
+//              worst first, and the first makes the dying stable. A check that fails leaves that power waiting
+//              (wait_rounds) unless "effort":true pays Extra Effort. Touch range unless the power says otherwise.
+//   treat      {"target":"<id>","do":"stabilize"|"revive"}  first aid, if you.treatment is set: the standard action
+//              and a check against 15, in touch range, on another hero. stabilize stops someone dying; revive
+//              brings round someone knocked out (they wake Staggered) or clears Dazed. Without "do": what they need.
+//   hero-recover {"what":"dazed"|"fatigue"}  spend a Hero Point to shake off Dazed or one level of fatigue at
+//              once. No action, and it works off your turn too.
+// Hero Points on your own rolls: send "rerolls":true with every action if the game can show the offer. Then
+// an attack that misses, a Healing, Treatment or quick-stand check that fails, and a dying hero's Fortitude
+// roll that isn't stable come back as {"pending":true,"prompt":"p7","rolls":[...]} and show up as the
+// hero's prompt (type "attack", "dying" or "check"): answer with reroll or accept within 20 seconds. Without
+// that field nothing waits. reroll on an attack with several rolls takes "index" (which roll; default the first miss).
 //   double-move {} give up your standard action for a second move (twice your speed this turn)
 //   end-turn   {}
 // Send "round":N (the fight's round when the player chose) with any of these: if that turn already ended, the
@@ -30,7 +45,7 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // counted in) and turn.fly_m the flight, when they are flying. turn.move_locked is true once a fall that hurt has
 // settled this turn's move: going back to where the turn began no longer takes it back.
 // The fight's view (you.attacks, you.powers) says which attacks are ready, and what each extra and flaw does.
-const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'double-move', 'end-turn'];
+const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'heal', 'treat', 'hero-recover', 'double-move', 'end-turn'];
 
 export async function onRequestPost({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
