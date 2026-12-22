@@ -504,7 +504,7 @@ body.making header{position:relative}
 
 .bid i{display:block;font:bold 14px/1.4 'Segoe UI';margin-top:auto;padding-top:10px}
 
-.decision,.storyLead,.meters,.odds{padding:20px;background:#fffaf0;border:1px solid var(--line);margin-top:20px}
+.decision,.storyLead,.odds{padding:20px;background:#fffaf0;border:1px solid var(--line);margin-top:20px}
 
 .decision,.storyLead{border-left:5px solid var(--berry)}
 
@@ -537,14 +537,6 @@ body.making header{position:relative}
 
 .effective{font:bold 13px/1.4 Consolas;color:#604d64}
 
-#builder .meters{margin-bottom:22px}
-.meters>div+div{margin-top:18px}
-.track{height:11px;display:flex;background:#e0d5c9;position:relative}
-.track:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#fffaf0 calc(10% - 2px) 10%)}
-.track i{background:#352546}
-.track i+i{background:#d59513}
-.over .track i{background:#bc2151}
-.over b{color:#a21243}
 
 #builder .guideNote{font:italic 15px/1.4 Georgia;color:#674360}
 

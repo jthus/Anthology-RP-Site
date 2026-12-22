@@ -561,14 +561,14 @@ function abilitiesPanel() {
   return '<div class="statdeck">' + S.ABIL.map(([k, n], i) => '<div class="statcard ' + (ch.ab[k] ? 'invested' : '') + '"><div class="statname">' + ink(k) + '<b>' + n + '</b><small>' + k + '</small></div><p>' + impact[i] + '</p><div class="sl">' + knob('ab:' + k, ch.ab[k] || 0, -5, 12) + '<em>' + (ch.ab[k] || 0) * 2 + ' PP</em></div><div class="effective">Effective ' + sign(cs.ab[k]) + (cs.ab[k] !== (ch.ab[k] || 0) ? ' · modified' : '') + '</div></div>').join('') + '</div>' + part('01', 'Unarmed combat') + specSelect('unarmed', ch.unarmed, 'Close Combat') + '<p class="fileHint">Add a Close Combat specialty in Skills to improve a specific attack.</p>'
 }
 function caps() {
-  let d = cs.defs, vest = Number((cs.toughNotes.join('').match(/\+(\d+)/) || [])[1] || 0)
-  return '<div class="meters">' + [['Dodge', d.dodge, 'Toughness', d.tough + vest], ['Parry', d.parry, 'Toughness', d.tough + vest], ['Fortitude', d.fort, 'Will', d.will]].map(([a, x, b, y]) => {
-    let t = x + y, scale = Math.max(10, Math.max(x, 0) + Math.max(y, 0))
-    return '<div class="' + (t > 10 ? 'over' : '') + '"><div class="scale"><span>' + a + ' ' + x + ' + ' + b + ' ' + y + '</span><b>' + t + ' / 10</b></div><div class="track"><i style="width:' + Math.max(0, 100 * x / scale) + '%"></i><i style="width:' + Math.max(0, 100 * y / scale) + '%"></i></div></div>'
-  }).join('') + (vest ? '<p>Includes your bullet protection when checking limits.</p>' : '') + '</div>'
+  const cap = rules.pl * 2, d = cs.defs, t = d.tough + cs.bullets
+  return '<div class="capBars">' + [['Dodge', d.dodge, 'Toughness', t], ['Parry', d.parry, 'Toughness', t], ['Fortitude', d.fort, 'Will', d.will]].map(([a, x, b, y]) => {
+    const used = x + y, first = Math.max(0, Math.min(cap, x)), fill = Math.max(0, Math.min(cap, used)), room = cap - used
+    return '<div class="' + (room < 0 ? 'over' : room ? '' : 'full') + '"><p><b>' + a + ' ' + x + ' + ' + b + ' ' + y + '</b><span>' + (room < 0 ? -room + ' over' : room ? room + ' left' : 'Full') + '</span></p><div class="cells" aria-hidden="true" style="grid-template-columns:repeat(' + cap + ',minmax(0,1fr))">' + Array.from({ length: cap }, (_, i) => '<i' + (i < Math.min(first, fill) ? ' class="a"' : i < fill ? ' class="b"' : '') + '></i>').join('') + '</div></div>'
+  }).join('') + (cs.bullets ? '<small>Toughness here includes your vest’s ' + cs.bullets + ' against bullets.</small>' : '') + '</div>'
 }
 function defensesPanel() {
-  return caps() + part('01', 'Defense ranks') + S.DEFS.map(([k, n, b], i) => row(n, ['Evade ranged attacks', 'Block close attacks', 'Resist physical effects', 'Resist damage', 'Resist mental effects'][i] + ' · ' + b.toUpperCase() + ' ' + sign(cs.ab[b]), (ch.def[k] || 0) + ' PP · total ' + sign(cs.defs[k]), k === 'tough' ? '<small>Automatic</small>' : knob('def:' + k, ch.def[k] || 0, 0, 15), false, '', b)).join('') + btn('Choose armor →', 'step:6') + ' ' + btn('Browse powers →', 'step:5')
+  return part('01', 'Defense ranks') + '<div class="defRows">' + S.DEFS.map(([k, n, b], i) => row(n, ['Evade ranged attacks', 'Block close attacks', 'Resist physical effects', 'Resist damage', 'Resist mental effects'][i] + ' · ' + b.toUpperCase() + ' ' + sign(cs.ab[b]), (ch.def[k] || 0) + ' PP · total ' + sign(cs.defs[k]), k === 'tough' ? '<small>Automatic</small>' : knob('def:' + k, ch.def[k] || 0, 0, 15), false, '', b)).join('') + '</div>' + part('02', 'Your limits') + caps() + btn('Choose armor →', 'step:6') + ' ' + btn('Browse powers →', 'step:5')
 }
 function chip(value, label) { return '<div><b>' + esc(value) + '</b>' + esc(label) + '</div>' }
 function counterStrip() {
@@ -733,6 +733,7 @@ function render() {
   showChoices()
   requestAnimationFrame(() => document.querySelectorAll('#choices textarea').forEach(fitWriting))
   $('pager').innerHTML = (step ? btn('← ' + types[step - 1], 'step:' + (step - 1)) : '<span></span>') + (step < 9 ? btn(types[step + 1] + ' →', 'step:' + (step + 1), 'yes') : btn('Print or save as PDF', 'print', 'yes'))
+  if (window.SMUDGE) SMUDGE.update({ id: cur.id, step, rules, cs, locked: locked || cur.mine === false })
 }
 // On a wide screen the paper scrolls inside the window; on a phone the page itself scrolls.
 function box() { let s = document.querySelector('#studio .sheet'); return s && getComputedStyle(s).overflowY === 'auto' ? s : null }

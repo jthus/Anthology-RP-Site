@@ -48,7 +48,9 @@ const titles={home:'Mutants | Anthology RP',issue:'The missing minute | Mutants 
 function route(){
 let path=location.pathname.replace(/\/+$/,'')||'/',h=decodeURIComponent(location.hash.slice(1))
 if(path==='/'&&h){history.replaceState(null,'','/mutants#'+h);path='/mutants'}
-let id=path==='/'?'room':(h||'home'),el=document.getElementById(id),chapter=!!el?.classList.contains('chapter')
+let id=path==='/'?'room':(h||'home'),el=document.getElementById(id),spot=null
+if(el&&!el.matches('section')&&id!=='contents'&&el.closest('section.chapter')){spot=el;el=el.closest('section');id=el.id}
+let chapter=!!el?.classList.contains('chapter')
 document.body.classList.toggle('lobby',id==='room')
 $('jump').hidden=!chapter
 if(chapter)$('chapterNav').value=id
@@ -58,6 +60,7 @@ let key=id==='contents'||chapter?'#contents':show==='home'?'':'#'+show
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash===key))
 document.title=id==='room'?'Anthology RP':chapter?el.querySelector('h2').textContent.replace(/^\d+/,'').trim()+' | Mutants | Anthology RP':titles[show]||titles.home
 scrollTo(0,0)
+if(spot)scrollTo(0,spot.getBoundingClientRect().top-125)
 if(id==='contents')scrollTo(0,$('contents').getBoundingClientRect().top-125)
 }
 function visit(url){if(url!==location.pathname+location.hash)history.pushState(null,'',url);route()}

@@ -1,0 +1,66 @@
+/* Smudge, the builder's helper, and the limit bars on Defenses */
+.sideCol{min-width:0;display:flex;flex-direction:column;min-height:0}
+#helper{position:relative;flex:none;margin-top:auto;padding:0 14px 0 4px;font:16px/1.45 'Segoe UI',Arial,sans-serif}
+#helper[hidden],#helper [hidden]{display:none!important}
+#helper button,#helper a{font:700 15px/1.2 'Segoe UI',Arial,sans-serif;letter-spacing:0;text-transform:none;border-radius:0;box-shadow:none;margin:0;width:auto}
+#helper button:focus-visible,#helper a:focus-visible{outline:3px solid #8ecaff;outline-offset:2px}
+#helper .says{position:absolute;z-index:6;left:4px;right:16px;bottom:calc(100% + 14px);background:#f3eee2;color:#090915;border:3px solid #090915;border-radius:20px;box-shadow:0 0 0 2px #f3eee2,8px 8px 0 2px #d83232;padding:14px 16px 16px}
+#helper .says:before,#helper .says:after{content:'';position:absolute;left:56px;top:100%;width:34px;height:24px;background:#090915;clip-path:polygon(0 0,100% 0,24% 100%)}
+#helper .says:after{left:60px;width:25px;height:17px;background:#f3eee2;margin-top:-1px}
+#helper .says h3{display:inline;margin:0;font:22px/1.2 Anton,Impact,sans-serif;text-transform:uppercase;color:#090915}
+#helper .says span{float:right;font-weight:700;font-size:14px;color:#55505e;line-height:26px}
+#helper .says p{margin:6px 0 12px;font-size:17px;line-height:1.42;color:#090915}
+#helper .saysActs{display:flex;flex-wrap:wrap;gap:8px}
+#helper .saysActs>*{min-height:42px;padding:0 14px;display:inline-flex;align-items:center;border:2px solid #090915;background:transparent;color:#090915;text-decoration:none}
+#helper .saysActs .on{background:#090915;color:#f3eee2}
+#helper .saysActs>:hover{background:#ffcd43;color:#090915}
+#helper .stand{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+#helper .ink{background:none;border:0;padding:0;line-height:0}
+#helper .ink svg{display:block;width:200px;height:auto;overflow:visible}
+#helper .ink:hover svg{filter:drop-shadow(0 0 5px #ffcd4388)}
+#helper .hush{background:none;border:0;color:#c9ced6;text-decoration:underline;min-height:44px;padding:0 2px}
+#helper .hush:hover{color:#ffcd43}
+#helper .wake{display:none;align-items:center;gap:12px;min-height:56px;margin-left:auto;padding:6px 16px 6px 8px;background:#10141c;border:2px solid #ffffff4d;color:#f3eee2}
+#helper .wake svg{width:52px;height:44px;overflow:visible}
+#helper .wake:hover{border-color:#ffcd43;color:#ffcd43}
+#helper.muted .stand{display:none}
+#helper.muted .wake{display:flex}
+#helper .eyes{transform-box:fill-box;transform-origin:center;animation:smBlink 6s infinite}
+#helper.talking .says{animation:smPop .18s ease-out}
+@keyframes smBlink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.08)}}
+@keyframes smPop{from{transform:scale(.94)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){#helper .eyes,#helper .says{animation:none!important}}
+@media screen and (min-width:851px) and (min-height:600px){.sideCol>#receipt{flex:0 1 auto}}
+@media screen and (min-width:851px) and (max-height:960px){#helper .ink svg{width:112px}#helper .says p{font-size:16px}}
+/* phone: Smudge waits in the corner, and the bubble opens along the bottom */
+@media (max-width:850px){
+  #helper{position:fixed;z-index:30;right:10px;bottom:10px;padding:0;margin:0}
+  #helper .ink svg{width:84px}
+  #helper .hush{display:none}
+  #helper.talking .hush{display:block;background:#10141c;padding:0 12px;order:-1}
+  #helper .says{position:fixed;left:14px;right:22px;bottom:92px}
+  #helper .says:before{left:auto;right:36px;clip-path:polygon(0 0,100% 0,76% 100%)}
+  #helper .says:after{left:auto;right:41px;clip-path:polygon(0 0,100% 0,76% 100%)}
+  #helper .wake{font-size:0;gap:0;padding:4px 8px}
+  body.making:not(.gate-mode):not(.locked) .bench{padding-bottom:84px}
+}
+@media print{#helper{display:none!important}}
+
+.capBars{display:grid;gap:10px;margin-top:22px}
+.capBars>div{background:#10141cf7;color:#f3eee2;padding:14px 18px 16px}
+.capBars .full{outline:3px solid #ffcd43;outline-offset:-3px}
+.capBars .over{outline:3px solid #ff6b6b;outline-offset:-3px}
+.capBars p{display:flex;justify-content:space-between;gap:12px;margin:0 0 9px;font-size:16px;color:#f3eee2}
+.capBars .over p span{color:#ff8f8f;font-weight:700}
+.capBars .cells{display:grid;gap:clamp(2px,.25vw,4px)}
+.capBars i{height:20px;box-shadow:inset 0 0 0 2px #ffffff55}
+.capBars i.a{background:#8ecaff;box-shadow:none}
+.capBars i.b{background:#ffcd43;box-shadow:none}
+.capBars .over i{background:#d83232}
+.capBars .over i.b{background:#f0716b}
+.capBars>small{color:#c9ced6}
+@media (min-width:1101px){.defRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}}
+@media screen and (min-width:851px) and (max-height:960px){.capBars{gap:6px;margin-top:10px}.capBars>div{padding:9px 14px 11px}.capBars i{height:14px}.capBars p{margin-bottom:6px;font-size:15px}}
+@media (min-width:1700px){.defRows{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.capBars{margin-bottom:16px}
+#studio .sheet,#receipt,#steps{scrollbar-color:#4a5260 #0d1219;scrollbar-width:thin}

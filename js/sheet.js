@@ -416,7 +416,7 @@
 
     return {
       pl: PL, budget: budget, spent: spent, left: left, base: base, ab: eff, defs: defs, toughNotes: toughNotes,
-      prot: prot, armor: armor, imp: imp, defParts: defParts,
+      prot: prot, armor: armor, bullets: toughCap - defs.tough, imp: imp, defParts: defParts,
       init: init, skills: skills, skRanks: skRanks, attacks: attacks, powers: powers,
       ep: { have: epHave, spent: epSpent }, issues: issues,
       ok: !issues.some(function (i) { return i.lvl === 'err' || i.lvl === 'todo'; })

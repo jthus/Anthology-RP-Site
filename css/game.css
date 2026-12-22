@@ -145,7 +145,7 @@ header .acct .deskLink i{font-style:normal;padding:1px 7px;background:#912054;co
 #builder .bid[aria-pressed=true] strong,#builder .bid[aria-pressed=true] svg{color:var(--gy)}
 #builder .bid i{font:700 13px var(--plex);letter-spacing:.12em;text-transform:uppercase;color:#c9ced6}
 #builder .bid[aria-pressed=true] i{color:var(--gy)}
-#builder .decision,#builder .storyLead,#builder .meters,#builder .odds{background:var(--gcard);color:#f3eee2;border:0;border-top:4px solid #ffffff26}
+#builder .decision,#builder .storyLead,#builder .odds{background:var(--gcard);color:#f3eee2;border:0;border-top:4px solid #ffffff26}
 #builder .storyLead{border-top-color:var(--gy)}
 #builder .storyLead small{color:#ffc24b;font-family:var(--plex)}
 #builder .storyLead p{font:italic 700 22px/1.45 var(--crim);color:#eee4cf}
@@ -178,12 +178,6 @@ header .acct .deskLink i{font-style:normal;padding:1px 7px;background:#912054;co
 #builder .effective{font-family:var(--plex)}
 #builder .statname b{font-family:var(--anton);font-weight:400;font-size:1.15em;text-transform:uppercase}
 #builder .statname svg{color:var(--gy)}
-#builder .track{background:#ffffff1f}
-#builder .track:after{background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#10141c calc(10% - 2px) 10%)}
-#builder .track i{background:#c9ced6}
-#builder .track i+i{background:var(--gy)}
-#builder .over .track i{background:var(--gr)}
-#builder .over b{color:#ff6b6b}
 
 /* catalog rows: skills, advantages, powers, gear */
 #builder .itemrow,#builder .itemrow.onfile{background:var(--gcard);border:0;border-top:4px solid #ffffff1f;box-shadow:none;color:#f3eee2}

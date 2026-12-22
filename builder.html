@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/css/studio.css">
 <link rel="stylesheet" href="/css/builder.css">
 <link rel="stylesheet" href="/css/game.css">
+<link rel="stylesheet" href="/css/helper.css">
 </head>
 <body class="making gate-mode">
 <header><a class=logo href="/">Anthology <b>RP</b></a><nav><a href="/mutants">Mutants</a><a href="/mutants#build">Creation</a><a href="/mutants#contents">Chapters</a><a href="/mutants#library">Rule index</a><a href="/mutants#scene">In a scene</a></nav><div class=acct id=acct></div></header>
@@ -25,12 +26,13 @@
 <div id=lead></div>
 <div id=picker hidden><input type="search" id="lookup" placeholder="Search by name or effect" aria-label="Search choices"><select id="subgroup" aria-label="Filter choices"></select><button type=button id="owned">Selected only</button><div class="found"><span id="filterCount" role="status"></span><button type=button data-act="resetFilter">Clear filters</button></div></div>
 <div id=choices></div><div id=pager></div>
-</div><aside id=receipt aria-label="Your character so far"></aside></div>
+</div><div class=sideCol><aside id=receipt aria-label="Your character so far"></aside><div id=helper hidden></div></div></div>
 </div>
 </div></section>
 <input type="file" id="load-file" accept="application/json,.json" hidden>
 <script src="/js/ranks.js"></script>
 <script src="/js/sheet.js"></script>
+<script src="/js/helper.js"></script>
 <script src="/js/studio.js"></script>
 </body>
 </html>
