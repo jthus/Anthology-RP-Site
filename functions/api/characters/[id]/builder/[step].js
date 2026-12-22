@@ -74,7 +74,7 @@ export async function onRequestPost({ request, env, params }) {
   // The Gamble: the same roll as .../roll, once, here, and kept.
   if (r.roll) {
     if (await otherActive(env, row)) return unchanged(TWO_OPEN);
-    const a = die(10), bb = die(10), total = a + bb + 64, now = Date.now();
+    const a = die(10), bb = die(10), total = a + bb + rules.gamble, now = Date.now();
     const w = await env.DB.prepare(
       'UPDATE characters SET roll_a = ?, roll_b = ?, roll_total = ?, rolled_at = ?, updated_at = ? WHERE id = ? AND roll_total IS NULL'
     ).bind(a, bb, total, now, now, row.id).run();

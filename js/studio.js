@@ -118,7 +118,7 @@ const canDelete = c => !c.rolled && c.status !== 'approved' && !isEnded(c)
 const nameOf = c => (c && c.name && c.name !== 'Unnamed') ? c.name : 'your character'
 function budgetLine(c, d) {
   if (c.roll) return '<div class="dice"><b>' + c.roll.a + '</b><b>' + c.roll.b + '</b><strong>' + c.roll.total + ' PP</strong></div><small>Gamble rolled · kept with ' + esc(nameOf(c)) + '</small>'
-  if (d && d.pp && d.pp.mode === 'safe') return '<div class="dice"><strong>75 PP</strong></div><small>Safe budget</small>'
+  if (d && d.pp && d.pp.mode === 'safe') return '<div class="dice"><strong>' + rules.safe + ' PP</strong></div><small>Safe budget</small>'
   return '<div class="dice"><strong>—</strong></div><small>Budget not chosen yet</small>'
 }
 function statusLine(c) {
@@ -149,7 +149,7 @@ function emptyPanel(past, d) {
   let h = '<section class="mine none"><div class="file"><span class="chip">File · Open</span><h3>' + (last ? 'No one in the suit' : 'Who are you playing?') + '</h3>' +
     '<p class="lede">' + (last ? esc(nameOf(last)) + (last.status === 'dead' ? ' died ' : ' was retired ') + when(last.ended_at) + '. The city is waiting for someone new.' :
       'You play one character at a time, kept on your Steam account from the first thing you choose.') + '</p>' +
-    '<div class="facts"><div><small>Budget</small><p>Safe 75 PP, or Gamble 2d10 + 64</p></div><div><small>Power level</small><p>5</p></div></div>'
+    '<div class="facts"><div><small>Budget</small><p>Safe ' + rules.safe + ' PP, or Gamble 2d10 + ' + rules.gamble + '</p></div><div><small>Power level</small><p>' + rules.pl + '</p></div></div>'
   if (seed) h += '<p class="note">Your lead from the prologue, ' + esc(seed.motivation) + ' and ' + esc(seed.complication) + ', goes on the character you make.</p>'
   if (old) h += '<p class="note">You started <b>' + esc(old.id.hero || old.id.name || 'a character') + '</b> on this computer before characters were kept on accounts. ' +
     btn('Save it to my account', 'import-local', 'yes') + ' ' + btn('Throw it away', 'discard-local') + '</p>'
@@ -375,7 +375,7 @@ ${bioFields.map(([name, k], i) => '<div class="writing">' + textInput(name, k, t
 function identityHint() { return ch.id.identity === 'public' ? 'Their civilian identity is public knowledge.' : 'The public doesn’t know their civilian identity.' }
 function liveProfile() {
   const id = ch.id, tr = [id.age, id.gender, id.height, id.weight].filter(Boolean)
-  return '<div class="badge"><small>Mutants &nbsp; / &nbsp; PL 5</small>' + portrait() + '<h3>' + esc(id.hero || id.name || 'Alias pending') + '</h3><div>' + esc([id.hero ? id.name : '', id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')) + '</div></div>' + (tr.length ? '<p>' + esc(tr.join(' · ')) + '</p>' : '') + [['Eyes', id.eyes], ['Hair', id.hair], ['Affiliation', id.group], ['Home base', id.base], ['Motivation', ch.story.motivation.n], ['Powers', ch.powers.map(p => p.name || p.n).join(', ')]].filter(a => a[1]).map(([k, v]) => bill(k, v)).join('')
+  return '<div class="badge"><small>Mutants &nbsp; / &nbsp; PL ' + rules.pl + '</small>' + portrait() + '<h3>' + esc(id.hero || id.name || 'Alias pending') + '</h3><div>' + esc([id.hero ? id.name : '', id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')) + '</div></div>' + (tr.length ? '<p>' + esc(tr.join(' · ')) + '</p>' : '') + [['Eyes', id.eyes], ['Hair', id.hair], ['Affiliation', id.group], ['Home base', id.base], ['Motivation', ch.story.motivation.n], ['Powers', ch.powers.map(p => p.name || p.n).join(', ')]].filter(a => a[1]).map(([k, v]) => bill(k, v)).join('')
 }
 function troubleIcon(i) {
   let paths = [
@@ -550,10 +550,11 @@ function symbolFor(n) {
 function budgetCards() {
   const g = ch.pp.mode === 'gamble', roll = ch.pp.roll
   function option(action, icon, name, big, subline, active) { return '<button type="button" class="bid" data-act="' + action + '" aria-pressed="' + active + '" ' + (roll && !active ? 'disabled' : '') + '>' + ink(icon) + '<span>' + name + '</span><strong>' + big + '</strong><span>' + subline + '</span><i>' + (active ? '✓ Selected' : 'Choose ' + name) + '</i></button>' }
-  let hist = Array.from({ length: 19 }, (_, i) => { let p = 10 - Math.abs(9 - i); return '<i class="' + (roll?.total === 66 + i ? 'myroll' : '') + '" style="height:' + p * 10 + '%" title="' + (66 + i) + ' PP · ' + p + '%"></i>' }).join('')
-  return '<div class="bids">' + option('safe', 'shield', 'Safe', '75 PP', 'A fixed budget from the start.', ch.pp.mode === 'safe') + option('gamble', 'dice', 'Gamble', roll ? roll.total + ' PP' : '66–84 PP', roll ? 'Rolled. It stays with this character.' : g ? 'Selected. Press Roll Dice below when ready.' : 'Choose first, then roll 2d10 + 64.', g) + '</div>' +
+  const mid = rules.safe, LO = rules.gamble + 2, HI = rules.gamble + 20
+  let hist = Array.from({ length: 19 }, (_, i) => { let p = 10 - Math.abs(9 - i); return '<i class="' + (roll?.total === LO + i ? 'myroll' : '') + '" style="height:' + p * 10 + '%" title="' + (LO + i) + ' PP · ' + p + '%"></i>' }).join('')
+  return '<div class="bids">' + option('safe', 'shield', 'Safe', mid + ' PP', 'A fixed budget from the start.', ch.pp.mode === 'safe') + option('gamble', 'dice', 'Gamble', roll ? roll.total + ' PP' : (rules.gamble + 2) + '–' + (rules.gamble + 20) + ' PP', roll ? 'Rolled. It stays with this character.' : g ? 'Selected. Press Roll Dice below when ready.' : 'Choose first, then roll 2d10 + ' + rules.gamble + '.', g) + '</div>' +
     (g ? throwPanel(roll) : '') +
-    part('01', 'The odds') + '<p>Both choices average 75 points. The roll changes your budget. Your power level stays at 5.</p><div class="odds"><div class="hist" role="img" aria-label="Gamble probability peaks at 75 points with a 10 percent chance. Each extreme has a one percent chance.' + (roll ? ' Yours is ' + roll.total + '.' : '') + '">' + hist + '</div><div class="scale"><span>66 PP</span><b>75 PP</b><span>84 PP</span></div><div class="trio"><div><b>45%</b> below 75</div><div><b>10%</b> exactly 75</div><div><b>45%</b> above 75</div></div></div>'
+    part('01', 'The odds') + '<p>Both choices average ' + mid + ' points. The roll changes your budget. Your power level stays at ' + rules.pl + '.</p><div class="odds"><div class="hist" role="img" aria-label="Gamble probability peaks at ' + mid + ' points with a 10 percent chance. Each extreme has a one percent chance.' + (roll ? ' Yours is ' + roll.total + '.' : '') + '">' + hist + '</div><div class="scale"><span>' + LO + ' PP</span><b>' + mid + ' PP</b><span>' + HI + ' PP</span></div><div class="trio"><div><b>45%</b> below ' + mid + '</div><div><b>10%</b> exactly ' + mid + '</div><div><b>45%</b> above ' + mid + '</div></div></div>'
 }
 function abilitiesPanel() {
   let impact = ['Unarmed damage', 'Toughness & Fortitude', 'Dodge & initiative', 'Ranged attacks', 'Parry & close attacks', 'Investigation & technology', 'Will & perception', 'Persuasion & deception']
@@ -636,10 +637,10 @@ function faceDie(v, i) {
   return '<div class="tenDie d' + i + '"><svg viewBox="0 0 120 126" aria-hidden="true"><path d="M60 4L108 30 117 74 85 111 60 122 35 111 3 74 12 30Z" fill="var(--edge)" stroke="#0c071a" stroke-width="5"/><path d="M60 4L23 48 3 74 12 30ZM60 4L97 48 117 74 108 30Z" fill="var(--light)"/><path d="M3 74L23 48 60 102 35 111ZM117 74L97 48 60 102 85 111Z" fill="var(--mid)"/><path d="M60 4L97 48 60 102 23 48Z" fill="var(--face)"/><path d="M12 30L23 48 60 4 97 48 108 30M3 74L23 48 60 102 97 48 117 74M35 111L60 102 85 111M60 102V122" fill="none" stroke="#271333" stroke-width="2.5"/></svg><strong>' + v + '</strong></div>'
 }
 function throwPanel(r) {
-  let delta = r ? r.total - 75 : 0
-  let verdict = !r ? 'Ready to roll?' : r.total === 84 ? 'Maximum roll!' : r.total === 66 ? 'Against the odds' : delta > 0 ? 'Above the line!' : delta === 0 ? 'Right on the money' : 'Underdog origin'
-  return '<div id="diceStage" class="' + (r ? 'settled' : 'ready') + '"><div class="rollLabel">MUTANTS &nbsp; / &nbsp; ' + (r ? 'ROLLED · KEPT' : 'AWAITING YOUR ROLL') + '</div><h3 id="verdict">' + verdict + '</h3><div class="dicePair" aria-hidden="true">' + faceDie(r ? r.a : '?', 0) + faceDie(r ? r.b : '?', 1) + '</div><div id="sumline">' + (r ? '64 + ' + r.a + ' + ' + r.b : '64 + 2d10') + '</div><div id="sumtotal" aria-live="polite">' + (r ? r.total + ' PP' : '66–84 PP') + '</div><div id="rollfoot">' +
-    (r ? '<b>' + (delta === 0 ? 'Same budget as Safe' : Math.abs(delta) + ' PP ' + (delta > 0 ? 'above' : 'below') + ' Safe') + '</b><p>Kept on your account. Power Level stays at 5.</p>' :
+  let delta = r ? r.total - rules.safe : 0
+  let verdict = !r ? 'Ready to roll?' : r.total === rules.gamble + 20 ? 'Maximum roll!' : r.total === rules.gamble + 2 ? 'Against the odds' : delta > 0 ? 'Above the line!' : delta === 0 ? 'Right on the money' : 'Underdog origin'
+  return '<div id="diceStage" class="' + (r ? 'settled' : 'ready') + '"><div class="rollLabel">MUTANTS &nbsp; / &nbsp; ' + (r ? 'ROLLED · KEPT' : 'AWAITING YOUR ROLL') + '</div><h3 id="verdict">' + verdict + '</h3><div class="dicePair" aria-hidden="true">' + faceDie(r ? r.a : '?', 0) + faceDie(r ? r.b : '?', 1) + '</div><div id="sumline">' + (r ? rules.gamble + ' + ' + r.a + ' + ' + r.b : rules.gamble + ' + 2d10') + '</div><div id="sumtotal" aria-live="polite">' + (r ? r.total + ' PP' : (rules.gamble + 2) + '–' + (rules.gamble + 20) + ' PP') + '</div><div id="rollfoot">' +
+    (r ? '<b>' + (delta === 0 ? 'Same budget as Safe' : Math.abs(delta) + ' PP ' + (delta > 0 ? 'above' : 'below') + ' Safe') + '</b><p>Kept on your account. Power Level stays at ' + rules.pl + '.</p>' :
       '<p>No dice rolled yet. You can still choose Safe.<br>The roll happens once, on our side, and stays with this character. No rerolls.</p>' + (locked ? '' : btn('Roll Dice', 'roll', 'yes') + '<button type="button" id="clacks" aria-pressed="false">Sound off</button>')) + '</div></div>'
 }
 function rollOnce(b) {
@@ -668,7 +669,7 @@ function rollOnce(b) {
   stage.className = 'rolling'
   $('verdict').textContent = 'Rolling…'
   $('rollfoot').innerHTML = '<p>Rolling both dice…</p>'
-  $('sumtotal').textContent = '64 + ? + ?'
+  $('sumtotal').textContent = rules.gamble + ' + ? + ?'
   $('sumline').textContent = 'Starting budget'
   $('choices').querySelectorAll('.bid').forEach(x => x.disabled = true)
   let ds = [...stage.querySelectorAll('.tenDie')]
@@ -686,8 +687,8 @@ function rollOnce(b) {
       return
     }
     if (t - last > 72) { ds.forEach(d => { if (!d.classList.contains('landed')) d.querySelector('strong').textContent = 1 + Math.floor(Math.random() * 10) }); last = t; if (!secondAt) note(200 + Math.random() * 165) }
-    if (dice && !firstAt && t >= 940) { firstAt = t; land(0); $('sumtotal').textContent = (64 + dice[0]) + ' + ?'; $('sumline').textContent = '64 + ' + dice[0] + ' + ?' }
-    if (dice && firstAt && !secondAt && t >= Math.max(1780, firstAt + 600)) { secondAt = t; land(1); $('sumline').textContent = '64 + ' + dice.join(' + '); $('sumtotal').textContent = (64 + dice[0] + dice[1]) + ' PP' }
+    if (dice && !firstAt && t >= 940) { firstAt = t; land(0); $('sumtotal').textContent = (rules.gamble + dice[0]) + ' + ?'; $('sumline').textContent = rules.gamble + ' + ' + dice[0] + ' + ?' }
+    if (dice && firstAt && !secondAt && t >= Math.max(1780, firstAt + 600)) { secondAt = t; land(1); $('sumline').textContent = rules.gamble + ' + ' + dice.join(' + '); $('sumtotal').textContent = (rules.gamble + dice[0] + dice[1]) + ' PP' }
     requestAnimationFrame(spin)
   }
   spin()
@@ -705,9 +706,9 @@ function issues(max) {
   return shown.map(x => btn(esc(x.msg), 'step:' + issueStep(x), x.lvl === 'err' ? 'danger' : '')).join('') + (list.length > shown.length ? btn('And ' + (list.length - shown.length) + ' more →', 'step:9') : '') || '<p>No outstanding checks.</p>'
 }
 function summary() {
-  $('progress').innerHTML = '<strong class="' + (cs.left < 0 ? 'danger' : '') + '">' + cs.left + ' PP left</strong><meter min=0 max=' + cs.budget + ' value=' + Math.max(0, cs.spent.total) + '></meter><b>' + cs.spent.total + ' / ' + cs.budget + ' PP</b>' + (ch.pp.mode === 'gamble' && !ch.pp.roll ? '<span class="hint">Counting on 75 until you roll</span>' : '') + btn('Review (' + visibleIssues().length + ')', 'step:9')
+  $('progress').innerHTML = '<strong class="' + (cs.left < 0 ? 'danger' : '') + '">' + cs.left + ' PP left</strong><meter min=0 max=' + cs.budget + ' value=' + Math.max(0, cs.spent.total) + '></meter><b>' + cs.spent.total + ' / ' + cs.budget + ' PP</b>' + (ch.pp.mode === 'gamble' && !ch.pp.roll ? '<span class="hint">Counting on ' + rules.safe + ' until you roll</span>' : '') + btn('Review (' + visibleIssues().length + ')', 'step:9')
   let head = '<div class="stt st-' + cur.status + '">' + STATUS[cur.status] + (cur.mine ? '' : ' · ' + esc((cur.owner && cur.owner.name) || 'another player')) + '</div>'
-  $('receipt').innerHTML = head + (step === 8 ? liveProfile() : '<small>Live sheet &nbsp; / &nbsp; PL 5</small><h3 class=nm>' + esc(ch.id.hero || ch.id.name || 'New character') + '</h3>' + (step < 8 ? sideContext() : '') + '<div class="twoBills">' + totals() + '</div>' + '<div class="minis" aria-label="Defenses">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(([k, n]) => '<div><b>' + sign(cs.defs[k]) + '</b><small>' + n + '</small></div>').join('') + '<div><b>' + sign(cs.init) + '</b><small>INI</small></div></div>') + (step === 9 ? '' : '<h3 class=chk>Checks</h3>' + issues(innerHeight < 960 ? 1 : 3))
+  $('receipt').innerHTML = head + (step === 8 ? liveProfile() : '<small>Live sheet &nbsp; / &nbsp; PL ' + rules.pl + '</small><h3 class=nm>' + esc(ch.id.hero || ch.id.name || 'New character') + '</h3>' + (step < 8 ? sideContext() : '') + '<div class="twoBills">' + totals() + '</div>' + '<div class="minis" aria-label="Defenses">' + [['dodge', 'DOD'], ['parry', 'PAR'], ['fort', 'FOR'], ['tough', 'TOU'], ['will', 'WIL']].map(([k, n]) => '<div><b>' + sign(cs.defs[k]) + '</b><small>' + n + '</small></div>').join('') + '<div><b>' + sign(cs.init) + '</b><small>INI</small></div></div>') + (step === 9 ? '' : '<h3 class=chk>Checks</h3>' + issues(innerHeight < 960 ? 1 : 3))
 }
 function showChoices() {
   $('choices').innerHTML = step === 0 ? budgetCards() : step === 1 ? abilitiesPanel() : step === 2 ? defensesPanel() : step < 7 ? catalog() : step === 7 ? storyPanel() : step === 8 ? profile() : finalPanel()

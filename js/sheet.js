@@ -13,8 +13,8 @@
     ['tough', 'Toughness', 'sta'], ['will', 'Will', 'awe']
   ];
   var SPECIALIZED = { 'Close Combat': 1, 'Ranged Combat': 1, 'Expertise': 1 };
-  // Highest rank an advantage can take at PL 5, where the rules set one.
-  var ADV_MAX = { 'Luck': 2, 'Evasion': 2, 'Attractive': 2, 'Takedown': 2, 'Daze': 2, 'Improved Critical': 4, 'Precise Attack': 4, 'Inspire': 5 };
+  // Highest rank an advantage can take, where the rules set one. Luck is half the power level (PL 8), rounded down.
+  var ADV_MAX = { 'Luck': 4, 'Evasion': 2, 'Attractive': 2, 'Takedown': 2, 'Daze': 2, 'Improved Critical': 4, 'Precise Attack': 4, 'Inspire': 5 };
   // Powers whose ranks add straight to the sheet.
   // Traits that bring a second character along. Shown in the builder but not on offer until the server has rules for followers.
   var NAME_MAX = 32;
@@ -203,7 +203,7 @@
   var GEAR_RENAMED = { 'Chain': 'Chain armor', 'Small': 'Small shield', 'Medium': 'Medium shield', 'Large': 'Large shield' };
 
   function compute(ch, rules) {
-    var PL = rules.pl || 5, CAP = PL * 2;
+    var PL = rules.pl || 8, CAP = PL * 2;
     var pIx = index(rules.powers), mIx = index(rules.mods), aIx = index(rules.advantages), sIx = index(rules.skills), gIx = index(rules.gear);
     var ranks = root.ANTH_RANKS || {};
     var issues = [];
@@ -384,7 +384,7 @@
       def: sum(['dodge', 'parry', 'fort', 'will'].map(function (k) { return num(ch.def[k]); }))
     };
     spent.total = spent.ab + spent.pw + spent.adv + spent.sk + spent.def;
-    var budget = ch.pp.mode === 'gamble' ? (ch.pp.roll ? ch.pp.roll.total : rules.safe) : rules.safe;
+    var budget = ch.pp.mode === 'gamble' ? (ch.pp.roll ? num(rules.gamble) + num(ch.pp.roll.a) + num(ch.pp.roll.b) : rules.safe) : rules.safe;
     var left = budget - spent.total;
     if (left < 0) issue('err', 'points', 'You’ve spent ' + spent.total + ' of ' + budget + ' points: ' + (-left) + ' too many.');
     else if (left > 0 && spent.total > 0) issue('warn', 'points', left + (left === 1 ? ' point' : ' points') + ' left to spend.');
@@ -405,7 +405,7 @@
     if (!st.motivation || !st.motivation.n) issue('err', 'story', 'Choose a motivation.');
     if (!(st.complications || []).filter(function (c) { return c.n; }).length) issue('err', 'story', 'Add at least one complication besides your motivation.');
     if (!ch.pp.mode) issue('todo', 'points', 'Choose Safe or Gamble.');
-    else if (ch.pp.mode === 'gamble' && !ch.pp.roll) issue('todo', 'points', 'Make your Gamble roll. Until then you’re planning on 75.');
+    else if (ch.pp.mode === 'gamble' && !ch.pp.roll) issue('todo', 'points', 'Make your Gamble roll. Until then you’re planning on ' + rules.safe + '.');
 
     var gaps = fightGaps(ch, pIx);
     if (gaps.length) issue('warn', 'review', 'Fights can’t use everything on this sheet yet: ' + gaps.join(', ') + '. You can keep them, and they still count in roleplay.', 'fights');

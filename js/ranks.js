@@ -9,22 +9,23 @@
     function at(arr, r) { return arr[Math.max(0, Math.min(arr.length - 1, r + 5))]; }
     function mph(r) { return r < 0 ? 'under 2 mph, slower than walking' : 'about ' + MPH[Math.min(r, 11)] + ' mph'; }
     function s(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-    function hitCap(r) { return 'At PL 5 your attack bonus with it can be +' + (10 - r) + ' at most.'; }
-    var NOROLL = 'At PL 5, attacks with no roll to hit stop at rank 5.';
-    var DEF = 'Counts toward your Dodge + Toughness and Parry + Toughness limits of 10.';
+    var PL = 8, CAP = PL * 2;   // the season's power level: the same as "pl" in data/rules.json
+    function hitCap(r) { return r > CAP ? 'At PL ' + PL + ' this rank is over the limit of ' + CAP + ' on its own.' : 'At PL ' + PL + ' your attack bonus with it can be +' + (CAP - r) + ' at most.'; }
+    var NOROLL = 'At PL ' + PL + ', attacks with no roll to hit stop at rank ' + PL + '.';
+    var DEF = 'Counts toward your Dodge + Toughness and Parry + Toughness limits of ' + CAP + '.';
 
     var R = {
-      'Damage': function (r) { return ['Target rolls Toughness against DC ' + (15 + r) + ' on its own. If it adds to your Strength, add your Strength too.', 'At PL 5, your attack bonus plus the total damage can\'t go over 10.']; },
+      'Damage': function (r) { return ['Target rolls Toughness against DC ' + (15 + r) + ' on its own. If it adds to your Strength, add your Strength too.', 'At PL ' + PL + ', your attack bonus plus the total damage can\'t go over ' + CAP + '.']; },
       'Blast': function (r) { return ['Target rolls Toughness against DC ' + (15 + r) + '.', hitCap(r)]; },
-      'Strike': function (r) { return ['Target rolls Toughness against DC 15 + your Strength + ' + r + '.', 'At PL 5, your attack bonus plus Strength plus this can\'t go over 10.']; },
-      'Energy Aura': { max: 5, f: function (r) { return ['Anyone touching you rolls Toughness against DC ' + (15 + r) + '.', NOROLL]; } },
+      'Strike': function (r) { return ['Target rolls Toughness against DC 15 + your Strength + ' + r + '.', 'At PL ' + PL + ', your attack bonus plus Strength plus this can\'t go over ' + CAP + '.']; },
+      'Energy Aura': { max: PL, f: function (r) { return ['Anyone touching you rolls Toughness against DC ' + (15 + r) + '.', NOROLL]; } },
       'Affliction': function (r) { return ['Target rolls Fortitude or Will against DC ' + (10 + r) + '.', hitCap(r)]; },
       'Dazzle': function (r) { return ['Target rolls Fortitude or Will against DC ' + (10 + r) + ' to keep the sense.', hitCap(r)]; },
       'Snare': function (r) { return ['Target rolls Dodge against DC ' + (10 + r) + ' to stay free.', hitCap(r)]; },
       'Sleep': function (r) { return ['Target rolls Fortitude against DC ' + (10 + r) + '.', hitCap(r)]; },
       'Suffocation': function (r) { return ['Target rolls Fortitude against DC ' + (10 + r) + ', and it gets worse each time they fail.', hitCap(r)]; },
-      'Mental Blast': { max: 5, f: function (r) { return ['Target rolls Will against DC ' + (15 + r) + '.', NOROLL]; } },
-      'Mind Control': { max: 5, f: function (r) { return ['Target rolls Will against DC ' + (10 + r) + '.', NOROLL]; } },
+      'Mental Blast': { max: PL, f: function (r) { return ['Target rolls Will against DC ' + (15 + r) + '.', NOROLL]; } },
+      'Mind Control': { max: PL, f: function (r) { return ['Target rolls Will against DC ' + (10 + r) + '.', NOROLL]; } },
       'Weaken': function (r) { return ['Target rolls against DC ' + (10 + r) + ' and can lose up to ' + r + ' points of the trait. One comes back each round.', hitCap(r)]; },
       'Nullify': function (r) { return ['You roll d20 + ' + r + ' against d20 + their power\'s rank, or their Will if that\'s higher.', hitCap(r)]; },
 
@@ -48,7 +49,7 @@
       'Movement': function (r) { return [s(r, 'way', 'ways') + ' of getting around.', 'A few, like walking through walls, take 2 or 3 ranks.']; },
 
       'Senses': function (r) { return [s(r, 'point', 'points') + ' of extra senses.', 'Low-light vision costs 1. Seeing in total darkness costs 2.']; },
-      'Communication': { max: 5, f: function (r) { return [['Up to 100 feet away.', 'Up to a mile away.', 'Across a whole region.', 'Anywhere in the world.', 'Anywhere at all.'][r - 1]]; } },
+      'Communication': { max: PL, f: function (r) { return [['Up to 100 feet away.', 'Up to a mile away.', 'Across a whole region.', 'Anywhere in the world.', 'Anywhere at all.'][r - 1]]; } },
       'Comprehend': function (r) { return [s(r, 'rank', 'ranks') + ' of understanding.', 'Talking with animals takes 2. Every spoken language takes 2.']; },
       'Concealment': function (r) { return ['Hidden from ' + s(r, 'sense', 'senses') + '.', 'Sight costs double, so hiding from every kind of sight takes 4.']; },
       'Mind Reading': function (r) { return ['You roll d20 + ' + r + ' against their Will. Each degree you win by reaches a layer deeper.']; },
@@ -61,7 +62,7 @@
       'Illusion': function (r) { return ['Fills up to ' + at(VOL, r) + ' cubic feet. Seeing through it takes Insight against DC ' + (10 + r) + '.']; },
       'Transform': function (r) { return ['Changes up to ' + at(MASS, r - 6) + ' at a time.']; },
       'Summon': function (r) { return ['One minion built on ' + (15 * r) + ' points, up to PL ' + r + '.']; },
-      'Duplication': function (r) { return ['A copy built on ' + (15 * r) + ' points, up to PL ' + r + '.', 'A full copy of a 75-point character takes rank 5.']; },
+      'Duplication': function (r) { return ['A copy built on ' + (15 * r) + ' points, up to PL ' + r + '.', 'A full copy of a ' + PL * 15 + '-point character takes rank ' + PL + '.']; },
       'Luck Control': { max: 4, f: function (r) { return [s(r, 'trick', 'tricks') + ' from the list: spend Hero Points for others, hand yours over, cancel someone\'s luck, or force a reroll.']; } },
 
       'Healing': function (r) { return ['Roll d20 + ' + r + ' against DC 10 and clear one injury per degree.', '+' + r + ' to their next roll against disease or poison.']; },
@@ -81,16 +82,16 @@
 
       'Acidic Secretions': function (r) { return ['Toughness against DC ' + (15 + r) + ', then again next round.', hitCap(r)]; },
       'Acidic Spit': function (r) { return ['Toughness against DC ' + (15 + r) + ', then again next round.', hitCap(r)]; },
-      'Acidic Spray': { max: 5, f: function (r) { return ['Everyone in the cone rolls Toughness against DC ' + (15 + r) + ', then again next round. A good Dodge roll halves it.', 'Area attacks need no roll to hit, so they stop at rank 5 at PL 5.']; } },
-      'Slice': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + ', with +2 to hit.', 'At PL 5, your attack bonus plus Strength plus this can\'t go over 10.']; },
+      'Acidic Spray': { max: PL, f: function (r) { return ['Everyone in the cone rolls Toughness against DC ' + (15 + r) + ', then again next round. A good Dodge roll halves it.', 'Area attacks need no roll to hit, so they stop at rank ' + PL + ' at PL ' + PL + '.']; } },
+      'Slice': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + ', with +2 to hit.', 'At PL ' + PL + ', your attack bonus plus Strength plus this can\'t go over ' + CAP + '.']; },
       'Powerful Bite': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + ', and it bites through armor that would stop weaker hits.', 'Costs 1 per rank up to your Strength, then 2 per rank.']; },
       'Scorpion Stinger': function (r) { return ['Toughness against DC ' + (15 + r) + ', and Fortitude against DC ' + (10 + r) + ' or lose up to ' + r + ' points of one ability (2 points is 1 rank).', hitCap(r)]; },
       'Paralyzing Bite': function (r) { return ['Fortitude against DC ' + (10 + r) + '. Slowed, then rooted, then paralyzed.', hitCap(r)]; },
       'Diseased Bite': function (r) { return ['Fortitude against DC ' + (10 + r) + ' or lose up to ' + r + ' points of one ability. It worsens every hour.', hitCap(r)]; },
       'Entangle': function (r) { return ['Dodge against DC ' + (10 + r) + '. Slowed and open, then stuck and helpless.', hitCap(r)]; },
       'Mire': function (r) { return ['Dodge against DC ' + (10 + r) + '. Slowed and open, then stuck and helpless.', 'Only where there\'s mud, snow or plants to work with.']; },
-      'Lull': { max: 5, f: function (r) { return ['Will against DC ' + (10 + r) + '. Dazed, then stunned, then out.', NOROLL]; } },
-      'Screech': { max: 5, f: function (r) { return ['Everyone in the burst rolls Fortitude against DC ' + (10 + r) + '. Hearing dulled, then gone.', 'Area attacks need no roll to hit, so they stop at rank 5 at PL 5.']; } },
+      'Lull': { max: PL, f: function (r) { return ['Will against DC ' + (10 + r) + '. Dazed, then stunned, then out.', NOROLL]; } },
+      'Screech': { max: PL, f: function (r) { return ['Everyone in the burst rolls Fortitude against DC ' + (10 + r) + '. Hearing dulled, then gone.', 'Area attacks need no roll to hit, so they stop at rank ' + PL + ' at PL ' + PL + '.']; } },
       'Suffocating Spit': function (r) { return ['Dodge against DC ' + (10 + r) + ' to avoid it. Then dazed, stunned and out, worse each round.', hitCap(r)]; },
       'Cold Aura': function (r) { return ['Freezing cold everywhere within ' + at(DIST, r - 1) + ' of you.']; },
       'Appendage Grab': function (r) { return [s(r, 'grasping limb', 'grasping limbs') + ', and you can grab without being left open.']; },
@@ -102,7 +103,7 @@
       'Super-Dense': function (r) { return ['+' + r + ' Strength and Stamina, and much heavier, without getting any bigger.']; },
       'Tongue Lash': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + '.', 'Reach costs 1 more point per 5 feet.']; },
       'Tongue Snare': { cost: function (r) { return r + ' ranks \u00F7 2 = ' + Math.ceil(r / 2) + ' PP'; }, f: function (r) { return ['Pull up to ' + at(MASS, r) + ' toward you, as if with Strength ' + r + '.']; } },
-      'Possession': { max: 5, f: function (r) { return ['Will against DC ' + (10 + r) + '. Dazed, then following your orders, then yours completely.', NOROLL]; } },
+      'Possession': { max: PL, f: function (r) { return ['Will against DC ' + (10 + r) + '. Dazed, then following your orders, then yours completely.', NOROLL]; } },
       'Telekinesis': function (r) { return ['Lift up to ' + at(MASS, r) + ' with Strength ' + r + ', or hit with it for Toughness DC ' + (15 + r) + '.']; },
       'Regenerative Absorption': function (r) { return ['Hits of that kind heal you, up to ' + r + ' extra, fading. +' + r + ' Toughness against them that weak hits can\'t pass.', DEF]; },
       'Regenerative Absorption Plus': function (r) { return ['Any hit heals you, up to ' + r + ' extra, fading. +' + r + ' Toughness that weak hits can\'t pass.', DEF]; },
@@ -111,4 +112,5 @@
       'Superior Deflection': function (r) { return ['Knock away an attack on someone else using ' + r + ' as your defense, and send it back at the attacker.', '\u22122 at medium range, \u22125 at long range.']; }
     };
     root.ANTH_RANKS = R;
+    root.ANTH_RANKS_PL = PL;
 })(typeof self !== 'undefined' ? self : globalThis);

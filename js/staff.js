@@ -520,7 +520,7 @@ function whoSelect(r, i) {
   GROUPS.forEach(([g, , plural]) => {
     const list = fights.npcTypes.filter(t => t.group === g)
     if (list.length) h += '<optgroup label="' + plural + '">' + list.map(t => '<option value="' + esc(t.id) + '"' + (t.id === r.npc ? ' selected' : '') + '>' +
-      esc(t.name + (t.kind === 'bystander' ? '' : ' · Tough ' + t.line.tough)) + '</option>').join('') + '</optgroup>'
+      esc(t.name + (t.kind === 'bystander' ? '' : ' · ' + (TIERS[t.tier] || 'Tough ' + t.line.tough))) + '</option>').join('') + '</optgroup>'
   })
   // A row saved before the bestiary, or one whose entry has been deleted since.
   if (r.npc && !entry(r.npc)) h += '<option value="' + esc(r.npc) + '" selected>' + esc(r.npc) + ' (not in the bestiary)</option>'
@@ -573,10 +573,11 @@ function lineText(l, kind) {
   return (l.minion ? 'Minion · ' : '') + 'Tough ' + l.tough + (l.impervious ? ' (Impervious ' + l.impervious + ')' : '') + ' · Dodge ' + l.dodge + ' · Parry ' + l.parry + (l.attacks.length ? ' · ' + l.attacks.map(a => a.name + ' ' + sgn(a.bonus) + '/' + a.rank).join(', ') : ' · no attacks')
 }
 // One line for the list: how tough they are and the attack that hits hardest.
+const TIERS = { pawn: 'Pawn', easy: 'Easy', challenge: 'Challenge', boss: 'Boss' }
 function shortLine(t) {
   if (t.kind === 'bystander') return 'Toughness 0 · no attacks'
   const a = t.line.attacks.reduce((best, x) => (!best || x.rank >= best.rank ? x : best), null)
-  return 'Tough ' + t.line.tough + (a ? ' · ' + a.name + (noRoll(a) ? '' : ' ' + sgn(a.bonus)) + ', rank ' + a.rank : ' · no attacks')
+  return (TIERS[t.tier] ? TIERS[t.tier] + ' · ' : '') + 'Tough ' + t.line.tough + (a ? ' · ' + a.name + (noRoll(a) ? '' : ' ' + sgn(a.bonus)) + ', rank ' + a.rank : ' · no attacks')
 }
 const headWho = () => type.group === 'bystander' ? 'Toughness 0 · no attacks' : ['Toughness', 'Dodge', 'Parry'].map((w, i) => w + ' ' + (Number(type.line[['tough', 'dodge', 'parry'][i]]) || 0)).join(' · ')
 // The big name and the line under it follow what's being typed.
@@ -602,8 +603,8 @@ function entryPanel() {
   const num = (k, lab) => '<label><span>' + lab + '</span><input type=number min=0 max=20 data-l="' + k + '" value="' + esc(l[k] == null ? 0 : l[k]) + '"></label>'
   const used = saved ? fights.setups.filter(s => s.spawn.some(r => r.npc === saved.id)).map(s => s.name) : []
   const from = !saved ? 'Not saved yet'
-    : saved.stock ? 'From the rulebook' + (saved.edited ? ', changed ' + when(saved.updated_at) : '') + ' · power level ' + saved.pl
-    : 'Changed ' + when(saved.updated_at)
+    : saved.stock ? (saved.book ? 'From the rulebook' : 'Ready-made') + (saved.edited ? ', changed ' + when(saved.updated_at) : '') + ' · power level ' + saved.level
+    : 'Changed ' + when(saved.updated_at) + (saved.level ? ' · power level ' + saved.level : '')
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(G[1], G[3]) + (saved ? originTag(saved) : tag('Custom', 'p')) + '<span>' + esc(from) + '</span></div>' +
     '<div class=sd-name id=sdName>' + esc(type.name || 'New enemy') + '</div><div class=sd-who id=sdWho>' + esc(headWho()) + '</div></div>' +
     '<div class=sd-side>' + (used.length ? tile('In ' + (used.length === 1 ? '1 encounter' : used.length + ' encounters'), used.slice(0, 4).map(esc).join('<br>') + (used.length > 4 ? '<br>and ' + (used.length - 4) + ' more' : '')) : '') +
@@ -616,7 +617,7 @@ function entryPanel() {
   if (by) h += '<p class=hint>Bystanders have no numbers to set.</p>'
   else {
     h += '<div class="fgrid four">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + num('impervious', 'Impervious') + '</div>' +
-      '<p class=hint>Impervious: a hit of half this rank or less (rounded up) does nothing, unless it’s Penetrating.</p>' +
+      '<p class=hint>Impervious: a hit of half this rank or less (rounded up) does nothing, unless it’s Penetrating.' + ((l.immune || []).length ? ' It’s a machine, so anything resisted by Fortitude or Will does nothing to it.' : '') + '</p>' +
       '<div class=rows><div class="rowhead a"><span>Attack</span><span>To hit</span><span>Rank</span><span>Range</span><span>Radius m</span><span></span></div>'
     l.attacks.forEach((a, i) => {
       h += '<div class=arow><input data-a="' + i + ':name" value="' + esc(a.name) + '" maxlength=40 aria-label="Attack name">' +
@@ -630,7 +631,7 @@ function entryPanel() {
   }
   return h + (type.err ? '<div class=ferr>' + esc(type.err) + '</div>' : '') +
     '<div class=formActs>' + btn(type.existing ? 'Save changes' : 'Save', 'savetype', 'go') + (type.existing ? btn('Undo changes', 'resettype', 'quiet') : '') +
-    (saved && saved.stock && saved.edited ? sureBtn('Back to the book’s numbers', 'resetstock:' + saved.id, 'quiet') : '') + '</div></div></div>' + def
+    (saved && saved.stock && saved.edited ? sureBtn(saved.book ? 'Back to the book’s numbers' : 'Back to its first numbers', 'resetstock:' + saved.id, 'quiet') : '') + '</div></div></div>' + def
 }
 
 /* ---------- typing ---------- */
