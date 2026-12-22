@@ -49,7 +49,7 @@
 <h3 style="margin-top:38px">Where the points go</h3><p>One point buys a defense rank (except Toughness), two skill ranks or one advantage. Ability ranks cost two each. Look up individual power costs in the <a href="/mutants#library">rule index</a>.</p><p>Choose a motivation and at least one more complication. Then design your costume in Conan Exiles.</p><div class=row><a class=cta href="/builder">Open character builder →</a><a href="/mutants#character-creation">All limits and complications →</a></div><small>Planning only · no rolls or choices recorded</small></div></section>
 <section hidden id=library><div class=wrap><small>Mutants &nbsp; / &nbsp; Quick reference</small><h2>Rule index</h2><input id=q type=search class=find placeholder="Search by name, cost or effect…" aria-label="Search by name, cost or effect"><div class=tabs id=filters></div><div class=tools><select id=category aria-label="Filter by category"></select><span class=hint id=total aria-live=polite></span><a href="/builder" id="openPowers">Power builder →</a></div><div id=results></div></div></section>
 <section hidden class=paper id=scene><div class=wrap><small>Mutants &nbsp; / &nbsp; Scene reference</small><h2>Did the hit land?</h2><div class=grid><div class=box><small>01 / Attack</small><h3>d20 + attack</h3>Meet or beat 10 + Parry up close, or 10 + Dodge at range. A natural 1 misses. A natural 20 hits and is critical if it would have hit anyway.</div><div class=box><small>02 / Resist damage</small><h3 id=dc></h3><label>Attack rank <b id=r></b><input type=range id=rank min=0 max=10 value=5></label>Roll d20 + Toughness against 15 + rank. Meet it and shrug off the hit.</div><div class=box><small>03 / Failed by how many degrees?</small><h3 id=condition></h3><input aria-label="Degrees of failure" type=range id=degree min=1 max=4 value=2><p id=effect></p></div></div>
-<h3 style="margin-top:36px">Still in the fight?</h3><p>You start the session with one Hero Point. Spend it to reroll and keep the better result. On the new die, treat 1–10 as 11–20.</p><p>At rest, clear one injury per minute, worst first. If you’re already incapacitated and fail another Toughness check, follow the <a href="/mutants#injury-and-death">dying rules →</a>.</p><div class=row><a class=cta href="/mutants#how-a-scene-plays-out">All combat moves →</a><a href="/mutants#library">Search the index</a></div></div></section>
+<h3 style="margin-top:36px">Still in the fight?</h3><p>Your hero starts with one Hero Point and can hold three. Spend one to reroll and keep the better result. On the new die, treat 1–10 as 11–20.</p><p>At rest, clear one injury per minute, worst first. If you’re already incapacitated and fail another Toughness check, follow the <a href="/mutants#injury-and-death">dying rules →</a>.</p><div class=row><a class=cta href="/mutants#how-a-scene-plays-out">All combat moves →</a><a href="/mutants#library">Search the index</a></div></div></section>
 <section hidden class="paper chapter" id="setting"><div class="wrap"><a href="/mutants#contents">← Contents</a>
           <h2 id="setting-title"><span class="no">1</span>The setting</h2>
           <div class="two">
@@ -152,7 +152,7 @@
 
           <div class="sub">
             <h3>Complications</h3>
-            <p>Every character needs at least two: a motivation, and at least one other trouble in their life. They don't cost points and they don't give you any. Instead, whenever one of them makes life harder for you in a scene and you play it straight, you earn a Hero Point. Staff can turn down one that doesn't suit the season.</p>
+            <p>Every character needs at least two: a motivation, and at least one other trouble in their life. They don't cost points and they don't give you any. Instead, when one of them makes life harder for you in a scene and you play it straight, staff can give you a Hero Point. Staff can turn down one that doesn't suit the season.</p>
             <details class="fold">
               <summary><b>All complications</b><span>8 motivations and 20 other troubles to choose from</span></summary>
               <div class="fold-body">
@@ -488,7 +488,7 @@
           <div class="sub two">
             <div>
               <h3>Hero Points</h3>
-              <p>You start every session with one. Spend it to:</p>
+              <p>Your hero starts with one and can hold up to three. What you don’t spend stays with you between fights. Spend one to:</p>
               <ul class="keylist">
                 <li><b>Improve a roll</b>Roll again and keep the better. A 1&ndash;10 on the new roll counts as 11&ndash;20.</li>
                 <li><b>Heroic feat</b>Use an advantage you don't have, until the end of your next turn.</li>
@@ -497,7 +497,8 @@
                 <li><b>Inspiration</b>Get a hint when you're stuck.</li>
                 <li><b>Instant counter</b>Use one of your powers to cancel an attack as it comes in.</li>
               </ul>
-              <p>You earn them when your complications cause you trouble, when you do something truly heroic, and for good roleplay.</p>
+              <p>Fights pay them out on their own, in two ways. Stop a real threat without a single bystander hurt, or get knocked out by one after you’ve taken an action. That’s one point a fight and one a day at most. Easy fights and fights between players pay nothing.</p>
+              <p>Staff can also give you one when a complication causes you trouble, or for good roleplay.</p>
             </div>
             <div>
               <h3>Extra Effort</h3>
@@ -548,7 +549,7 @@
             <div>
               <h3>Recovering</h3>
               <p>Rest heals one injury a minute, worst first: Incapacitated, then Staggered, then Dazed, then your bruises one at a time.</p>
-              <p>Healing powers and the Treatment skill work faster. Regeneration heals you even while you're still fighting. Broken bones and other lasting injuries are played as complications, which earn you Hero Points.</p>
+              <p>Healing powers and the Treatment skill work faster. Regeneration heals you even while you're still fighting. Broken bones and other lasting injuries are played as complications, which can earn you Hero Points.</p>
               <h3>Dying</h3>
               <p>If you're already Incapacitated and fail another Toughness roll, you're dying. Each round you roll Fortitude against 15:</p>
               <ul class="keylist">

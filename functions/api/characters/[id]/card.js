@@ -47,7 +47,7 @@ export async function onRequestGet({ request, env, params }) {
     // The sheet's own checks. Name and parked-trait checks don't apply to a hero already approved, as on the website.
     issues: all.issues.filter(x => !(['approved', 'retired', 'dead'].includes(row.status) && (x.key === 'name' || x.key === 'parked'))),
     in_fight: !!fight,
-    // Hero Points are handed out when a fight starts and are not kept between fights, so there is no count here.
-    hero_points: null
+    // Kept between fights: earned in them, spent in them, and staff can give or take one.
+    hero_points: row.hero_points ?? 1, hero_points_max: B.CFG.heroMax
   });
 }

@@ -134,6 +134,7 @@ function activePanel(c, d) {
   let check = (c.issues || []).find(x => x.lvl !== 'warn')
   let facts = '<div class="facts"><div><small>Points</small><p>' + c.spent + ' of ' + c.budget + ' spent</p></div><div><small>Motivation</small><p>' + esc((story.motivation && story.motivation.n) || 'Not chosen yet') + '</p></div>' +
     '<div class="wide"><small>Powers</small><p>' + (pw.length ? esc(pw.map(p => (p.name ? p.name + ' (' + p.n + ' ' + p.r + ')' : p.n + ' ' + p.r)).join(' · ')) : 'None yet') + '</p></div>' +
+    (c.status === 'approved' ? '<div class="wide"><small>Hero Points</small><p>' + c.hero_points + ' of 3. Stop a real threat with no bystander hurt, or get knocked out by one, to earn another. Once a day at most.</p></div>' : '') +
     (c.status === 'changes' && c.staff_note ? '<div class="wide flag"><small>Staff</small><p>' + esc(c.staff_note) + '</p></div>' :
       c.status !== 'approved' && check ? '<div class="wide flag"><small>Check</small><p>' + esc(check.msg) + '</p></div>' : '') + '</div>'
   return '<section class="mine st-' + c.status + '"><div class="pic">' + art + '<div class="budget"><small>Budget</small>' + budgetLine(c, d) + '</div></div>' +

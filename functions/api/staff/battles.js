@@ -27,6 +27,7 @@ export async function onRequestGet({ request, env }) {
     looks: looks.results,
     npcTypes: mergeBestiary(types.results),
     defaults: DEFAULT_LINES,
+    threat_need: B.CFG.threatNeed,
     setups: setups.results.map(s => ({ id: s.id, name: s.name, zone: s.zone, spawn: JSON.parse(s.spawn), policy: JSON.parse(s.policy), armed: !!s.armed, updated_at: s.updated_at, used_at: s.used_at })),
     running: running.results.map(r => {
       const st = JSON.parse(r.state), list = Object.values(st.actors);

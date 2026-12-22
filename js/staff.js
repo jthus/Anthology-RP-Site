@@ -35,6 +35,8 @@ let ownAsk = ''                           // the character whose "your own sheet
 let sure = '', sureT                      // a two-click confirm in progress
 let setup = null, type = null             // the forms being edited
 let gear = null, gearErr = '', item = null, gearOpen = ''   // the gear list, the item being edited, and the group folded open
+const heroes = {}                         // Hero Points and their record, by character id
+let heroWhy = ''                          // the reason being typed for giving or taking one
 let shown = ''                            // what the main panel shows now
 
 function api(method, url, body) {
@@ -116,6 +118,12 @@ function loadFull(id, again) {
     full[id] = r.ok ? r.data.character : { missing: r.data.error || 'That character couldn’t be opened.' }
     paint()
   }).catch(() => {}).finally(() => { delete fetching[id] })
+}
+function loadHero(id, again) {
+  if (heroes[id] && !again) return
+  if (!heroes[id]) heroes[id] = { wait: true }
+  return api('GET', '/api/characters/' + encodeURIComponent(id) + '/hero').then(r => { heroes[id] = r.ok ? r.data : { err: r.data.error || 'The Hero Points couldn’t be loaded.' }; paintMain() })
+    .catch(() => { heroes[id] = { err: 'The Hero Points couldn’t be loaded.' }; paintMain() })
 }
 function loadFights() {
   return api('GET', '/api/staff/battles').then(r => {
@@ -221,16 +229,16 @@ function zoneName(id) { const z = fights && fights.zones.find(x => x.id === id);
 // The main panel repaints only when what it shows has changed, so a refresh never wipes a note being typed.
 function paintMain(force) {
   const parts = [tab, sel, flash, actErr, ownAsk, sure, sheetErr, fightErr]
-  if (tab === 'sheets') { const c = chars && chars.find(x => x.id === sel), f = full[sel]; parts.push(JSON.stringify([chars && chars.map(x => x.id + x.status + (x.retire_requested_at || '')).join(), c, f && (f.status + f.updated_at + f.reviewed_at + (f.retire_requested_at || '')), !!rules])) }
+  if (tab === 'sheets') { const c = chars && chars.find(x => x.id === sel), f = full[sel]; parts.push(JSON.stringify([chars && chars.map(x => x.id + x.status + (x.retire_requested_at || '')).join(), c, f && (f.status + f.updated_at + f.reviewed_at + (f.retire_requested_at || '')), !!rules, heroes[sel]])) }
   else if (tab === 'fights') parts.push(JSON.stringify(fights && [fights.running, fights.deaths, fights.ended]))
   else if (tab === 'gear') parts.push(!!gear)
   else parts.push(!!fights)
   const key = parts.join('|')
   if (!force && key === shown) return
   shown = key
-  const keep = document.activeElement && document.activeElement.id === 'sdNote'
+  const at = document.activeElement && ['sdNote', 'sdHeroWhy'].includes(document.activeElement.id) ? document.activeElement.id : ''
   $('main').innerHTML = tab === 'sheets' ? sheetPanel() : tab === 'fights' ? fightPanel() : tab === 'encounters' ? setupPanel() : tab === 'gear' ? gearPanel() : entryPanel()
-  if (keep && $('sdNote')) { const t = $('sdNote'); t.focus(); t.setSelectionRange(t.value.length, t.value.length) }
+  if (at && $(at)) { const t = $(at); t.focus(); t.setSelectionRange(t.value.length, t.value.length) }
 }
 const wait = text => '<p class=sd-wait>' + esc(text) + '</p>'
 const empty = (title, text, act) => '<div class=sd-empty><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>' + (act || '') + '</div>'
@@ -283,8 +291,22 @@ function sheetPanel() {
   h += '<div class=sd-story>' + tile('Motivation', esc(d.story.motivation.n || 'Not chosen')) +
     tile('Complication' + (d.story.complications.length > 1 ? 's' : ''), esc(d.story.complications.map(x => x.n).join(', ') || 'None')) +
     '<div class="sd-tile sd-full"><a href="/builder?c=' + encodeURIComponent(f.id) + '#sheet" target=_blank rel=noopener>Full sheet ↗</a></div></div>'
+  if (s === 'approved') h += heroPanel(f)
   if (problems.length) h += '<div class=sd-issues><div class=sd-lab>The checks say</div><ul>' + problems.map(i => '<li>' + esc(i.msg) + '</li>').join('') + '</ul></div>'
   return h + '<div class=sd-acts>' + msgs() + sheetActs(f, c, nm) + '</div>'
+}
+// Hero Points: how many they hold, why they last changed, and giving or taking one.
+const HERO_WHY = { win: 'Beat a real threat, nobody hurt', setback: 'Knocked out by a real threat', spent: 'Spent' }
+function heroPanel(f) {
+  const x = heroes[f.id]
+  if (!x) loadHero(f.id)
+  let h = '<div class="sd-tile sd-hero"><div class=sd-lab>Hero Points</div>'
+  if (!x || x.wait) return h + '<div class=sd-val>Loading…</div></div>'
+  if (x.err) return h + '<div class=sd-val>' + esc(x.err) + '</div></div>'
+  h += '<div class=sd-hero-row><b>' + x.points + ' of ' + x.max + '</b><input id=sdHeroWhy maxlength=200 value="' + esc(heroWhy) + '" placeholder="Why, for the record" aria-label="Why you’re giving or taking a Hero Point">' +
+    (x.points < x.max ? btn('Give one', 'hero:give', 'sm') : '') + (x.points > 0 ? btn('Take one', 'hero:take', 'sm') : '') + '</div>'
+  if (x.log.length) h += '<ol>' + x.log.slice(0, 5).map(l => '<li><b>' + sgn(l.delta) + '</b> ' + esc(l.why === 'staff' ? (l.note || 'No reason given') + ' · ' + (l.by ? (me && l.by.steamid === me.steamid ? 'you' : l.by.name || 'staff') : 'staff') : HERO_WHY[l.why] + (l.note ? ' · ' + l.note : '')) + ' <span>' + esc(when(l.at)) + '</span></li>').join('') + '</ol>'
+  return h + '</div>'
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1)
 // Older sheets may miss fields the calculator expects: fill them from a blank one.
@@ -513,6 +535,13 @@ function zoneSelect() {
     zs.map(z => '<option value="' + esc(z.id) + '"' + (z.id === setup.zone ? ' selected' : '') + '>' + esc(z.name + (z.district ? ' · ' + z.district : '') + (z.active ? '' : ' (gone from the game)')) + '</option>').join('') +
     (setup.zone && !zs.some(z => z.id === setup.zone) ? '<option value="' + esc(setup.zone) + '" selected>' + esc(setup.zone) + ' (not in the game’s list)</option>' : '') + '</select>'
 }
+// How many heroes this encounter is a real threat to, which decides whether it can earn them a Hero Point.
+function threatText() {
+  const sum = setup.spawn.reduce((n, r) => { const t = entry(r.npc); return n + (t ? t.threat || 0 : 0) * Math.max(1, Math.min(30, Math.round(Number(r.count) || 1))) }, 0)
+  const n = Math.floor(sum / fights.threat_need + 1e-6)
+  return n < 1 ? 'Too easy to earn anyone a Hero Point.' : 'Strong enough to earn Hero Points for ' + (n === 1 ? 'one hero. Two or more would find it too easy.' : 'up to ' + n + ' heroes.')
+}
+function threatLive() { const el = $('sdThreat'); if (el) el.textContent = threatText() }
 function setupForm() {
   let h = '<div class="form two wide"><div class=fcol><div class=fgrid><label><span>Name</span><input data-f="name" value="' + esc(setup.name) + '" maxlength=80 placeholder="First National hold-up"></label>' +
     '<label><span>Zone</span>' + zoneSelect() + '</label></div>' +
@@ -525,7 +554,7 @@ function setupForm() {
       '<input data-r="' + i + ':names" value="' + esc(r.names) + '" placeholder="' + (t && t.kind === 'bystander' ? 'Ms. Ortiz, the teller' : 'Benny, Sal') + '" aria-label="Names">' +
       '<button type=button class=x data-act="rmrow:' + i + '" title="Remove">×</button></div>'
   })
-  h += '<div class=formActs>' + btn('+ Add a row', 'addrow', 'sm quiet') + '</div></div></div>' +
+  h += '<div class=formActs>' + btn('+ Add a row', 'addrow', 'sm quiet') + '</div></div><p class=hint id=sdThreat>' + esc(threatText()) + '</p></div>' +
     '<div class=fcol><span class=k>Bystanders</span><div class=seg>' + Object.keys(POLICY).map(k => '<button type=button data-act="policy:' + k + '" class="' + (setup.policy.bystanders === k ? 'on' : '') + '">' + POLICY[k][0] + '</button>').join('') + '</div>' +
     '<p class=hint>' + esc(POLICY[setup.policy.bystanders][1]) + '</p>' +
     '<label class=check><input type=checkbox data-f="stray"' + (setup.policy.stray ? ' checked' : '') + '>Stray shots: a ranged miss by 5 or more hits a bystander within 2 m</label>' +
@@ -615,8 +644,9 @@ document.addEventListener('change', e => {
 function readField(t) {
   const d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value
   if (t.id === 'sdNote') note = t.value
+  if (t.id === 'sdHeroWhy') heroWhy = t.value
   if (d.f && setup) { if (d.f === 'stray') setup.policy.stray = v; else setup[d.f] = v }
-  if (d.r && setup) { const [i, k] = d.r.split(':'); setup.spawn[i][k] = v }
+  if (d.r && setup) { const [i, k] = d.r.split(':'); setup.spawn[i][k] = v; threatLive() }
   if (d.t && type) type[d.t] = v
   if (d.g && item) {
     if (d.g.startsWith('fx.')) { const k = d.g.slice(3); item.fx[k] = k === 'r' ? Number(v) : k === 'eff' ? v : !!v }
@@ -675,6 +705,13 @@ function run(a, x, y, el) {
     busy(el)
     return api('POST', '/api/characters/' + encodeURIComponent(id) + '/end', { decision: x, note }).then(r =>
       done(r, x === 'keep' ? 'They stay active. The player sees your note.' : x === 'dead' ? 'Marked dead. The sheet is under Past characters now.' : 'Retired. The sheet is under Past characters now.', () => loadFull(id, true)))
+  }
+  if (a === 'hero') {
+    const id = sel
+    if (!heroWhy.trim()) { actErr = 'Say why first. It goes in the record.'; paintMain(true); $('sdHeroWhy')?.focus(); return }
+    busy(el)
+    return api('POST', '/api/characters/' + encodeURIComponent(id) + '/hero', { do: x, note: heroWhy }).then(r =>
+      done(r, x === 'give' ? 'Hero Point given.' : 'Hero Point taken.', () => { heroWhy = ''; heroes[id] = r.data }))
   }
   // Fights
   if (a === 'stop') { busy(el); return api('POST', '/api/staff/battles', { do: 'end', id: x }).then(r => done(r, 'Fight ended. It’s under Ended now.')) }

@@ -40,7 +40,12 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS gear_items (
      id TEXT PRIMARY KEY, name TEXT NOT NULL, grp TEXT, carry TEXT, descr TEXT, fx TEXT, ep INTEGER,
      offered INTEGER NOT NULL DEFAULT 1, stock INTEGER NOT NULL DEFAULT 0,
-     created_by TEXT, created_at INTEGER, updated_at INTEGER, updated_by TEXT)`
+     created_by TEXT, created_at INTEGER, updated_at INTEGER, updated_by TEXT)`,
+  // Every Hero Point earned, spent, given or taken. why: win, setback, spent, staff.
+  `CREATE TABLE IF NOT EXISTS hero_log (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, delta INTEGER NOT NULL, total INTEGER NOT NULL,
+     why TEXT NOT NULL, note TEXT, battle_id TEXT, by_id TEXT)`,
+  `CREATE INDEX IF NOT EXISTS hero_log_char ON hero_log (char_id, id)`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',
@@ -54,7 +59,10 @@ const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN fight_death TEXT',
   'ALTER TABLE npc_types ADD COLUMN look TEXT',
   // Where a hero carries their gear, and anything staff have taken off them: {slots, taken}.
-  'ALTER TABLE characters ADD COLUMN loadout TEXT'
+  'ALTER TABLE characters ADD COLUMN loadout TEXT',
+  // Hero Points are kept on the character: everyone starts with one. hero_award_at: when a fight last paid one.
+  'ALTER TABLE characters ADD COLUMN hero_points INTEGER NOT NULL DEFAULT 1',
+  'ALTER TABLE characters ADD COLUMN hero_award_at INTEGER'
 ];
 let ready = null;
 
