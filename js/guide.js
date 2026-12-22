@@ -60,7 +60,7 @@ let key=id==='contents'||chapter?'#contents':show==='home'?'':'#'+show
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash===key))
 document.title=id==='room'?'Anthology RP':chapter?el.querySelector('h2').textContent.replace(/^\d+/,'').trim()+' | Mutants | Anthology RP':titles[show]||titles.home
 scrollTo(0,0)
-if(spot)scrollTo(0,spot.getBoundingClientRect().top-125)
+if(spot){spot.scrollIntoView();document.fonts?.ready.then(()=>{if(location.hash==="#"+spot.id)spot.scrollIntoView()})}
 if(id==='contents')scrollTo(0,$('contents').getBoundingClientRect().top-125)
 }
 function visit(url){if(url!==location.pathname+location.hash)history.pushState(null,'',url);route()}
