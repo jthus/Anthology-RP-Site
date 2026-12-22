@@ -8,15 +8,15 @@
   var POSES = ['Budget', 'Abilities', 'Defenses', 'Skills', 'Advantages', 'Powers', 'Gear', 'Story', 'Profile', 'Review'];
 
   /* ---------- what Smudge says: numbers come from the season's rules ---------- */
-  function tips(r) {
-    var cap = r.pl * 2;
+  function tips(v) {
+    var r = v.rules, pl = v.cs.pl, cap = pl * 2, more = v.cs.earned;
     return [
-      ['Safe gives you ' + r.safe + ' points. The Gamble rolls two ten-sided dice and gives you ' + (r.gamble + 2) + ' to ' + (r.gamble + 20) + '.', 'Once the dice land, that number is yours. No rerolls, and no going back to Safe.', 'More points buy you more things. They don’t raise your limits: everyone starts at power level ' + r.pl + '.'],
+      ['Safe gives you ' + r.safe + ' points. The Gamble rolls two ten-sided dice and gives you ' + (r.gamble + 2) + ' to ' + (r.gamble + 20) + '.', 'Once the dice land, that number is yours. No rerolls, and no going back to Safe.', 'More points buy you more things. The roll doesn’t raise your limits: those come from your power level, which is ' + pl + (more ? '. The ' + more + ' points you’ve earned are on top of it.' : ' for a new hero.')],
       ['These are your hero’s basics. An ordinary person has 0 in all eight, so 0 is fine for any you don’t care about.', 'Fighting helps you hit up close. Dexterity helps you hit from a distance. Stamina keeps you on your feet.', 'Not sure? Start with the one your hero uses most in a fight.'],
       ['Dodge is for shots and blasts. Parry is for fists and blades. Toughness is for when they hit you anyway.', 'You can’t buy Toughness here. It comes from Stamina, armor, powers and the Defensive Roll advantage.', 'Dodge and Toughness share a limit of ' + cap + '. Parry and Toughness do too, and so do Fortitude and Will.'],
       ['One point buys two ranks, and the ability behind the skill is added for free.', 'Close Combat and Ranged Combat make one kind of attack hit more often.', 'Two or three good skills beat a little of everything.'],
       ['Small tricks that set your hero apart. A few are plenty.', 'Good first picks: Improved Initiative to act sooner, or Defensive Roll to get tougher.', 'Leave Equipment alone. The Gear step adds it for you.'],
-      ['Pick your main power first. The rank is how strong it is.', 'If you roll to hit, your bonus and the rank share ' + cap + '. Attacks that never miss stop at rank ' + r.pl + '.', 'Extras make a power better and cost more. Flaws hold it back and make it cheaper.'],
+      ['Pick your main power first. The rank is how strong it is.', 'If you roll to hit, your bonus and the rank share ' + cap + '. Attacks that never miss stop at rank ' + pl + '.', 'Extras make a power better and cost more. Flaws hold it back and make it cheaper.'],
       ['Ordinary things: weapons, armor, tools. One of your points buys five points of gear.', 'Armor and weapons count toward the same limits as powers.', 'If your powers do the job, you can skip this step.'],
       ['Why does your hero get involved? That’s their motivation.', 'A complication is trouble that follows them: a secret, an enemy, someone they can’t let down.', 'Staff read this part, so say it in your own words. A few lines is enough.'],
       ['This is how the city sees your hero: a name, a look, a picture.', 'Choose whether people know who is behind the mask, or it stays secret.', 'You need a first name, a last name and a few words about the mutation. The rest can wait.'],
@@ -105,7 +105,7 @@
     if (a === 'ask') { if (mode) mode = ''; else talk(); }
     if (a === 'no') { if (mode === 'hello') { mem.met = true; mem.muted = true; keep(); } mode = ''; }
     if (a === 'yes') {
-      last = tips(view.rules)[view.step].length - 1;
+      last = tips(view)[view.step].length - 1;
       if (mode === 'hello') { mem.met = true; talk(); }
       else if (mode === 'tip' && tip < last) tip++;
       else mode = '';
@@ -115,7 +115,7 @@
     if (f) f.focus({ preventScroll: true });
   }
   function paint() {
-    var el = $('helper'), says = { t: '', x: '', n: '', yes: '', no: '' }, list = tips(view.rules)[view.step], pose = POSES[view.step];
+    var el = $('helper'), says = { t: '', x: '', n: '', yes: '', no: '' }, list = tips(view)[view.step], pose = POSES[view.step];
     el.hidden = view.locked;
     el.className = mem.muted ? 'muted' : mode ? 'talking' : '';
     if (mode === 'hello') { says = { t: 'Hi, I’m Smudge', x: 'First hero? I can explain each step as you go. If you’d rather work it out yourself, I’ll keep quiet.', n: '', yes: 'Show me around', no: 'No thanks' }; pose = 'hello'; }
@@ -135,7 +135,7 @@
     if (!$('helper')) return;
     var fresh = v.id !== who, moved = fresh || !view || view.step !== v.step, n;
     if (!view) { load(); build(); }
-    view = v; now = limits(v.cs, v.rules.pl);
+    view = v; now = limits(v.cs, v.cs.pl);
     if (fresh) { who = v.id; told = {}; prev = null; warn = null; mode = ''; }
     if (!v.locked && !mem.muted) {
       if (moved) { mode = !mem.met ? 'hello' : ''; warn = null; if (!mode && !mem.seen[v.step]) talk(); }

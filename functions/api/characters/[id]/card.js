@@ -1,5 +1,6 @@
 import { json, fail, requireUser, loadChar, withServerFacts, SHEET, isEnded, charName } from '../../../../lib/server.js';
 import { rulesFor, loadoutOf, wearing } from '../../../../lib/gear.js';
+import { heldBy } from '../../../../lib/grow-db.js';
 import { B, activeFightOf } from '../../../../lib/battle-db.js';
 
 const signed = n => (n >= 0 ? '+' : '−') + Math.abs(n);
@@ -37,6 +38,8 @@ export async function onRequestGet({ request, env, params }) {
     character: { id: row.id, name: charName(sheet), real_name: (sheet.id && sheet.id.name) || '', hero: (sheet.id && sheet.id.hero) || '', status: row.status },
     mine: row.steamid === u.s.sid,
     pl: c.pl, spent: all.spent.total, spent_on: all.spent, budget: all.budget,
+    // Points earned in play are part of the budget. left: what they could still spend, minus a change staff are reading.
+    earned: all.earned, left: all.left - heldBy(row),
     abilities: SHEET.ABIL.map(([key, name]) => ({ key, name, rank: c.ab[key] })),
     defenses: SHEET.DEFS.map(([key, name]) => ({ key, name, total: c.defs[key] })),
     initiative: c.init,

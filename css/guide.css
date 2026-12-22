@@ -66,3 +66,8 @@ footer .credit i{font-style:italic}
   .gwire b{margin-right:14px;padding:0 14px}
   .gwire a{margin-right:4%;padding-left:12px}
 }
+.lvl{width:100%;border-collapse:collapse;font-size:17px}
+.lvl th,.lvl td{padding:9px 0;border-bottom:1px solid #ddd5d4;text-align:left;font-weight:400}
+.lvl td,.lvl thead th:not(:first-child){width:3.2em;text-align:right}
+.lvl td{font-weight:700}
+.lvl thead th{font-weight:700}

@@ -7,8 +7,8 @@ const $ = id => document.getElementById(id)
 const esc = x => String(x ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 const S = window.ANTH_SHEET
-const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary'], ['gear', 'Gear']]
-const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], bestiary: ['Enemies &amp; bystanders', 'Bestiary'], gear: ['What heroes can own', 'Gear'] }
+const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary'], ['gear', 'Gear'], ['season', 'Season']]
+const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], bestiary: ['Enemies &amp; bystanders', 'Bestiary'], gear: ['What heroes can own', 'Gear'], season: ['This season', 'Mutants'] }
 // The bestiary's groups: key, name, heading, tag colour, and what the group means in a fight.
 const GROUPS = [
   ['grunt', 'Grunt', 'Grunts', 'y', 'A grunt is out of the fight on the first Toughness roll they fail.'],
@@ -55,6 +55,9 @@ let sure = '', sureT                      // a two-click confirm in progress
 let setup = null, type = null             // the forms being edited
 let gear = null, gearErr = '', item = null, gearOpen = ''   // the gear list, the item being edited, and the group folded open
 const heroes = {}                         // Hero Points and their record, by character id
+const growth = {}                         // earned points, the change waiting and the record, by character id
+let growWhy = ''                          // the reason being typed for giving or taking a point
+let season = null, seasonErr = '', pace = null   // how the season stands, and its settings being edited
 let heroWhy = ''                          // the reason being typed for giving or taking one
 let shown = ''                            // what the main panel shows now
 
@@ -80,6 +83,7 @@ const tile = (lab, val, cl = '') => '<div class="sd-tile ' + cl + '"><div class=
 
 /* ---------- characters ---------- */
 const isEnded = c => c.status === 'retired' || c.status === 'dead'
+const hasChange = c => c.status === 'approved' && !!c.change_asked_at
 const openAsk = c => !!c.retire_requested_at && !isEnded(c)
 const ownerId = c => c.steamid || (c.owner && c.owner.steamid) || ''
 const isMine = c => !!me && ownerId(c) === me.steamid
@@ -94,15 +98,16 @@ function groups() {
   const by = (test, k, dir) => chars.filter(test).sort((a, b) => dir * ((a[k] || 0) - (b[k] || 0)))
   return [
     ['New sheets', by(c => c.status === 'submitted', 'submitted_at', 1), c => 'sent ' + when(c.submitted_at)],
+    ['Changes to check', by(c => hasChange(c) && !openAsk(c), 'change_asked_at', 1), c => 'asked ' + when(c.change_asked_at)],
     ['Retirement requests', by(openAsk, 'retire_requested_at', 1), c => 'asked ' + when(c.retire_requested_at)],
     ['Sent back', by(c => c.status === 'changes' && !openAsk(c), 'reviewed_at', -1), c => 'sent back ' + when(c.reviewed_at)],
-    ['Approved', by(c => c.status === 'approved' && !openAsk(c), 'reviewed_at', -1), approvedLine],
+    ['Approved', by(c => c.status === 'approved' && !openAsk(c) && !hasChange(c), 'reviewed_at', -1), approvedLine],
     ['Past characters', by(isEnded, 'ended_at', -1), c => (c.status === 'dead' ? 'died ' : 'retired ') + when(c.ended_at)]
   ]
 }
 function counts() {
   const d = (me && me.desk) || {}
-  const sheets = chars ? chars.filter(c => c.status === 'submitted' || openAsk(c)).length : (d.sheets || 0) + (d.retire || 0)
+  const sheets = chars ? chars.filter(c => c.status === 'submitted' || openAsk(c) || hasChange(c)).length : (d.sheets || 0) + (d.changes || 0) + (d.retire || 0)
   const fightsN = fights ? fights.running.length + fights.deaths.length : (d.fights || 0) + (d.deaths || 0)
   return { sheets, fights: fightsN }
 }
@@ -118,7 +123,8 @@ function pick(s) { try { history.replaceState(null, '', '#' + tab + (s ? '/' + s
 window.addEventListener('hashchange', () => {
   route(); note = ''; flash = ''; actErr = ''; ownAsk = ''; sure = ''
   forms(); paint()
-  if (tab === 'sheets' && sel) loadFull(sel, true)
+  if (tab === 'sheets' && sel) { loadFull(sel, true); if (growth[sel]) loadGrowth(sel, true) }
+  if (tab === 'season') loadSeason()
 })
 
 /* ---------- loading ---------- */
@@ -144,6 +150,19 @@ function loadHero(id, again) {
   return api('GET', '/api/characters/' + encodeURIComponent(id) + '/hero').then(r => { heroes[id] = r.ok ? r.data : { err: r.data.error || 'The Hero Points couldn’t be loaded.' }; paintMain() })
     .catch(() => { heroes[id] = { err: 'The Hero Points couldn’t be loaded.' }; paintMain() })
 }
+function loadGrowth(id, again) {
+  if (growth[id] && !again) return
+  if (!growth[id]) growth[id] = { wait: true }
+  return api('GET', '/api/characters/' + encodeURIComponent(id) + '/growth').then(r => { growth[id] = r.ok ? r.data.growth : { err: r.data.error || 'Their points couldn’t be loaded.' }; paintMain() })
+    .catch(() => { growth[id] = { err: 'Their points couldn’t be loaded.' }; paintMain() })
+}
+function loadSeason() {
+  return api('GET', '/api/staff/season').then(r => {
+    if (!r.ok) { seasonErr = r.data.error || 'The season didn’t load. Trying again shortly.'; return paint() }
+    seasonErr = ''; season = r.data; if (!pace) pace = paceOf(season); if (tab === 'season') paint()
+  }).catch(() => { seasonErr = 'The site didn’t answer. Trying again shortly.'; if (tab === 'season') paint() })
+}
+const paceOf = s => ({ week: s.season.week, top: s.season.top, pass: s.season.pass })
 function loadFights() {
   return api('GET', '/api/staff/battles').then(r => {
     if (!gateFor(r)) return
@@ -162,7 +181,7 @@ function loadGear() {
 function withGear() { if (rules && gear) rules.gear = gear.gear }
 // The sheet list keeps the counts right on every tab; fights, encounters and the bestiary share one load.
 function load(quiet) {
-  const jobs = [loadSheets(), loadFights(), loadGear()]
+  const jobs = [loadSheets(), loadFights(), loadGear(), loadSeason()]
   if (tab === 'sheets' && sel && chars) jobs.push(loadFull(sel, !quiet))
   return Promise.all(jobs)
 }
@@ -209,12 +228,14 @@ function paintQueue() {
     else groups().forEach(([title, list, line], gi, all) => {
       h += grp(title, list.length, gi === all.length - 1)
       list.forEach(c => {
-        const right = isMine(c) && (c.status === 'submitted' || c.status === 'changes') ? tag('Yours', 'p')
+        const right = hasChange(c) && !openAsk(c) ? tag(isMine(c) ? 'Yours' : c.change_kind === 'power' ? 'New power' : 'New extra', 'p') : isMine(c) && (c.status === 'submitted' || c.status === 'changes') ? tag('Yours', 'p')
           : c.status === 'approved' && c.own_review ? tag('Own sheet', 'y')
           : c.status === 'dead' ? tag('Dead', 'r') : c.status === 'retired' ? tag('Retired') : ''
         h += row('#sheets/' + c.id, sel === c.id, c.name || 'Unnamed', esc(ownerName(c) + ' · ' + line(c)), right)
       })
     })
+  } else if (tab === 'season') {
+    h += season ? seasonSide() : '<p class=sd-wait>' + esc(seasonErr || 'Loading…') + '</p>'
   } else if (tab === 'gear') {
     h += gear ? gearQueue() : '<p class=sd-wait>' + esc(gearErr || 'Loading…') + '</p>'
   } else if (!fights) {
@@ -248,15 +269,16 @@ function zoneName(id) { const z = fights && fights.zones.find(x => x.id === id);
 // The main panel repaints only when what it shows has changed, so a refresh never wipes a note being typed.
 function paintMain(force) {
   const parts = [tab, sel, flash, actErr, ownAsk, sure, sheetErr, fightErr]
-  if (tab === 'sheets') { const c = chars && chars.find(x => x.id === sel), f = full[sel]; parts.push(JSON.stringify([chars && chars.map(x => x.id + x.status + (x.retire_requested_at || '')).join(), c, f && (f.status + f.updated_at + f.reviewed_at + (f.retire_requested_at || '')), !!rules, heroes[sel]])) }
+  if (tab === 'sheets') { const c = chars && chars.find(x => x.id === sel), f = full[sel]; parts.push(JSON.stringify([chars && chars.map(x => x.id + x.status + (x.retire_requested_at || '') + (x.change_asked_at || '')).join(), c, f && (f.status + f.updated_at + f.reviewed_at + (f.retire_requested_at || '')), !!rules, heroes[sel], growth[sel]])) }
   else if (tab === 'fights') parts.push(JSON.stringify(fights && [fights.running, fights.deaths, fights.ended]))
+  else if (tab === 'season') parts.push(JSON.stringify([season && season.season, pace]), seasonErr)
   else if (tab === 'gear') parts.push(!!gear)
   else parts.push(!!fights)
   const key = parts.join('|')
   if (!force && key === shown) return
   shown = key
-  const at = document.activeElement && ['sdNote', 'sdHeroWhy'].includes(document.activeElement.id) ? document.activeElement.id : ''
-  $('main').innerHTML = tab === 'sheets' ? sheetPanel() : tab === 'fights' ? fightPanel() : tab === 'encounters' ? setupPanel() : tab === 'gear' ? gearPanel() : entryPanel()
+  const at = document.activeElement && ['sdNote', 'sdHeroWhy', 'sdGrowWhy'].includes(document.activeElement.id) ? document.activeElement.id : ''
+  $('main').innerHTML = tab === 'sheets' ? sheetPanel() : tab === 'fights' ? fightPanel() : tab === 'encounters' ? setupPanel() : tab === 'gear' ? gearPanel() : tab === 'season' ? seasonPanel() : entryPanel()
   if (at && $(at)) { const t = $(at); t.focus(); t.setSelectionRange(t.value.length, t.value.length) }
 }
 const wait = text => '<p class=sd-wait>' + esc(text) + '</p>'
@@ -267,8 +289,8 @@ const msgs = () => (flash ? '<p class=sd-flash>' + esc(flash) + '</p>' : '') + (
 function sheetPanel() {
   if (!chars) return wait(sheetErr || 'Loading…')
   if (!sel) {
-    const g = groups(), first = g[0][1][0] || g[1][1][0]
-    if (!first) return empty('Nothing waiting', 'New sheets and retirement requests land here. Pick any character on the left to read their sheet.')
+    const g = groups(), first = g[0][1][0] || g[1][1][0] || g[2][1][0]
+    if (!first) return empty('Nothing waiting', 'New sheets, changes to a sheet and retirement requests land here. Pick any character on the left to read their sheet.')
     pick(first.id); paintQueue()
   }
   const f = full[sel]
@@ -290,6 +312,10 @@ function sheetPanel() {
   // Names follow a rule newer than some sheets: a hero already approved, retired or dead keeps the name they have.
   const problems = cs.issues.filter(i => (i.lvl === 'err' || i.lvl === 'todo') && !((i.key === 'name' || i.key === 'parked') && ['approved', 'retired', 'dead'].includes(s)))
   const who = [d.id.hero && d.id.name ? d.id.name : '', 'played by ' + (isMine(f) ? 'you' : ownerName(c))].filter(Boolean).join(' · ')
+  const gr = s === 'approved' ? growth[f.id] : null
+  if (s === 'approved' && !gr) loadGrowth(f.id)
+  // A change to an approved sheet takes the panel over; the sheet itself is a click away.
+  if (hasChange(c) && !openAsk(c) && gr && gr.change && gr.change.state === 'waiting') return split(changePanel(f, c, d, gr, nm), growthSide(f, gr))
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + head[0] + '<span>' + esc(head[1]) + '</span></div>' +
     '<div class=sd-name>' + esc(nm) + '</div><div class=sd-who>' + esc(who) + '</div>' +
     (d.gear.length ? '<p class=sd-gearlink><a href="/loadout?c=' + encodeURIComponent(f.id) + '">Gear and loadout &rarr;</a></p>' : '') + '</div>' +
@@ -310,9 +336,55 @@ function sheetPanel() {
   h += '<div class=sd-story>' + tile('Motivation', esc(d.story.motivation.n || 'Not chosen')) +
     tile('Complication' + (d.story.complications.length > 1 ? 's' : ''), esc(d.story.complications.map(x => x.n).join(', ') || 'None')) +
     '<div class="sd-tile sd-full"><a href="/builder?c=' + encodeURIComponent(f.id) + '#sheet" target=_blank rel=noopener>Full sheet ↗</a></div></div>'
-  if (s === 'approved') h += heroPanel(f)
   if (problems.length) h += '<div class=sd-issues><div class=sd-lab>The checks say</div><ul>' + problems.map(i => '<li>' + esc(i.msg) + '</li>').join('') + '</ul></div>'
-  return h + '<div class=sd-acts>' + msgs() + sheetActs(f, c, nm) + '</div>'
+  h += '<div class=sd-acts>' + msgs() + sheetActs(f, c, nm) + '</div>'
+  return s === 'approved' ? split(h, growthSide(f, gr)) : h
+}
+const split = (main, side) => '<div class=sd-split><div class=sd-col>' + main + '</div>' + side + '</div>'
+const pts = n => n + (n === 1 ? ' point' : ' points')
+
+/* ---------- a change to an approved sheet, and a hero's points ---------- */
+function changePanel(f, c, d, g, nm) {
+  const ch = g.change, n = esc(nm), G = window.ANTH_GROW, have = g.left + g.held, t = G.buy(d, ch.ops || [], rules)
+  const what = ch.lines.length > 1 ? ch.lines.length + ' things' : c.change_kind === 'power' ? 'a new power' : 'an extra on a power'
+  let h = '<div class=sd-id><div class=sd-kicker>' + tag('Change to an approved sheet', 'p') + '<span>Asked ' + esc(when(ch.at)) + '</span></div><div class=sd-name>' + n + '</div><div class=sd-who>wants to spend ' + pts(ch.cost) + ' on ' + what + '</div></div>'
+  h += (ch.power || []).map(p => '<article class=sd-change><div><h2>' + esc(p.kind === 'extra' ? p.name + ': ' + p.extra : p.name) + '</h2><span>' + pts(p.cost) + '</span></div><p><b>' + (p.kind === 'extra' ? 'With it: ' : '') + esc(p.line) + '</b></p>' + (p.look ? '<p>' + esc(p.look) + '</p>' : '<p class=dim>They didn’t say what it looks like.</p>') + '</article>').join('')
+  const checks = t.error ? [[false, t.error]] : [[t.cost <= have, 'Costs ' + pts(t.cost) + ', and ' + nm + ' has ' + have], [true, 'Inside every level ' + g.level + ' limit'], [true, 'Nothing else on the sheet changes']]
+  h += '<ul class=sd-checks>' + checks.map(x => '<li class=' + (x[0] ? 'ok' : 'bad') + '><b aria-hidden=true>' + (x[0] ? '✓' : '✗') + '</b><span>' + esc(x[1]) + '</span></li>').join('') + '</ul>'
+  h += '<div class=sd-acts>' + msgs()
+  if (ownAsk === f.id) h += '<div class=sd-ask><div class=sd-mono>Approve your own change?</div><p class=sd-big>' + n + ' is yours. Another staff member should really check it.</p><p>If you go ahead, the record shows that you approved it yourself.</p><div class=sd-row-acts>' + btn('Yes, approve it', 'change:approve:own', 'go') + btn('Leave it for another staff member', 'leave-own') + '</div></div>'
+  else h += noteBox('Note to the player (they see this)', 'Needed if you send it back: say what to change.') + '<div class=sd-row-acts>' + btn('Approve change', 'change:approve', 'go') + btn('Send it back', 'change:back') +
+    '<a class=btn href="/builder?c=' + encodeURIComponent(f.id) + '#sheet" target=_blank rel=noopener>Read full sheet ↗</a></div>'
+  return h + '<p class=sd-hint>' + n + ' stays approved and can keep playing while this waits.</p></div>'
+}
+const GROW_WHY = { time: 'Time around other players', lift: 'Everyone was lifted', passed: 'Passed on from their last hero' }
+function growthSide(f, g) {
+  let h = '<aside class=sd-grow><h2>Growth</h2>'
+  if (!g || g.wait) return h + '<p>Loading…</p></aside>'
+  if (g.err) return h + '<p>' + esc(g.err) + '</p></aside>'
+  const into = g.every - g.to_next
+  h += '<p>Level ' + g.level + '. ' + pts(g.earned) + ' earned' + (g.left > 0 ? ', ' + g.left + ' ready to spend' : g.earned ? ', all of them spent' : '') + (g.held ? ', ' + g.held + ' held for the change' : '') + '.</p>' +
+    '<div class=sd-cells role=img aria-label="' + (g.full ? 'At the top level' : into + ' of ' + g.every + ' to level ' + g.next_level) + '">' + Array.from({ length: g.every }, (_, i) => '<i' + (g.full || i < into ? ' class=on' : '') + '></i>').join('') + '</div>' +
+    '<p class=dim>' + (g.full ? 'At the top level for the season.' : g.to_next + ' more to level ' + g.next_level + '. ' + g.week.got + ' of ' + g.week.of + ' earned this week.') + '</p>'
+  if (g.log.length) h += '<ol>' + g.log.slice(0, 8).map(l => '<li><span>' + esc(new Date(l.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '</span><p>' + esc(GROW_WHY[l.why] || l.note || 'A real fight') + (l.by ? ' <em>' + esc(l.why === 'spent' ? 'approved by ' + staffName(l.by) : 'by ' + staffName(l.by)) + '</em>' : '') + '</p><b' + (l.delta > 0 ? ' class=up' : '') + '>' + sgn(l.delta) + '</b></li>').join('') + '</ol>'
+  return h + '<h3>Give or take a point</h3><label>Reason, shown to the player<input id=sdGrowWhy maxlength=200 value="' + esc(growWhy) + '"></label><div class=sd-row-acts>' + (g.full ? '' : btn('Give one', 'point:give', 'sm')) + (g.earned && g.left > 0 ? btn('Take one', 'point:take', 'sm') : '') + '</div>' + heroPanel(f) + '</aside>'
+}
+
+/* ---------- the season ---------- */
+function seasonSide() {
+  const s = season.season, most = Math.max(1, ...season.levels.map(l => l.heroes)), L = season.lead
+  let say = L ? L.name + ' is in front with ' + pts(L.earned) + (L.earned >= s.cap ? ', at level ' + s.top + '.' : ', about ' + L.weeks + (L.weeks === 1 ? ' week' : ' weeks') + ' from level ' + s.top + '.') : 'Nobody has earned a point yet.'
+  if (s.lift > s.floor) say += ' ' + (L ? 'That will lift' : 'The first hero to reach level ' + s.top + ' lifts') + ' everyone under ' + s.lift + ' points to ' + s.lift + '.'
+  else if (s.floor) say += ' Everyone was lifted to ' + s.floor + ' points' + (s.lifted_at ? ' ' + when(s.lifted_at) : '') + ', and new heroes start there.'
+  return '<div class=sd-season>' + '<h2>Heroes at each level</h2>' + season.levels.map(l => '<div class=sd-lv><b>Level ' + l.level + '</b><span><i style="width:' + Math.round(l.heroes / most * 100) + '%"></i></span><strong>' + l.heroes + '</strong></div>').join('') +
+    '<p>' + esc(say) + '</p>' + (s.lift > s.floor ? '<div class=sd-row-acts>' + sureBtn('Lift everyone now', 'lift') + '</div><p class=sd-hint>' + (season.below ? season.below + (season.below === 1 ? ' hero is' : ' heroes are') + ' under ' + s.lift + ' points today. This can’t be undone.' : 'Nobody in play is under ' + s.lift + ' points, but new heroes would start there.') + '</p>' : '') + '</div>'
+}
+function seasonPanel() {
+  if (!season || !pace) return wait(seasonErr || 'Loading…')
+  const pick3 = (k, label, say) => '<fieldset class=sd-pace><legend>' + label + '</legend><div class=segs>' + season.choices[k].map(v => '<button type=button data-act="pace:' + k + ':' + v + '" aria-pressed=' + (pace[k] === v) + '>' + say(v) + '</button>').join('') + '</div></fieldset>'
+  const same = JSON.stringify(pace) === JSON.stringify(paceOf(season))
+  return '<h2 class=sd-h>How fast heroes grow</h2>' + pick3('week', 'Most points in a week', v => v) + pick3('top', 'Top level this season', v => v) + pick3('pass', 'Passed on after a death', v => ({ 0: 'None', 50: 'Half', 100: 'All' })[v]) +
+    '<p class=sd-info>Changes count from now on. Points already earned stay earned.</p><div class=sd-row-acts>' + (same ? '<button type=button class=btn disabled>Saved</button>' : btn('Save', 'savepace', 'go') + btn('Undo', 'resetpace')) + '</div><div>' + msgs() + '</div>'
 }
 // Hero Points: how many they hold, why they last changed, and giving or taking one.
 const HERO_WHY = { win: 'Beat a real threat, nobody hurt', setback: 'Knocked out by a real threat', spent: 'Spent' }
@@ -672,6 +744,7 @@ function readField(t) {
   const d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value
   if (t.id === 'sdNote') note = t.value
   if (t.id === 'sdHeroWhy') heroWhy = t.value
+  if (t.id === 'sdGrowWhy') growWhy = t.value
   if (d.f && setup) { if (d.f === 'stray') setup.policy.stray = v; else setup[d.f] = v }
   if (d.r && setup) { const [i, k] = d.r.split(':'); setup.spawn[i][k] = v; threatLive() }
   if (d.t && type) type[d.t] = v
@@ -693,8 +766,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]')
   if (!b || b.disabled) return
   const act = b.dataset.act, [a, x, y] = act.split(':')
-  if (['end', 'stop', 'dead', 'delsetup', 'deltype', 'resetstock', 'delitem'].includes(a) && !(a === 'end' && x === 'keep') && sure !== act) {
-    sure = act; clearTimeout(sureT); sureT = setTimeout(() => { sure = ''; paintMain() }, 4000); paintMain(); return
+  if (['end', 'stop', 'dead', 'delsetup', 'deltype', 'resetstock', 'delitem', 'lift'].includes(a) && !(a === 'end' && x === 'keep') && sure !== act) {
+    sure = act; clearTimeout(sureT); sureT = setTimeout(() => { sure = ''; paintMain(); if (tab === 'season') paintQueue() }, 4000); paintMain(); if (tab === 'season') paintQueue(); return
   }
   sure = ''; clearTimeout(sureT)
   run(a, x, y, b)
@@ -739,6 +812,36 @@ function run(a, x, y, el) {
     busy(el)
     return api('POST', '/api/characters/' + encodeURIComponent(id) + '/hero', { do: x, note: heroWhy }).then(r =>
       done(r, x === 'give' ? 'Hero Point given.' : 'Hero Point taken.', () => { heroWhy = ''; heroes[id] = r.data }))
+  }
+  // A change to an approved sheet, and points
+  if (a === 'change') {
+    const id = sel
+    if (x === 'back' && !note.trim()) { actErr = 'Say what needs changing first. The player sees this note.'; paintMain(true); $('sdNote')?.focus(); return }
+    busy(el)
+    return api('POST', '/api/characters/' + encodeURIComponent(id) + '/growth', { do: x, note, own: y === 'own' }).then(r => {
+      if (r.status === 409 && r.data.own) { ownAsk = id; actErr = ''; return paintMain(true) }
+      ownAsk = ''
+      if (!r.ok) loadGrowth(id, true)
+      done(r, x === 'approve' ? 'Approved. It’s on their sheet now.' : 'Sent back to the player with your note.', () => { growth[id] = r.data.growth; const c = chars.find(z => z.id === id); if (c) c.change_asked_at = null; loadFull(id, true) })
+    })
+  }
+  if (a === 'point') {
+    const id = sel
+    if (!growWhy.trim()) { actErr = 'Give a reason first. The player sees it.'; paintMain(true); $('sdGrowWhy')?.focus(); return }
+    busy(el)
+    return api('POST', '/api/characters/' + encodeURIComponent(id) + '/growth', { do: x, note: growWhy }).then(r =>
+      done(r, x === 'give' ? 'Point given.' : 'Point taken.', () => { growWhy = ''; growth[id] = r.data.growth; loadFull(id, true) }))
+  }
+  if (a === 'pace') { pace[x] = Number(y); flash = ''; actErr = ''; return paintMain(true) }
+  if (a === 'resetpace') { pace = paceOf(season); return paintMain(true) }
+  if (a === 'savepace' || a === 'lift') {
+    busy(el)
+    return api('POST', '/api/staff/season', a === 'lift' ? { do: 'lift' } : pace).then(r => {
+      if (!r.ok) { actErr = r.data.error || 'Not saved.'; return paint(true) }
+      const keep = a === 'lift' && pace
+      season = r.data; pace = keep || paceOf(season); actErr = ''; flash = a === 'lift' ? 'Everyone in play has at least ' + season.season.floor + ' points now.' : 'Saved.'
+      Object.keys(growth).forEach(k => { delete growth[k] }); paint(true)
+    })
   }
   // Fights
   if (a === 'stop') { busy(el); return api('POST', '/api/staff/battles', { do: 'end', id: x }).then(r => done(r, 'Fight ended. It’s under Ended now.')) }
@@ -844,7 +947,7 @@ fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).catch(() =>
     if (document.hidden || !me.staff) return
     ticks++
     if (tab !== 'sheets' || ticks % 3 === 0) loadFights()
-    if (ticks % 3 === 0) loadSheets()
+    if (ticks % 3 === 0) { loadSheets(); if (tab === 'season') loadSeason() }
   }, 10000)
 })
 })()

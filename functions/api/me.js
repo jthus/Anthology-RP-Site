@@ -9,10 +9,11 @@ export async function onRequestGet({ request, env }) {
   // Staff: what's waiting on the staff desk, for the count by its link.
   const d = await env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM characters WHERE status = 'submitted') AS sheets,
+            (SELECT COUNT(*) FROM characters WHERE growth_asked_at IS NOT NULL AND status = 'approved') AS changes,
             (SELECT COUNT(*) FROM characters WHERE retire_requested_at IS NOT NULL AND status NOT IN ('retired', 'dead')) AS retire,
             (SELECT COUNT(*) FROM characters WHERE fight_death IS NOT NULL AND status NOT IN ('retired', 'dead')) AS deaths,
             (SELECT COUNT(*) FROM battles WHERE status = 'running') AS fights`
   ).first();
-  const desk = { sheets: d.sheets, retire: d.retire, deaths: d.deaths, fights: d.fights, waiting: d.sheets + d.retire + d.deaths };
+  const desk = { sheets: d.sheets, changes: d.changes, retire: d.retire, deaths: d.deaths, fights: d.fights, waiting: d.sheets + d.changes + d.retire + d.deaths };
   return json({ signedIn: true, available: true, ...p, desk });
 }

@@ -45,7 +45,16 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS hero_log (
      id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, delta INTEGER NOT NULL, total INTEGER NOT NULL,
      why TEXT NOT NULL, note TEXT, battle_id TEXT, by_id TEXT)`,
-  `CREATE INDEX IF NOT EXISTS hero_log_char ON hero_log (char_id, id)`
+  `CREATE INDEX IF NOT EXISTS hero_log_char ON hero_log (char_id, id)`,
+  // How heroes grow this season: points a week, the top level, the share (%) a next hero starts with, and the points nobody is below.
+  `CREATE TABLE IF NOT EXISTS seasons (
+     id TEXT PRIMARY KEY, week INTEGER NOT NULL DEFAULT 2, top INTEGER NOT NULL DEFAULT 10, pass INTEGER NOT NULL DEFAULT 50,
+     floor INTEGER NOT NULL DEFAULT 0, lifted_at INTEGER, updated_at INTEGER, updated_by TEXT)`,
+  // Every power point earned or spent in play. why: fight, time, staff, lift, passed, spent. total: points earned by then.
+  `CREATE TABLE IF NOT EXISTS grow_log (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, delta INTEGER NOT NULL, total INTEGER NOT NULL,
+     why TEXT NOT NULL, note TEXT, battle_id TEXT, by_id TEXT)`,
+  `CREATE INDEX IF NOT EXISTS grow_log_char ON grow_log (char_id, id)`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',
@@ -65,7 +74,21 @@ const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN hero_award_at INTEGER',
   // Luck used since it last came back, and when the first of it was used (it all comes back a day after that).
   'ALTER TABLE characters ADD COLUMN luck_used INTEGER NOT NULL DEFAULT 0',
-  'ALTER TABLE characters ADD COLUMN luck_at INTEGER'
+  'ALTER TABLE characters ADD COLUMN luck_at INTEGER',
+  // Points earned by playing, which raise the budget and the level. grow_*: when a point last came, and how many this
+  // week (days and weeks are numbered, see lib/grow-db.js). near_*: today's minutes near other players.
+  'ALTER TABLE characters ADD COLUMN earned INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE characters ADD COLUMN grow_at INTEGER',
+  'ALTER TABLE characters ADD COLUMN grow_day INTEGER',
+  'ALTER TABLE characters ADD COLUMN grow_week INTEGER',
+  'ALTER TABLE characters ADD COLUMN grow_count INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE characters ADD COLUMN near_day INTEGER',
+  'ALTER TABLE characters ADD COLUMN near_min REAL NOT NULL DEFAULT 0',
+  'ALTER TABLE characters ADD COLUMN near_at INTEGER',
+  // A change to an approved sheet that staff have to read (or sent back), and when it was asked for while it waits.
+  'ALTER TABLE characters ADD COLUMN growth_change TEXT',
+  'ALTER TABLE characters ADD COLUMN growth_asked_at INTEGER',
+  'ALTER TABLE characters ADD COLUMN level_seen INTEGER'
 ];
 let ready = null;
 

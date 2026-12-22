@@ -13,8 +13,8 @@
     ['tough', 'Toughness', 'sta'], ['will', 'Will', 'awe']
   ];
   var SPECIALIZED = { 'Close Combat': 1, 'Ranged Combat': 1, 'Expertise': 1 };
-  // Highest rank an advantage can take, where the rules set one. Luck is half the power level (PL 8), rounded down.
-  var ADV_MAX = { 'Luck': 4, 'Evasion': 2, 'Attractive': 2, 'Takedown': 2, 'Daze': 2, 'Improved Critical': 4, 'Precise Attack': 4, 'Inspire': 5 };
+  // Highest rank an advantage can take, where the rules set one. Luck is half the power level, rounded down: see advMax.
+  var ADV_MAX = { 'Evasion': 2, 'Attractive': 2, 'Takedown': 2, 'Daze': 2, 'Improved Critical': 4, 'Precise Attack': 4, 'Inspire': 5 };
   // Powers whose ranks add straight to the sheet.
   // Traits that bring a second character along. Shown in the builder but not on offer until the server has rules for followers.
   var NAME_MAX = 32;
@@ -185,6 +185,13 @@
     return out;
   }
 
+  /* ---------- growth ---------- */
+  // Points a hero has earned in play (ch.pp.earned, which only the server sets) add to the budget, and every
+  // so many of them (rules.growth.every) raise the power level.
+  function earnedOf(ch) { return Math.max(0, Math.floor(num(ch && ch.pp && ch.pp.earned))); }
+  function levelAt(earned, rules) { return (rules.pl || 8) + Math.floor(Math.max(0, num(earned)) / ((rules.growth && rules.growth.every) || 15)); }
+  function advMax(n, pl) { return n === 'Luck' ? Math.floor(pl / 2) : ADV_MAX[n] || 0; }
+
   /* ---------- the whole sheet ---------- */
 
   function blank() {
@@ -192,7 +199,7 @@
       v: 1,
       id: { hero: '', first: '', last: '', name: '', player: '', identity: 'secret', gender: '', age: '', height: '', weight: '', eyes: '', hair: '', group: '', base: '' },
       story: { mutation: '', shows: '', look: '', personality: '', backstory: '', motivation: { n: '', note: '' }, complications: [], people: [], art: '' },
-      pp: { mode: '', roll: null },
+      pp: { mode: '', roll: null, earned: 0 },
       ab: { str: 0, sta: 0, agl: 0, dex: 0, fgt: 0, int: 0, awe: 0, pre: 0 },
       def: { dodge: 0, parry: 0, fort: 0, will: 0 },
       sk: {}, spec: [], adv: [], powers: [], gear: [], custom: [], unarmed: '', notes: ''
@@ -203,7 +210,8 @@
   var GEAR_RENAMED = { 'Chain': 'Chain armor', 'Small': 'Small shield', 'Medium': 'Medium shield', 'Large': 'Large shield' };
 
   function compute(ch, rules) {
-    var PL = rules.pl || 8, CAP = PL * 2;
+    var PL = levelAt(earnedOf(ch), rules), CAP = PL * 2;
+    if (root.ANTH_RANKS_AT) root.ANTH_RANKS_AT(PL);   // some powers go as high as the hero's own level
     var pIx = index(rules.powers), mIx = index(rules.mods), aIx = index(rules.advantages), sIx = index(rules.skills), gIx = index(rules.gear);
     var ranks = root.ANTH_RANKS || {};
     var issues = [];
@@ -250,7 +258,7 @@
       }
       if (m.kind === 'form' && !num(pw.formPts)) issue('todo', 'powers', (pw.name || pw.n) + ': add up the points of the powers in your form.');
       var def = ranks[pw.n], max = def && def.max ? def.max : def && def.steps ? def.steps[def.steps.length - 1] : 20;
-      if (m.kind !== 'total' && m.kind !== 'form' && r > max) issue('err', 'powers', (pw.name || pw.n) + ' only goes up to rank ' + max + '.');
+      if (m.kind !== 'total' && m.kind !== 'form' && r > max) issue('err', 'powers', (pw.name || pw.n) + ' only goes up to rank ' + max + '.', 'max');
       return { pw: pw, cat: cat, cost: pr.cost, per: pr.per, model: m };
     });
 
@@ -295,9 +303,9 @@
     if (imp > 0) toughNotes.push('Impervious ' + imp + ': an attack of rank ' + Math.ceil(imp / 2) + ' or less can’t hurt you.');
     var toughCap = defs.tough + (armorBullets > Math.max(prot, armor) ? armorBullets - Math.max(prot, armor) : 0);
     var tl = toughCap > defs.tough ? toughCap + ' (with your vest, against bullets)' : toughCap;
-    if (defs.dodge + toughCap > CAP) issue('err', 'def', 'Dodge ' + defs.dodge + ' + Toughness ' + tl + ' is ' + (defs.dodge + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
-    if (defs.parry + toughCap > CAP) issue('err', 'def', 'Parry ' + defs.parry + ' + Toughness ' + tl + ' is ' + (defs.parry + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
-    if (defs.fort + defs.will > CAP) issue('err', 'def', 'Fortitude ' + defs.fort + ' + Will ' + defs.will + ' is ' + (defs.fort + defs.will) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
+    if (defs.dodge + toughCap > CAP) issue('err', 'def', 'Dodge ' + defs.dodge + ' + Toughness ' + tl + ' is ' + (defs.dodge + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.', 'cap:dodge');
+    if (defs.parry + toughCap > CAP) issue('err', 'def', 'Parry ' + defs.parry + ' + Toughness ' + tl + ' is ' + (defs.parry + toughCap) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.', 'cap:parry');
+    if (defs.fort + defs.will > CAP) issue('err', 'def', 'Fortitude ' + defs.fort + ' + Will ' + defs.will + ' is ' + (defs.fort + defs.will) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.', 'cap:will');
 
     /* skills */
     var skills = [], skRanks = 0;
@@ -314,7 +322,7 @@
       skills.push({ n: x.n, s: x.s || '', ab: s.ab, abv: eff[s.ab], r: r, other: skBonus[key] || 0, total: eff[s.ab] + r + (skBonus[key] || 0), trained: s.trained, has: true });
     });
     skills.forEach(function (s) {
-      if (s.r && s.total > PL + 10) issue('err', 'skills', (s.s ? s.n + ' (' + s.s + ')' : s.n) + ' totals +' + s.total + '. At PL ' + PL + ' a skill can’t go over +' + (PL + 10) + '.');
+      if (s.r && s.total > PL + 10) issue('err', 'skills', (s.s ? s.n + ' (' + s.s + ')' : s.n) + ' totals +' + s.total + '. At PL ' + PL + ' a skill can’t go over +' + (PL + 10) + '.', 'cap:sk:' + s.n + (s.s ? ': ' + s.s : ''));
       if (s.r && SPECIALIZED[s.n] && !s.s) issue('todo', 'skills', s.n + ': name what it covers.');
     });
 
@@ -322,7 +330,8 @@
     (ch.adv || []).forEach(function (a) {
       var c = aIx[a.n]; if (!c) return;
       var r = Math.max(1, num(a.r, 1));
-      if (ADV_MAX[a.n] && r > ADV_MAX[a.n]) issue('err', 'adv', a.n + ' only goes up to rank ' + ADV_MAX[a.n] + ' at PL ' + PL + '.');
+      var top = advMax(a.n, PL);
+      if (top && r > top) issue('err', 'adv', a.n + ' only goes up to rank ' + top + ' at PL ' + PL + '.', a.n === 'Luck' ? 'cap:luck' : 'max');
     });
 
     /* attacks */
@@ -345,8 +354,8 @@
       if (a.dmg === undefined) a.dmg = a.resist === 'Toughness';
       a.dc = a.resist ? (a.dmg ? 15 : 10) + a.effRank : null;
       a.critOn = 20 - (a.crit ? 1 : 0) - (icAtk && icAtk === a.name ? icR : 0);
-      if (a.noRoll) { if (a.effRank > PL) issue('err', a.step, a.name + ': attacks with no roll to hit stop at rank ' + PL + ' (this one is ' + a.effRank + ').'); }
-      else if (a.bonus + a.effRank > CAP) issue('err', a.step, a.name + ': +' + a.bonus + ' to hit with rank ' + a.effRank + ' is ' + (a.bonus + a.effRank) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.');
+      if (a.noRoll) { if (a.effRank > PL) issue('err', a.step, a.name + ': attacks with no roll to hit stop at rank ' + PL + ' (this one is ' + a.effRank + ').', 'cap:atk:' + a.name); }
+      else if (a.bonus + a.effRank > CAP) issue('err', a.step, a.name + ': +' + a.bonus + ' to hit with rank ' + a.effRank + ' is ' + (a.bonus + a.effRank) + '. At PL ' + PL + ' it can’t go over ' + CAP + '.', 'cap:atk:' + a.name);
       attacks.push(a);
     }
     addAttack({ name: 'Unarmed', eff: 'Damage', r: 0, str: true, ranged: false, spec: ch.unarmed || '', step: 'abil', resist: 'Toughness' });
@@ -385,6 +394,7 @@
     };
     spent.total = spent.ab + spent.pw + spent.adv + spent.sk + spent.def;
     var budget = ch.pp.mode === 'gamble' ? (ch.pp.roll ? num(rules.gamble) + num(ch.pp.roll.a) + num(ch.pp.roll.b) : rules.safe) : rules.safe;
+    var start = budget; budget += earnedOf(ch);
     var left = budget - spent.total;
     if (left < 0) issue('err', 'points', 'You’ve spent ' + spent.total + ' of ' + budget + ' points: ' + (-left) + ' too many.');
     else if (left > 0 && spent.total > 0) issue('warn', 'points', left + (left === 1 ? ' point' : ' points') + ' left to spend.');
@@ -415,7 +425,7 @@
     issues.sort(function (a, b) { return order[a.lvl] - order[b.lvl]; });
 
     return {
-      pl: PL, budget: budget, spent: spent, left: left, base: base, ab: eff, defs: defs, toughNotes: toughNotes,
+      pl: PL, budget: budget, start: start, earned: earnedOf(ch), spent: spent, left: left, base: base, ab: eff, defs: defs, toughNotes: toughNotes,
       prot: prot, armor: armor, bullets: toughCap - defs.tough, imp: imp, defParts: defParts,
       init: init, skills: skills, skRanks: skRanks, attacks: attacks, powers: powers,
       ep: { have: epHave, spent: epSpent }, issues: issues,
@@ -483,7 +493,7 @@
 
   root.ANTH_SHEET = {
     tidyName: tidyName, nameProblem: nameProblem, namesOf: namesOf, cleanNames: cleanNames,
-    ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, PARKED: PARKED, ADV_MAX: ADV_MAX,
+    ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, PARKED: PARKED, advMax: advMax, levelAt: levelAt,
     allMods: allMods, advNote: advNote, powerNote: powerNote, modNote: modNote,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index
