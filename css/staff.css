@@ -157,6 +157,11 @@
 .deskPage .formActs{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;align-items:center}
 .deskPage .ferr{margin:0 0 14px;padding:10px 14px;background:#2a1414;box-shadow:inset 4px 0 #ff6b6b;color:#f3d6d6;font-size:15px}
 .deskPage .form .ferr{margin:14px 0 0}
+.deskPage .mind{margin-top:20px;padding-top:14px;border-top:1px solid #ffffff1f}
+.deskPage .mind h3{margin:0;font:400 22px/1.1 Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#f3eee2}
+.deskPage .mind .rows{margin-top:12px}
+.deskPage .mind .hint{margin-top:6px}
+.deskPage .seg button[disabled]{opacity:.35;cursor:default}
 .deskPage .hint{margin:10px 0 0;font-size:14px;line-height:1.5;color:#a9b0ba}
 
 /* Desktop: the page fits the window, and the list and the panel each scroll on their own. */

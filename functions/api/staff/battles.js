@@ -80,9 +80,11 @@ function stateOf(a) {
   if (j.dead) return 'Dead';
   if (j.dying) return 'Dying';
   if (a.cleared) return 'Got clear';
-  if (a.gone) return 'Left';
+  if (a.gone) return a.fled ? 'Ran off' : 'Left';
   if (a.down || j.out) return 'Down';
   if (a.heldBy) return 'Held';
+  if (a.fled) return 'Running';
+  if (a.kind === 'bystander' && a.mood) return a.mood === 'run' ? 'Running' : a.mood === 'freeze' ? 'Frozen' : 'Fighting back';
   if (a.leaving) return 'Leaving';
   if (j.staggered) return 'Staggered';
   if (j.bruises) return 'Bruised ' + j.bruises;

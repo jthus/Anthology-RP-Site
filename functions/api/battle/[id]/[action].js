@@ -30,6 +30,12 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              "hero", and {"use":"hero"} or {"use":"luck"} picks. So canReroll can be true with heroPoints 0.
 //   accept     {}  take the result
 //   clear      {}  get up to 2 bystanders within 5 m clear of the fight
+//   pull-free  {"target":"<enemy or hostage>"}  pull a hostage loose: the standard action, in reach (2.5 m) of the enemy or the
+//              hostage, Athletics against near[].hostage.pull_dc
+//   talk-down  {"target":"<enemy>"}  talk the enemy into letting go, from anywhere: the standard action, once a fight, their
+//              better of Intimidation and Persuasion (you.rescue; "skill" picks one) against near[].hostage.talk_dc.
+//              talk_dc is null for a machine: it can't be tried. Both answer {"freed":"<hostage>" or null, "roll"}, and with
+//              "rerolls" a roll that fails waits as a "check" prompt of kind "pull" or "talk".
 //   recover    {}  once a fight, catch your breath: your worst injury goes ({"what":"fatigue"} takes a level of
 //              fatigue off instead), and Dodge and Parry are 2 better until your next turn
 //   heal       {"power":"h0","target":"<id>"}  a Healing power from you.heals on a hero or a hurt bystander
@@ -61,7 +67,7 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // counted in) and turn.fly_m the flight, when they are flying. turn.move_locked is true once a fall that hurt has
 // settled this turn's move: going back to where the turn began no longer takes it back.
 // The fight's view (you.attacks, you.powers) says which attacks are ready, and what each extra and flaw does.
-const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'recover', 'heal', 'treat', 'hero-recover', 'on-hand', 'double-move', 'end-turn'];
+const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'pull-free', 'talk-down', 'recover', 'heal', 'treat', 'hero-recover', 'on-hand', 'double-move', 'end-turn'];
 
 export async function onRequestPost({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;

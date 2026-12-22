@@ -5,6 +5,13 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         whenever anything a player's window shows may have changed: an event, a turn, a roll
 //                         asked for or answered, a position, a staff change, the end. Only time passing doesn't
 //                         move it (the turn's and a roll's ends_in_s count down by themselves).
+//                         Enemies and bystanders on the move: "move" {actor,to} is a walk to that spot, up to 9 m for one
+//                         move and 18 m for two. "left" {actor,why:"ran"} is an enemy who ran off: take them out of the
+//                         world, they're beaten. "cleared" {actor,target,why:"ran"} is a bystander who got away by themselves.
+//                         "crowd" {run,freeze,fight} lists the bystanders who just reacted that way, once a round.
+//                         "nerve" {actor,ok}: ok false starts them running. "target" {actor,target,why} is who an enemy
+//                         turns on. "grab" and "release" {actor,target}: a hostage is taken or let go; the holder stays put.
+//                         "pull_free" and "talk_down" {actor,target,ok} are a hero's try at getting one back.
 //   GET  views?since=N    every player's window in one answer: {"rev","seq","more","views":{"<steamid>":{"fight","log"}}}
 //                         Each piece is exactly what GET /api/battle/current?since=N gives that player. Ask again
 //                         only when events says rev has moved. Send back "seq" as the next since; "more" means
@@ -57,7 +64,7 @@ async function roster(env, id) {
     actors: Object.values(st.actors).map(a => ({
       id: a.id, kind: a.kind, npc: a.npc || null, look: a.look || null, name: a.name, minion: !!a.minion,
       down: !!a.down, gone: !!a.gone, cleared: !!a.cleared, pending: !!a.pending, heldBy: a.heldBy || null,
-      flying: B.flying(a), prone: !!a.prone,
+      flying: B.flying(a), prone: !!a.prone, running: !!a.fled, holding: a.holding || null, mood: a.mood || null,
       pos: pos[a.id] || null
     }))
   });

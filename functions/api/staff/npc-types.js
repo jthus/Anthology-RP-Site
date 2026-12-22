@@ -13,7 +13,7 @@ export async function onRequestPost({ request, env }) {
   const kind = group === 'bystander' ? 'bystander' : 'enemy';
   const line = cleanLine(b.line || {});
   line.minion = group !== 'villain';
-  if (kind === 'bystander') { line.tough = 0; line.impervious = 0; line.attacks = []; }
+  if (kind === 'bystander') { line.tough = 0; line.impervious = 0; line.attacks = []; delete line.style; delete line.cares; delete line.nerve; }
   const look = String(b.look || '').trim();
   if (look && !LOOK_ID.test(look)) return fail(400, 'Pick the look from the list.');
 

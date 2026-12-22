@@ -16,9 +16,28 @@ const GROUPS = [
   ['bystander', 'Bystander', 'Bystanders', 'g', 'A bystander doesn’t fight and has Toughness 0: one failed roll and they’re down.']
 ]
 const POLICY = {
-  leave: ['Left alone', 'Enemies ignore bystanders. Only stray shots and blasts can hurt them.'],
-  shields: ['Hostages', 'A villain grabs the nearest bystander and hides behind them. Stray shots hit the hostage first.'],
-  ruthless: ['Ruthless', 'Enemies sometimes shoot a bystander instead of a hero.']
+  shields: ['As in the bestiary', 'Each enemy treats bystanders its own way. Some take hostages.'],
+  leave: ['No hostages', 'Nobody takes a hostage in this fight. The rest stays as the bestiary has it.'],
+  ruthless: ['Ruthless', 'Enemies sometimes attack a bystander instead of a hero, and none of them care who a blast hits.']
+}
+// How an enemy thinks: what each choice does in a fight.
+const STYLES = {
+  brawler: ['Brawler', 'Goes for whoever hit it last, or whoever is closest. Swings hard and forgets to guard.'],
+  shooter: ['Shooter', 'Hangs back and picks the easiest hero to hit. Backs away when one gets close.'],
+  pack: ['Pack', 'Joins in on a hero its side is already fighting.'],
+  hunter: ['Hunter', 'Goes for the hero who is hurt the worst, and stays on them.'],
+  bodyguard: ['Bodyguard', 'Goes for whoever last hit the leader. With no leader around, whoever is closest.'],
+  leader: ['Leader', 'Goes for the hero who has hurt its side the most.'],
+  machine: ['Machine', 'Picks one hero and stays on them until they’re down.']
+}
+const CARES = {
+  leave: ['Leaves them alone', 'Won’t aim a blast where a bystander would tip the balance.'],
+  shield: ['Takes a hostage', 'Grabs one bystander a fight. A Leader does it as soon as one is in reach, the others once the fight turns against them.'],
+  ruthless: ['Doesn’t care', 'Aims a blast wherever it hits the most heroes, bystanders or not.']
+}
+const NERVE = {
+  breaks: ['May run', 'Once half its side or its leader is down, it rolls Will against 10 each turn. If it fails, it runs and counts as beaten.'],
+  holds: ['Never runs', 'Fights to the end.']
 }
 const RESULT = { stopped: 'Heroes won', escaped: 'Heroes left', heroes_down: 'Heroes fell', pvp: 'PvP settled', aborted: 'Called off', staff_ended: 'Ended by staff' }
 const SOURCE = { game: 'Game crime', staff: 'Staff', pvp: 'PvP' }
@@ -399,7 +418,7 @@ function fightPanel() {
 
 /* ---------- Encounters ---------- */
 function blankSetup() { return { id: '', name: '', zone: '', policy: { bystanders: 'shields', stray: true }, armed: false, spawn: [{ npc: 'thug', count: 3, names: '' }, { npc: 'bystander', count: 4, names: '' }] } }
-function blankType() { return { id: '', name: '', group: 'grunt', look: '', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, impervious: 0, attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
+function blankType() { return { id: '', name: '', group: 'grunt', look: '', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, impervious: 0, style: 'brawler', cares: 'leave', nerve: 'breaks', attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
 // The form follows the address: a fresh copy when you open something else, kept while you type.
 function forms() {
   if (tab === 'encounters' && (!setup || setup.key !== sel)) {
@@ -577,7 +596,7 @@ const TIERS = { pawn: 'Pawn', easy: 'Easy', challenge: 'Challenge', boss: 'Boss'
 function shortLine(t) {
   if (t.kind === 'bystander') return 'Toughness 0 · no attacks'
   const a = t.line.attacks.reduce((best, x) => (!best || x.rank >= best.rank ? x : best), null)
-  return (TIERS[t.tier] ? TIERS[t.tier] + ' · ' : '') + 'Tough ' + t.line.tough + (a ? ' · ' + a.name + (noRoll(a) ? '' : ' ' + sgn(a.bonus)) + ', rank ' + a.rank : ' · no attacks')
+  return (TIERS[t.tier] ? TIERS[t.tier] + ' · ' : '') + (STYLES[t.line.style] ? STYLES[t.line.style][0] + ' · ' : '') + 'Tough ' + t.line.tough + (a ? ' · ' + a.name + (noRoll(a) ? '' : ' ' + sgn(a.bonus)) + ', rank ' + a.rank : ' · no attacks')
 }
 const headWho = () => type.group === 'bystander' ? 'Toughness 0 · no attacks' : ['Toughness', 'Dodge', 'Parry'].map((w, i) => w + ' ' + (Number(type.line[['tough', 'dodge', 'parry'][i]]) || 0)).join(' · ')
 // The big name and the line under it follow what's being typed.
@@ -593,6 +612,12 @@ function lookSelect() {
   return '<select data-t="look"><option value="">None picked</option>' +
     part('Enemies', ls.filter(l => l.kind === 'enemy')) + part('Bystanders', ls.filter(l => l.kind === 'bystander')) + part('Others', ls.filter(l => l.kind !== 'enemy' && l.kind !== 'bystander')) +
     (cur && !ls.some(l => l.id === cur) ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + ' (not in the game’s list)</option>' : '') + '</select>'
+}
+// One choice about how it thinks: the buttons, and what the one that's on does. A machine shrugs off fear, whatever is picked.
+function mindRow(k, label, list) {
+  const on = list[type.line[k]] ? type.line[k] : Object.keys(list)[0], bot = k === 'nerve' && (type.line.immune || []).includes('will')
+  return '<div class=rows><span class=k>' + label + '</span><div class=seg>' + Object.keys(list).map(x => '<button type=button data-act="mind:' + k + ':' + x + '" class="' + (on === x ? 'on' : '') + '" aria-pressed=' + (on === x) + (bot && x === 'breaks' ? ' disabled' : '') + '>' + list[x][0] + '</button>').join('') + '</div>' +
+    '<p class=hint>' + esc(bot ? 'It’s a machine, so it never runs.' : list[on][1]) + '</p></div>'
 }
 function entryPanel() {
   if (!fights) return wait(fightErr || 'Loading…')
@@ -613,7 +638,7 @@ function entryPanel() {
     '<div class=rows><span class=k>Group</span><div class=seg>' + GROUPS.map(g => '<button type=button data-act="group:' + g[0] + '" class="' + (type.group === g[0] ? 'on' : '') + '">' + g[1] + '</button>').join('') + '</div>' +
     '<p class=hint>' + esc(G[4]) + '</p></div>' +
     '<div class=rows><label><span>Looks like</span>' + lookSelect() + '</label>' +
-    '<p class=hint>' + (fights.looks.some(l => l.active) ? 'What the game spawns for this entry. With none picked, it uses a stand-in.' : 'The game sends its list of looks when the server starts.') + '</p></div></div><div class=fcol>'
+    '<p class=hint>' + (fights.looks.some(l => l.active) ? 'What the game spawns for this entry. With none picked, it uses a stand-in.' : 'The game sends its list of looks when the server starts.') + '</p></div>' + '</div><div class=fcol>'
   if (by) h += '<p class=hint>Bystanders have no numbers to set.</p>'
   else {
     h += '<div class="fgrid four">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + num('impervious', 'Impervious') + '</div>' +
@@ -629,6 +654,7 @@ function entryPanel() {
     })
     h += (l.attacks.length < 4 ? '<div class=formActs>' + btn('+ Add an attack', 'addatk', 'sm quiet') + '</div>' : '') + '</div>'
   }
+  if (!by) h += '<div class=mind><h3>How it thinks</h3>' + mindRow('style', 'Fight style', STYLES) + mindRow('cares', 'Around bystanders', CARES) + mindRow('nerve', 'When it goes badly', NERVE) + '</div>'
   return h + (type.err ? '<div class=ferr>' + esc(type.err) + '</div>' : '') +
     '<div class=formActs>' + btn(type.existing ? 'Save changes' : 'Save', 'savetype', 'go') + (type.existing ? btn('Undo changes', 'resettype', 'quiet') : '') +
     (saved && saved.stock && saved.edited ? sureBtn(saved.book ? 'Back to the book’s numbers' : 'Back to its first numbers', 'resetstock:' + saved.id, 'quiet') : '') + '</div></div></div>' + def
@@ -775,6 +801,7 @@ function run(a, x, y, el) {
     if (x !== 'bystander' && !type.line.attacks.length) type.line.attacks.push({ name: 'Strike', bonus: 3, rank: 2, range: 'close' })
     return paintMain(true)
   }
+  if (a === 'mind') { type.line[x] = y; return paintMain(true) }
   if (a === 'addatk') { type.line.attacks.push({ name: 'Attack', bonus: 3, rank: 2, range: 'close' }); return paintMain(true) }
   if (a === 'rmatk') { type.line.attacks.splice(Number(x), 1); return paintMain(true) }
   if (a === 'resettype') { type = null; forms(); return paintMain(true) }
