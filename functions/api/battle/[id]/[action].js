@@ -6,6 +6,13 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              several targets: {"attack":"a1","targets":["gunman_1","gunman_2"]} if the attack has spray (Multiattack:
 //              one roll each, −1 per target to every roll) or split_max (Split: one roll, the rank shared out;
 //              "split":[3,2] says how, or it's shared evenly). An attack with both takes "mode":"split" or "spray".
+//              An attack with "full_turn":true (the Increased Action flaw) takes the move as well as the standard
+//              action, so it is refused once the hero has moved or when they have only one action. Same for heals.
+//              Takedown plays by itself: a hit that drops a minion goes on to the next one, and each extra attack
+//              is in the result as "takedown" (one inside the other), with "takedown" and "attack" lines in the log.
+//              When there is something to decide, the free attack is held open instead: turn.takedown names the
+//              attack, and the same action with that attack and another minion takes it, though turn.standard is
+//              false. At rank 2 the hero may walk up to them first. end-turn gives it up.
 //   area       {"attack":"a2","center":"thug_1"} or {"at":[east_m,north_m]}; add "confirm":true to fire (without it you get a preview)
 //              A blast is a ball, so height counts. For a spot higher or lower than the hero stands, send
 //              {"at":[east_m,north_m,up_m]} (up_m below zero is down); with two numbers it's centred at the hero's height.
@@ -16,8 +23,11 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              for this turn only. One try per power per turn.
 //   deactivate {"power":"m0"}  switch a lasting movement power off (free). Stop flying in the air and you fall.
 //   stand      {}  get up from prone with your move action; {"quick":true} tries Acrobatics against 20 to do it for free
+//              With you.instant_up it is always free and needs no roll.
 //   toughness  {}  roll your Toughness against the hit you just took (or the defense the prompt names)
-//   reroll     {}  spend a Hero Point: roll again, keep the better, 1–10 counts as 11–20
+//   reroll     {}  spend a Hero Point: roll again, keep the better, 1–10 counts as 11–20. The Luck advantage pays for
+//              it instead when there is some (once a round): the prompt's "use" says which it will be, "luck" or
+//              "hero", and {"use":"hero"} or {"use":"luck"} picks. So canReroll can be true with heroPoints 0.
 //   accept     {}  take the result
 //   clear      {}  get up to 2 bystanders within 5 m clear of the fight
 //   recover    {}  once a fight, catch your breath: your worst injury goes ({"what":"fatigue"} takes a level of
@@ -33,6 +43,7 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              once. No action, and it works off your turn too.
 //   on-hand {"item":"s0"}  spend a Hero Point to have a piece of gear you left stowed on hand for the rest of
 //              the fight (the view's you.stowed lists them). No action. Its attacks join you.attacks.
+// Luck (you.luck: left, max, ready, back_at) comes back a day after the first of it was used.
 // Hero Points on your own rolls: send "rerolls":true with every action if the game can show the offer. Then
 // an attack that misses, a Healing, Treatment or quick-stand check that fails, and a dying hero's Fortitude
 // roll that isn't stable come back as {"pending":true,"prompt":"p7","rolls":[...]} and show up as the

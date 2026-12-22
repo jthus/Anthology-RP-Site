@@ -105,6 +105,70 @@
     return { cost: Math.max(1, cost), per: per };
   }
 
+  /* ---------- what a fight can't use yet ---------- */
+  // Traits the rules give something to do in a fight, that the battler (lib/battle.js) doesn't play yet. Both
+  // builders show it beside the trait, so nobody spends points on one unknowingly. It never stops a sheet.
+  // Traits that only ever matter outside a fight (Contacts, Languages, Senses...) aren't listed. When the
+  // battler learns one, take it off here.
+  function names(s) { var o = {}; s.split(', ').forEach(function (n) { o[n] = 1; }); return o; }
+  var NOFIGHT = 'Fights can’t use this yet.';
+  var ADV_IDLE = names('Agile Feint, Assessment, Beginner\'s Luck, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Hide in Plain Sight, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Precise Attack, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
+  var POWER_IDLE = names('Affliction, Alternate Form, Appendage Grab, Chameleon, Cold Aura, Concealment, Create, Damage Berserker, Damage Berserker Plus, Dazzle, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Entangle, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Invisibility, Luck Control, Lull, Matter Deflection, Mental Blast, Mimic, Mind Control, Mire, Move Object, Movement, Nullify, Paralyzing Bite, Phantom Army of Limbs, Possession, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Screech, Shapeshift, Shimmer, Shrinking, Sleep, Snare, Suffocating Spit, Suffocation, Superior Deflection, Superior Invisibility, Telekinesis, Tongue Snare, Transform, Unseen & Unheard, Variable, Weaken');
+  // Ready-made powers whose damage works and whose built-in extra doesn't.
+  var POWER_PART = {
+    'Acidic Secretions': 'Fights play the damage, but not the second hit yet.', 'Acidic Spit': 'Fights play the damage, but not the second hit yet.',
+    'Acidic Spray': 'Fights play the damage, but not the second hit yet.', 'Slice': 'Fights play the damage, but not the +2 to hit yet.',
+    'Powerful Bite': 'Fights play the damage, but it doesn’t get through armor yet.', 'Scorpion Stinger': 'Fights play the damage, but not the poison or the 10-foot reach yet.',
+    'Tongue Lash': 'Fights play the damage, but only at arm’s length for now.'
+  };
+  var MOD_IDLE = names('Affects Corporeal, Affects Insubstantial, Affects Objects, Affects Others, Alternate Effect, Attack, Contagious, Diminished Range, Extended Range, Feedback, Impervious, Incurable, Indirect, Insidious, Limited, Linked, Permanent, Reaction, Removable, Resistible, Reversible, Ricochet, Sense-Dependent, Side Effect, Sleep, Subtle, Sustained, Triggered, Increased Duration, Concentration');
+  // Which of those a lasting power does play.
+  var MOD_LASTS = { 'Impervious': 1, 'Permanent': 1, 'Increased Duration': 1, 'Concentration': 1 };
+  // These belong on an attack. On a power that isn't one they do nothing in a fight.
+  var MOD_ATTACK = names('Accurate, Alternate Resistance, Area, Grab-Based, Homing, Impervious, Inaccurate, Increased Range, Multiattack, Penetrating, Reach, Reduced Range, Secondary Effect, Selective, Split');
+  var MOVE_LASTS = { 'Speed': 1, 'Flight': 1, 'Swimming': 1, 'Burrowing': 1 }, MOVE_ONCE = { 'Leaping': 1, 'Teleport': 1 };
+  var STOPS = 'With this, fights can’t use the power yet.';
+  function advNote(n) { return ADV_IDLE[n] ? NOFIGHT : ''; }
+  function powerNote(n) { return POWER_IDLE[n] ? NOFIGHT : POWER_PART[n] || ''; }
+  // An extra or flaw on one power. Nothing to add when fights can't use the power at all.
+  function modNote(pw, m, cat) {
+    var n = m.n, isAtk = !!cat && (cat.c === 'attack' || /Attack/.test(cat.tag));
+    if (POWER_IDLE[pw.n] || PARKED[pw.n]) return '';
+    var lasts = !!MOVE_LASTS[pw.n] || !!TOUGH_POWERS[pw.n] || pw.n === 'Enhanced Trait';
+    if (!isAtk && !lasts && !MOVE_ONCE[pw.n] && pw.n !== 'Healing' && pw.n !== 'Regeneration') return '';
+    if (n === 'Uncontrolled' && !TOUGH_POWERS[pw.n] && pw.n !== 'Enhanced Trait') return STOPS;
+    if (n === 'Grab-Based' && isAtk) return STOPS;
+    if (n === 'Area' && pw.n === 'Healing') return STOPS;
+    if (n === 'Increased Action') {
+      var v = Math.max(1, num(m.v, 1));
+      if (isAtk || pw.n === 'Healing') return v > 1 ? 'Fights play the first step: it takes your whole turn.' : '';
+      if (MOVE_LASTS[pw.n] || pw.n === 'Force Field' || pw.n === 'Enhanced Trait') return v > 2 ? 'Fights play the first two steps: it takes your standard action.' : '';
+      return 'Fights don’t apply this yet.';
+    }
+    var has = function (k) { return (pw.mods || []).some(function (x) { return x.n === k; }); };
+    if (isAtk) {
+      var range = ((cat.dl || {}).Range || '') + ' ' + ((cat.dl || {})['Built from'] || ''), far = /Ranged|Perception/.test(range) || has('Increased Range');
+      if (n === 'Selective' && !has('Area') && !/cone|burst|line|cloud|Area/i.test(range)) return 'This only does something along with Area.';
+      if (n === 'Reach' && far) return 'This only helps a close attack.';
+      if (n === 'Homing' && !far) return 'This only helps a ranged attack.';
+    } else if (pw.n === 'Healing' && n === 'Increased Range') return '';
+    else if (pw.n === 'Healing' && (n === 'Accurate' || n === 'Inaccurate')) return has('Increased Range') ? '' : 'This only matters along with Increased Range.';
+    else if (MOD_ATTACK[n] && !(n === 'Impervious' && (TOUGH_POWERS[pw.n] || pw.n === 'Enhanced Trait'))) return 'Fights don’t apply this yet.';
+    if (!MOD_IDLE[n] || (lasts && MOD_LASTS[n])) return '';
+    return 'Fights don’t apply this yet.';
+  }
+  // Everything on a sheet that a fight won't use, by name.
+  function fightGaps(ch, pIx) {
+    var out = [];
+    (ch.adv || []).forEach(function (a) { if (advNote(a.n)) out.push(a.n); });
+    (ch.powers || []).forEach(function (p) {
+      var label = p.name || p.n;
+      if (powerNote(p.n)) out.push(label + (POWER_PART[p.n] ? ' (part of it)' : ''));
+      (p.mods || []).forEach(function (m) { if (modNote(p, m, pIx[p.n])) out.push(m.n + ' on ' + label); });
+    });
+    return out;
+  }
+
   /* ---------- the whole sheet ---------- */
 
   function blank() {
@@ -325,6 +389,9 @@
     if (!ch.pp.mode) issue('todo', 'points', 'Choose Safe or Gamble.');
     else if (ch.pp.mode === 'gamble' && !ch.pp.roll) issue('todo', 'points', 'Make your Gamble roll. Until then you’re planning on 75.');
 
+    var gaps = fightGaps(ch, pIx);
+    if (gaps.length) issue('warn', 'review', 'Fights can’t use everything on this sheet yet: ' + gaps.join(', ') + '. You can keep them, and they still count in roleplay.', 'fights');
+
     var init = eff.agl + 4 * (advR['Improved Initiative'] || 0) + quick;
     var order = { err: 0, todo: 1, warn: 2, note: 3 };
     issues.sort(function (a, b) { return order[a.lvl] - order[b.lvl]; });
@@ -398,6 +465,7 @@
   root.ANTH_SHEET = {
     tidyName: tidyName, nameProblem: nameProblem, namesOf: namesOf, cleanNames: cleanNames,
     ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, PARKED: PARKED, ADV_MAX: ADV_MAX,
+    advNote: advNote, powerNote: powerNote, modNote: modNote,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index
   };

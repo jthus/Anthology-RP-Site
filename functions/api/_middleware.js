@@ -62,7 +62,10 @@ const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN loadout TEXT',
   // Hero Points are kept on the character: everyone starts with one. hero_award_at: when a fight last paid one.
   'ALTER TABLE characters ADD COLUMN hero_points INTEGER NOT NULL DEFAULT 1',
-  'ALTER TABLE characters ADD COLUMN hero_award_at INTEGER'
+  'ALTER TABLE characters ADD COLUMN hero_award_at INTEGER',
+  // Luck used since it last came back, and when the first of it was used (it all comes back a day after that).
+  'ALTER TABLE characters ADD COLUMN luck_used INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE characters ADD COLUMN luck_at INTEGER'
 ];
 let ready = null;
 

@@ -394,9 +394,11 @@ function troubleIcon(i) {
 function fitWriting(field) { field.style.height = 'auto'; field.style.height = Math.max(100, field.scrollHeight + 6) + 'px' }
 
 /* ---------- rows and catalogs ---------- */
-function row(n, d, amount, control, selected = false, extra = '', icon = '') {
+// note: what a fight can't do with it yet (see sheet.js), said under the price.
+const idle = t => t ? '<small class="nofight">' + esc(t) + '</small>' : ''
+function row(n, d, amount, control, selected = false, extra = '', icon = '', note = '') {
   let logo = step === 7 ? '' : '<span class="rowSymbol">' + ink(icon || symbolFor(n)) + '</span>'
-  return '<div class="itemrow ' + (selected ? 'onfile' : '') + '"><div class=sl><div>' + logo + '<b>' + esc(n) + '</b><p>' + esc(d) + '</p><em>' + esc(amount) + '</em></div>' + control + '</div>' + (extra ? '<div class=tune>' + extra + '</div>' : '') + '</div>'
+  return '<div class="itemrow ' + (selected ? 'onfile' : '') + '"><div class=sl><div>' + logo + '<b>' + esc(n) + '</b><p>' + esc(d) + '</p><em>' + esc(amount) + '</em>' + idle(note) + '</div>' + control + '</div>' + (extra ? '<div class=tune>' + extra + '</div>' : '') + '</div>'
 }
 const tags = ['Pick your starting Power Points. You can decide who your character is after you’ve chosen their abilities and powers.', 'Each rank costs 2 PP. Changes flow into your attacks, defenses and skills.', 'Buy additional ranks for 1 PP each. Toughness comes from Stamina, armor, powers and Defensive Roll.', 'Two skill ranks cost 1 PP across all skills. An odd rank rounds up.', 'Each rank costs 1 PP. Buying gear includes the necessary Equipment ranks automatically.', 'Choose a power, adjust its rank, then add extras or flaws. The price updates here and on your sheet.', 'Choose items directly. Every 5 equipment points (EP) or fraction used costs one Equipment rank.', 'Pick a motivation and at least one complication. Add details to make them your own.', 'Give the city a face to remember and decide who lives behind the mask.', 'Check the sheet over, then send it to staff. Print it or keep a copy if you like.']
 function story() {
@@ -407,7 +409,7 @@ function defaultRank(x) { let d = R[x.n]; return d?.steps ? d.steps[0] : Math.mi
 function rankMax(n) { let d = R[n]; return d?.max || d?.steps?.at(-1) || 20 }
 function powerRow(x, i, p) {
   let m = S.powerModel(x)
-  if (!p) return row(x.n, x.d, x.tag + ' · ' + x.cost, btn('Add +', 'add:' + i), false, detailPower(x, i))
+  if (!p) return row(x.n, x.d, x.tag + ' · ' + x.cost, btn('Add +', 'add:' + i), false, detailPower(x, i), '', S.powerNote(x.n))
   let j = ch.powers.indexOf(p), pre = 'powers/' + j + '/', fixed = ['form', 'total'].includes(m.kind), max = rankMax(x.n), c = cs.powers[j]
   let extra = fixed ? '' : '<p>' + esc(rankInfo(x.n, p.r)) + '</p>'
   if (m.prMax && !m.byStr) extra += select('Choose the listed tier', pre + 'pr', Array.from({ length: m.prMax - m.prMin + 1 }, (_, k) => [k + m.prMin, (k + m.prMin) + ' PP / rank']), p.pr)
@@ -419,9 +421,9 @@ function powerRow(x, i, p) {
   if (atk) extra += '<div class=combatLine>' + bill(atk.noRoll ? 'No attack roll' : sign(atk.bonus) + ' to hit', atk.dc ? atk.resist + ' DC ' + atk.dc : 'Effect rank ' + atk.effRank) + '</div>'
   if (atk && !atk.noRoll) extra += specSelect(pre + 'spec', p.spec, atk.ranged ? 'Ranged Combat' : 'Close Combat')
   extra += '<div class="pair">' + textInput('Power name (optional)', pre + 'name') + textInput('What it looks like', pre + 'look') + '</div>'
-  extra += '<label>Extras & flaws<select data-mod="' + j + '"><option value="">Add a modifier…</option>' + rules.mods.map((v, k) => obj(p.mods, v.n) || fixed && S.modModel(v).per === 'rank' ? '' : '<option value="' + k + '">' + esc(v.n + ' · ' + v.cost) + '</option>').join('') + '</select></label>'
-  p.mods.forEach((a, k) => { let md = obj(rules.mods, a.n); if (!md) return; let mm = S.modModel(md); extra += '<div class=modrow><b>' + esc(md.n + ' · ' + md.cost) + '</b>' + (mm.opts.length > 1 ? select('Magnitude', pre + 'mods/' + k + '/v', mm.opts, a.v) : '') + (mm.each ? knob('mod:' + j + ':' + k, a.c || 1, 1) : '') + modPick(a, pre + 'mods/' + k + '/') + btn('Remove', 'removeMod:' + j + ':' + k) + '<p>' + esc(md.d) + '</p></div>' })
-  return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', fixed ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (fixed ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n))
+  extra += '<label>Extras & flaws<select data-mod="' + j + '"><option value="">Add a modifier…</option>' + rules.mods.map((v, k) => obj(p.mods, v.n) || fixed && S.modModel(v).per === 'rank' ? '' : '<option value="' + k + '">' + esc(v.n + ' · ' + v.cost + (/^Fights don|fights can/.test(S.modNote(p, { n: v.n, v: 1 }, x)) ? ' · not in fights yet' : '')) + '</option>').join('') + '</select></label>'
+  p.mods.forEach((a, k) => { let md = obj(rules.mods, a.n); if (!md) return; let mm = S.modModel(md); extra += '<div class=modrow><b>' + esc(md.n + ' · ' + md.cost) + '</b>' + (mm.opts.length > 1 ? select('Magnitude', pre + 'mods/' + k + '/v', mm.opts, a.v) : '') + (mm.each ? knob('mod:' + j + ':' + k, a.c || 1, 1) : '') + modPick(a, pre + 'mods/' + k + '/') + btn('Remove', 'removeMod:' + j + ':' + k) + '<p>' + esc(md.d) + '</p>' + idle(S.modNote(p, a, x)) + '</div>' })
+  return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', fixed ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (fixed ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n), S.powerNote(x.n))
 }
 // The two modifiers that need one more choice before a fight can use them.
 function modPick(a, path) {
@@ -448,7 +450,7 @@ function catalog() {
     }
     if (step === 4) {
       let a = adv(n), r = a?.r || 0, eq = n === 'Equipment'
-      return row(n, x.d, eq ? 'Automatic minimum ' + Math.ceil(cs.ep.spent / 5) + ' · ' + cs.ep.have + ' EP available' : (r || 1) + ' PP' + (!r && x.ranked ? ' per rank' : ''), x.ranked || eq ? knob('adv:' + i, r, eq ? Math.ceil(cs.ep.spent / 5) : 0, S.ADV_MAX[n] || 20) : btn(a ? 'Remove' : 'Add +', 'up:adv:' + i), !!a, a && !eq ? (n === 'Improved Critical' ? select('With which attack', 'adv/' + ch.adv.indexOf(a) + '/atk', [['', 'Choose an attack'], ...cs.attacks.map(k => [k.name, k.name])], a.atk || '') : '') + textInput('Details (optional)', 'adv/' + ch.adv.indexOf(a) + '/note') : '')
+      return row(n, x.d, eq ? 'Automatic minimum ' + Math.ceil(cs.ep.spent / 5) + ' · ' + cs.ep.have + ' EP available' : (r || 1) + ' PP' + (!r && x.ranked ? ' per rank' : ''), x.ranked || eq ? knob('adv:' + i, r, eq ? Math.ceil(cs.ep.spent / 5) : 0, S.ADV_MAX[n] || 20) : btn(a ? 'Remove' : 'Add +', 'up:adv:' + i), !!a, a && !eq ? (n === 'Improved Critical' ? select('With which attack', 'adv/' + ch.adv.indexOf(a) + '/atk', [['', 'Choose an attack'], ...cs.attacks.map(k => [k.name, k.name])], a.atk || '') : '') + textInput('Details (optional)', 'adv/' + ch.adv.indexOf(a) + '/note') : '', '', S.advNote(n))
     }
     let hit = cs.attacks.find(a => a.item === n), g = selected ? ch.gear.indexOf(selected) : -1, count = ch.gear.filter(y => y.n === n).length
     return row(n, x.d, x.g + ' · ' + x.ep + ' EP' + (selected ? ' · Equipped' + (count > 1 ? ' ×' + count : '') : ' · +' + Math.max(0, Math.ceil((cs.ep.spent + x.ep - cs.ep.have) / 5)) + ' PP'), btn(selected ? 'Remove' : 'Add +', 'gear:' + i), !!selected,
@@ -606,7 +608,7 @@ function storyPanel() {
 }
 function finalPanel() {
   return '<div class="proof"><div class="sheetFace">' + (portrait() || ink('mask')) + '<div><small>Anthology RP &nbsp; • &nbsp; Mutants</small><h3>' + esc(ch.id.hero || ch.id.name || 'Unnamed character') + '</h3><p>' + esc([ch.id.hero && ch.id.name, ch.id.group, ch.id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')) + '</p>' + (locked ? '' : btn('Edit profile', 'step:8')) + '</div></div>' +
-    statusBox() + '<h3>Checks</h3>' + issues() + caps() +
+    statusBox() + '<h3>Checks</h3>' + issues() + cs.issues.filter(i => i.key === 'fights').map(i => '<p class="nofight">' + esc(i.msg) + '</p>').join('') + caps() +
     '<div class="sheet-tools">' + btn('Print or save as PDF', 'print', 'yes') + btn('Copy as text', 'copy') + btn('Download a copy', 'download') + '</div>' +
     '<div class="sheets"><div class="pages">' + sheetPages().replace('<section class="page" aria-label="Sheet, page 1">', '$&' + (cur ? '<div class="stamp st-' + cur.status + '" aria-hidden="true">' + STATUS[cur.status] + '</div>' : '')) + '</div></div></div>'
 }

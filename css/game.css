@@ -193,6 +193,8 @@ header .acct .deskLink i{font-style:normal;padding:1px 7px;background:#912054;co
 #builder .itemrow .sl b{font:22px/1.15 var(--anton);text-transform:uppercase;letter-spacing:.01em}
 #builder .sl p,#builder .modrow p{color:#c9ced6}
 #builder .sl em{color:#ffc24b;font:700 12px/1.5 var(--plex);letter-spacing:.08em;text-transform:uppercase}
+#builder .nofight{display:block;margin:6px 0 0;color:#ff9b85;font-family:inherit;font-size:14px;font-weight:600;line-height:1.45;letter-spacing:0;text-transform:none}
+#builder .modrow .nofight{flex-basis:100%;grid-column:1/-1;margin:0 0 8px}
 #builder .rowSymbol{background:#ffffff14;color:#ffc24b}
 #builder .onfile .rowSymbol{background:var(--gy);color:#090915}
 #builder .tune:not(:has(.moreInfo)){border-top:1px dashed #ffffff2e}
