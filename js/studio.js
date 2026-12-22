@@ -416,6 +416,7 @@ function powerRow(x, i, p) {
   if (m.totals?.length > 1) extra += select('Version', pre + 'tot', m.totals.map(t => [t, t + ' PP']), p.tot)
   if (m.kind === 'trait') extra += select('Boosted trait', pre + 'trait', [['', 'Select a trait'], ...traits, ...ch.spec.filter(a => a.s).map(a => ['sk:' + a.n + ': ' + a.s, a.n + ': ' + a.s])], p.trait)
   if (m.kind === 'form') extra += '<div class="pair"><label>Points in the powers of this form<input type=number data-num min=0 max=150 data-path="' + pre + 'formPts" value="' + (+p.formPts || 0) + '"></label>' + select('Changing takes', pre + 'act', [['move', 'A move action (−1)'], ['std', 'Your standard action (−2)']], p.act === 'std' ? 'std' : 'move') + '</div>'
+  if (x.n === 'Scorpion Stinger') extra += select('The poison weakens', pre + 'weak', [['', 'Choose an ability'], ...S.ABIL.map(b => [b[0], b[1]])], p.weak || '')
   if (x.n === 'Damage') extra += select('Strength', pre + 'str', [['true', 'Add Strength'], ['false', 'Standalone damage']], p.str !== false)
   let atk = cs.attacks.find(a => a.power === x.n && a.name === (p.name || p.n))
   if (atk) extra += '<div class=combatLine>' + bill(atk.noRoll ? 'No attack roll' : sign(atk.bonus) + ' to hit', atk.dc ? atk.resist + ' DC ' + atk.dc : 'Effect rank ' + atk.effRank) + '</div>'
@@ -423,7 +424,7 @@ function powerRow(x, i, p) {
   extra += '<div class="pair">' + textInput('Power name (optional)', pre + 'name') + textInput('What it looks like', pre + 'look') + '</div>'
   extra += '<label>Extras & flaws<select data-mod="' + j + '"><option value="">Add a modifier…</option>' + rules.mods.map((v, k) => obj(p.mods, v.n) || fixed && S.modModel(v).per === 'rank' ? '' : '<option value="' + k + '">' + esc(v.n + ' · ' + v.cost + (/^Fights don|fights can/.test(S.modNote(p, { n: v.n, v: 1 }, x)) ? ' · not in fights yet' : '')) + '</option>').join('') + '</select></label>'
   p.mods.forEach((a, k) => { let md = obj(rules.mods, a.n); if (!md) return; let mm = S.modModel(md); extra += '<div class=modrow><b>' + esc(md.n + ' · ' + md.cost) + '</b>' + (mm.opts.length > 1 ? select('Magnitude', pre + 'mods/' + k + '/v', mm.opts, a.v) : '') + (mm.each ? knob('mod:' + j + ':' + k, a.c || 1, 1) : '') + modPick(a, pre + 'mods/' + k + '/') + btn('Remove', 'removeMod:' + j + ':' + k) + '<p>' + esc(md.d) + '</p>' + idle(S.modNote(p, a, x)) + '</div>' })
-  return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', fixed ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (fixed ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n), S.powerNote(x.n))
+  return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', fixed ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (fixed ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n), S.powerNote(x.n, p))
 }
 // The two modifiers that need one more choice before a fight can use them.
 function modPick(a, path) {

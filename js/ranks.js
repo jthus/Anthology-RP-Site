@@ -84,7 +84,7 @@
       'Acidic Spray': { max: 5, f: function (r) { return ['Everyone in the cone rolls Toughness against DC ' + (15 + r) + ', then again next round. A good Dodge roll halves it.', 'Area attacks need no roll to hit, so they stop at rank 5 at PL 5.']; } },
       'Slice': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + ', with +2 to hit.', 'At PL 5, your attack bonus plus Strength plus this can\'t go over 10.']; },
       'Powerful Bite': function (r) { return ['Toughness against DC 15 + your Strength + ' + r + ', and it bites through armor that would stop weaker hits.', 'Costs 1 per rank up to your Strength, then 2 per rank.']; },
-      'Scorpion Stinger': function (r) { return ['Toughness against DC ' + (15 + r) + ', and Fortitude against DC ' + (10 + r) + ' or lose up to ' + r + ' points of one ability.', hitCap(r)]; },
+      'Scorpion Stinger': function (r) { return ['Toughness against DC ' + (15 + r) + ', and Fortitude against DC ' + (10 + r) + ' or lose up to ' + r + ' points of one ability (2 points is 1 rank).', hitCap(r)]; },
       'Paralyzing Bite': function (r) { return ['Fortitude against DC ' + (10 + r) + '. Slowed, then rooted, then paralyzed.', hitCap(r)]; },
       'Diseased Bite': function (r) { return ['Fortitude against DC ' + (10 + r) + ' or lose up to ' + r + ' points of one ability. It worsens every hour.', hitCap(r)]; },
       'Entangle': function (r) { return ['Dodge against DC ' + (10 + r) + '. Slowed and open, then stuck and helpless.', hitCap(r)]; },

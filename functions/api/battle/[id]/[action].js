@@ -43,6 +43,9 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              once. No action, and it works off your turn too.
 //   on-hand {"item":"s0"}  spend a Hero Point to have a piece of gear you left stowed on hand for the rest of
 //              the fight (the view's you.stowed lists them). No action. Its attacks join you.attacks.
+// A Scorpion Stinger hit also poisons: Fortitude, rolled by the site, with "poison" and "poison_fades" lines. When the
+// hero's own roll fails and they can pay for a reroll, it waits as a "check" prompt of kind "poison". you.weakened
+// lists the abilities it has lowered.
 // Luck (you.luck: left, max, ready, back_at) comes back a day after the first of it was used.
 // Hero Points on your own rolls: send "rerolls":true with every action if the game can show the offer. Then
 // an attack that misses, a Healing, Treatment or quick-stand check that fails, and a dying hero's Fortitude

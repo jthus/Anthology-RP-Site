@@ -113,14 +113,22 @@
   function names(s) { var o = {}; s.split(', ').forEach(function (n) { o[n] = 1; }); return o; }
   var NOFIGHT = 'Fights can’t use this yet.';
   var ADV_IDLE = names('Agile Feint, Assessment, Beginner\'s Luck, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Hide in Plain Sight, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Precise Attack, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
-  var POWER_IDLE = names('Affliction, Alternate Form, Appendage Grab, Chameleon, Cold Aura, Concealment, Create, Damage Berserker, Damage Berserker Plus, Dazzle, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Entangle, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Invisibility, Luck Control, Lull, Matter Deflection, Mental Blast, Mimic, Mind Control, Mire, Move Object, Movement, Nullify, Paralyzing Bite, Phantom Army of Limbs, Possession, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Screech, Shapeshift, Shimmer, Shrinking, Sleep, Snare, Suffocating Spit, Suffocation, Superior Deflection, Superior Invisibility, Telekinesis, Tongue Snare, Transform, Unseen & Unheard, Variable, Weaken');
-  // Ready-made powers whose damage works and whose built-in extra doesn't.
-  var POWER_PART = {
-    'Acidic Secretions': 'Fights play the damage, but not the second hit yet.', 'Acidic Spit': 'Fights play the damage, but not the second hit yet.',
-    'Acidic Spray': 'Fights play the damage, but not the second hit yet.', 'Slice': 'Fights play the damage, but not the +2 to hit yet.',
-    'Powerful Bite': 'Fights play the damage, but it doesn’t get through armor yet.', 'Scorpion Stinger': 'Fights play the damage, but not the poison or the 10-foot reach yet.',
-    'Tongue Lash': 'Fights play the damage, but only at arm’s length for now.'
+  var POWER_IDLE = names('Affliction, Alternate Form, Appendage Grab, Chameleon, Cold Aura, Concealment, Create, Damage Berserker, Damage Berserker Plus, Dazzle, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Entangle, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Invisibility, Luck Control, Lull, Matter Deflection, Mimic, Mind Control, Mire, Move Object, Movement, Nullify, Paralyzing Bite, Phantom Army of Limbs, Possession, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Screech, Shapeshift, Shimmer, Shrinking, Sleep, Snare, Suffocating Spit, Suffocation, Superior Deflection, Superior Invisibility, Telekinesis, Tongue Snare, Transform, Unseen & Unheard, Variable, Weaken');
+  // Extras that come inside a ready-made power (its "Built from" line and price). c: how many, or 'r' for its rank.
+  var BUILT_IN = {
+    'Acidic Secretions': [{ n: 'Secondary Effect' }], 'Acidic Spit': [{ n: 'Secondary Effect' }], 'Acidic Spray': [{ n: 'Secondary Effect' }],
+    'Slice': [{ n: 'Accurate', c: 1 }], 'Powerful Bite': [{ n: 'Penetrating', c: 'r' }], 'Scorpion Stinger': [{ n: 'Reach', c: 2 }]
   };
+  // Every extra and flaw a power has: the ones inside it and the ones bought, counts added up.
+  function allMods(pw) {
+    var out = (pw.mods || []).map(function (m) { return Object.assign({}, m); });
+    (BUILT_IN[pw.n] || []).forEach(function (b) {
+      var c = b.c === 'r' ? Math.max(1, num(pw.r, 1)) : b.c || 1, mine = out.filter(function (m) { return m.n === b.n; })[0];
+      if (!mine) out.unshift({ n: b.n, c: c, v: 1 });
+      else if (b.c) mine.c = Math.max(1, num(mine.c, 1)) + c;
+    });
+    return out;
+  }
   var MOD_IDLE = names('Affects Corporeal, Affects Insubstantial, Affects Objects, Affects Others, Alternate Effect, Attack, Contagious, Diminished Range, Extended Range, Feedback, Impervious, Incurable, Indirect, Insidious, Limited, Linked, Permanent, Reaction, Removable, Resistible, Reversible, Ricochet, Sense-Dependent, Side Effect, Sleep, Subtle, Sustained, Triggered, Increased Duration, Concentration');
   // Which of those a lasting power does play.
   var MOD_LASTS = { 'Impervious': 1, 'Permanent': 1, 'Increased Duration': 1, 'Concentration': 1 };
@@ -129,13 +137,21 @@
   var MOVE_LASTS = { 'Speed': 1, 'Flight': 1, 'Swimming': 1, 'Burrowing': 1 }, MOVE_ONCE = { 'Leaping': 1, 'Teleport': 1 };
   var STOPS = 'With this, fights can’t use the power yet.';
   function advNote(n) { return ADV_IDLE[n] ? NOFIGHT : ''; }
-  function powerNote(n) { return POWER_IDLE[n] ? NOFIGHT : POWER_PART[n] || ''; }
+  // pw: the power on the sheet, when it's there already.
+  function powerNote(n, pw) {
+    if (POWER_IDLE[n]) return NOFIGHT;
+    if (n === 'Scorpion Stinger' && pw && pw.weak === 'int') return 'In a fight, losing Intellect only makes first aid harder.';
+    if (n === 'Scorpion Stinger' && pw && pw.weak === 'pre') return 'In a fight, losing Presence changes almost nothing.';
+    if (n === 'Tongue Lash' && !(pw && (pw.mods || []).some(function (m) { return m.n === 'Reach'; }))) return 'It hits at arm’s length until you add the Reach extra: 5 feet for each point.';
+    return '';
+  }
   // An extra or flaw on one power. Nothing to add when fights can't use the power at all.
   function modNote(pw, m, cat) {
     var n = m.n, isAtk = !!cat && (cat.c === 'attack' || /Attack/.test(cat.tag));
     if (POWER_IDLE[pw.n] || PARKED[pw.n]) return '';
     var lasts = !!MOVE_LASTS[pw.n] || !!TOUGH_POWERS[pw.n] || pw.n === 'Enhanced Trait';
     if (!isAtk && !lasts && !MOVE_ONCE[pw.n] && pw.n !== 'Healing' && pw.n !== 'Regeneration') return '';
+    if (n === 'Secondary Effect' && BUILT_IN[pw.n]) { if (BUILT_IN[pw.n][0].n === n) return 'This power already has it.'; }
     if (n === 'Uncontrolled' && !TOUGH_POWERS[pw.n] && pw.n !== 'Enhanced Trait') return STOPS;
     if (n === 'Grab-Based' && isAtk) return STOPS;
     if (n === 'Area' && pw.n === 'Healing') return STOPS;
@@ -163,7 +179,7 @@
     (ch.adv || []).forEach(function (a) { if (advNote(a.n)) out.push(a.n); });
     (ch.powers || []).forEach(function (p) {
       var label = p.name || p.n;
-      if (powerNote(p.n)) out.push(label + (POWER_PART[p.n] ? ' (part of it)' : ''));
+      if (POWER_IDLE[p.n]) out.push(label);
       (p.mods || []).forEach(function (m) { if (modNote(p, m, pIx[p.n])) out.push(m.n + ' on ' + label); });
     });
     return out;
@@ -220,6 +236,7 @@
         // The skill's whole name, which for Close Combat, Ranged Combat and Expertise has its own colon ("Close Combat: Swords").
         else if (t[0] === 'sk') { var sk = pw.trait.slice(3); skBonus[sk] = (skBonus[sk] || 0) + r; }
       }
+      if (pw.n === 'Scorpion Stinger' && !pw.weak) issue('todo', 'powers', label + ': choose which ability its poison weakens.');
       if ((pw.n === 'Enhanced Trait' || pw.n === 'Energy Absorption') && !pw.trait) issue('err', 'powers', label + ': choose which trait it boosts.');
       (pw.mods || []).forEach(function (x) {
         if (x.n === 'Alternate Resistance' && !x.def) issue('todo', 'powers', label + ': choose which defense resists it (Alternate Resistance).');
@@ -338,7 +355,7 @@
       var c = p.cat, isAtk = c.c === 'attack' || /Attack/.test(c.tag);
       if (!isAtk) return;
       var pw = p.pw, range = (c.dl.Range || '') + ' ' + (c.dl['Built from'] || ''), mods = {};
-      (pw.mods || []).forEach(function (x) { mods[x.n] = x; });
+      allMods(pw).forEach(function (x) { mods[x.n] = x; });
       var ranged = /Ranged|Perception/.test(range), perception = /Perception/.test(range);
       if (mods['Increased Range']) { var n = Math.max(1, num(mods['Increased Range'].c, 1)); if (n >= 2 || ranged) perception = true; ranged = true; }
       if (mods['Reduced Range'] && ranged && !perception) ranged = false;
@@ -346,7 +363,8 @@
       var def = ranks[pw.n], text = '';
       try { var f = def && (typeof def === 'function' ? def : def.f); text = f ? f(Math.max(1, num(pw.r, 1)))[0] : ''; } catch (e) { text = ''; }
       var res = c.dl['Resisted by'] || ((text.match(/(Toughness|Fortitude or Will|Fortitude|Will|Dodge)/) || [])[1]) || '';
-      var dmg = res === 'Toughness';
+      // Mental Blast is Damage that Will resists.
+      var dmg = res === 'Toughness' || pw.n === 'Mental Blast';
       if (mods['Alternate Resistance'] && mods['Alternate Resistance'].def) res = mods['Alternate Resistance'].def;
       var str = pw.n === 'Damage' ? (pw.str !== false && !ranged) : /your Strength/.test(text);
       var hit = 0;
@@ -411,6 +429,7 @@
     var m = p.model, bits = [];
     var core = m.kind === 'total' ? pw.n : m.kind === 'form' ? pw.n + ' (' + num(pw.formPts) + ' points of powers)' : pw.n + ' ' + num(pw.r, 1);
     if (pw.trait) core += ' (' + traitLabel(pw.trait) + ')';
+    if (pw.n === 'Scorpion Stinger' && pw.weak) core += ' (weakens ' + traitLabel('ab:' + pw.weak) + ')';
     (pw.mods || []).forEach(function (x) {
       var md = index(rules.mods)[x.n]; if (!md) return;
       var mm = modModel(md), cnt = mm.each && num(x.c, 1) > 1 ? ' ' + num(x.c, 1) : '';
@@ -465,7 +484,7 @@
   root.ANTH_SHEET = {
     tidyName: tidyName, nameProblem: nameProblem, namesOf: namesOf, cleanNames: cleanNames,
     ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, PARKED: PARKED, ADV_MAX: ADV_MAX,
-    advNote: advNote, powerNote: powerNote, modNote: modNote,
+    allMods: allMods, advNote: advNote, powerNote: powerNote, modNote: modNote,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index
   };
