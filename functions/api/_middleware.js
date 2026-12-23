@@ -54,7 +54,71 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS grow_log (
      id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, delta INTEGER NOT NULL, total INTEGER NOT NULL,
      why TEXT NOT NULL, note TEXT, battle_id TEXT, by_id TEXT)`,
-  `CREATE INDEX IF NOT EXISTS grow_log_char ON grow_log (char_id, id)`
+  `CREATE INDEX IF NOT EXISTS grow_log_char ON grow_log (char_id, id)`,
+  // The phone in the game (lib/phone-db.js). One for each hero: a new hero gets a new number and a new name on Murmur.
+  // `who` everywhere below is a hero's character id, or one of the city's own people ("city:marv", see lib/phone.js).
+  `CREATE TABLE IF NOT EXISTS phones (
+     char_id TEXT PRIMARY KEY, steamid TEXT NOT NULL, number TEXT NOT NULL, handle TEXT NOT NULL, name TEXT NOT NULL,
+     bio TEXT, settings TEXT, alerts_seen INTEGER NOT NULL DEFAULT 0, created_at INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS phones_number ON phones (number)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS phones_handle ON phones (handle)`,
+  `CREATE INDEX IF NOT EXISTS phones_steam ON phones (steamid)`,
+  // Murmur: posts, replies (parent) and City Wire stories (head). steamid: the account behind it, no-name posts included.
+  // at can be a little ahead: the city's replies to a story are written with it and show once their time comes.
+  // likes and reposts are counted off phone_marks at each tap. pop: likes the city ends up giving it. held: the staff word that stopped it, until staff have read it.
+  `CREATE TABLE IF NOT EXISTS posts (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, parent INTEGER, who TEXT NOT NULL, steamid TEXT, anon INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL,
+     text TEXT NOT NULL, head TEXT, lead TEXT, pic TEXT, place TEXT, seen INTEGER, pop INTEGER NOT NULL DEFAULT 0, likes INTEGER NOT NULL DEFAULT 0, reposts INTEGER NOT NULL DEFAULT 0,
+     battle_id TEXT, line TEXT, tap TEXT, held TEXT, deleted_at INTEGER, removed_at INTEGER, removed_by TEXT, removed_why TEXT)`,
+  `CREATE INDEX IF NOT EXISTS posts_feed ON posts (parent, at)`,
+  `CREATE INDEX IF NOT EXISTS posts_at ON posts (at)`,
+  `CREATE INDEX IF NOT EXISTS posts_who ON posts (who, at)`,
+  `CREATE INDEX IF NOT EXISTS posts_steam ON posts (steamid, at)`,
+  `CREATE INDEX IF NOT EXISTS posts_anon ON posts (at) WHERE anon = 1`,
+  `CREATE INDEX IF NOT EXISTS posts_removed ON posts (removed_at) WHERE removed_at IS NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS posts_story ON posts (battle_id) WHERE battle_id IS NOT NULL AND parent IS NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS posts_tap ON posts (who, tap) WHERE tap IS NOT NULL`,
+  // Who has to hear about a post. kind: story (City Wire named them), reply (to them), mention (@name), talk (their name came up).
+  // fans: how many in the city started following them over it.
+  `CREATE TABLE IF NOT EXISTS post_tags (
+     who TEXT NOT NULL, post_id INTEGER NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, fans INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, post_id))`,
+  `CREATE INDEX IF NOT EXISTS post_tags_post ON post_tags (post_id)`,
+  `CREATE INDEX IF NOT EXISTS post_tags_who ON post_tags (who, at)`,
+  `CREATE INDEX IF NOT EXISTS post_tags_at ON post_tags (at)`,
+  // One tap each: like and repost (target "p12"), follow, hide and block (target a who), candle (target a dead hero).
+  `CREATE TABLE IF NOT EXISTS phone_marks (
+     owner TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner, kind, target))`,
+  `CREATE INDEX IF NOT EXISTS phone_marks_target ON phone_marks (kind, target, at)`,
+  `CREATE INDEX IF NOT EXISTS phone_marks_recent ON phone_marks (kind, at)`,
+  // Texts. A chat between two people has their two ids in its own ("d:a:b"); a group has a name.
+  // lost: it never reached them (they had blocked the sender, or only take texts from contacts).
+  `CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, name TEXT, made_by TEXT, made_at INTEGER, last_at INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS chats_last ON chats (last_at)`,
+  `CREATE TABLE IF NOT EXISTS chat_members (
+     chat_id TEXT NOT NULL, who TEXT NOT NULL, joined_at INTEGER NOT NULL DEFAULT 0, left_at INTEGER, read_at INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (chat_id, who))`,
+  `CREATE INDEX IF NOT EXISTS chat_members_who ON chat_members (who)`,
+  `CREATE TABLE IF NOT EXISTS texts (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL, who TEXT NOT NULL, steamid TEXT, at INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'text',
+     text TEXT NOT NULL, extra TEXT, lost INTEGER NOT NULL DEFAULT 0, tap TEXT, held TEXT, removed_at INTEGER, removed_by TEXT, removed_why TEXT)`,
+  `CREATE INDEX IF NOT EXISTS texts_chat ON texts (chat_id, at)`,
+  `CREATE INDEX IF NOT EXISTS texts_at ON texts (at)`,
+  `CREATE INDEX IF NOT EXISTS texts_steam ON texts (steamid, at)`,
+  `CREATE INDEX IF NOT EXISTS texts_removed ON texts (removed_at) WHERE removed_at IS NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS texts_tap ON texts (who, tap) WHERE tap IS NOT NULL`,
+  // Numbers a hero has. how: given (handed over in person), typed, or saved out of a text.
+  `CREATE TABLE IF NOT EXISTS contacts (
+     owner TEXT NOT NULL, who TEXT NOT NULL, name TEXT, met TEXT, how TEXT, at INTEGER NOT NULL, PRIMARY KEY (owner, who))`,
+  `CREATE INDEX IF NOT EXISTS contacts_at ON contacts (at)`,
+  // Reported to staff. kind: post or text. by_who is "list" when a word on the staff list caught it. how: removed or left.
+  `CREATE TABLE IF NOT EXISTS phone_reports (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, item INTEGER NOT NULL, by_who TEXT NOT NULL, by_steam TEXT, why TEXT, at INTEGER NOT NULL,
+     done_at INTEGER, done_by TEXT, how TEXT)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS phone_reports_once ON phone_reports (kind, item, by_who)`,
+  `CREATE INDEX IF NOT EXISTS phone_reports_open ON phone_reports (done_at, at)`,
+  `CREATE TABLE IF NOT EXISTS phone_words (word TEXT PRIMARY KEY, by_id TEXT, at INTEGER)`,
+  // Single facts worth remembering, like when the game last asked who is off the server.
+  `CREATE TABLE IF NOT EXISTS site_facts (id TEXT PRIMARY KEY, at INTEGER, value TEXT)`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',
@@ -88,13 +152,33 @@ const ADD_COLUMNS = [
   // A change to an approved sheet that staff have to read (or sent back), and when it was asked for while it waits.
   'ALTER TABLE characters ADD COLUMN growth_change TEXT',
   'ALTER TABLE characters ADD COLUMN growth_asked_at INTEGER',
-  'ALTER TABLE characters ADD COLUMN level_seen INTEGER'
+  'ALTER TABLE characters ADD COLUMN level_seen INTEGER',
+  // Staff stopped this account posting and texting (hush), or took it off the server (off).
+  'ALTER TABLE players ADD COLUMN hush_at INTEGER',
+  'ALTER TABLE players ADD COLUMN hush_by TEXT',
+  'ALTER TABLE players ADD COLUMN off_at INTEGER',
+  'ALTER TABLE players ADD COLUMN off_by TEXT'
+];
+// Indexes on columns the list above adds, so they come after it.
+const LATE = [
+  // The game asks for this list every minute or so.
+  'CREATE INDEX IF NOT EXISTS players_off ON players(off_at) WHERE off_at IS NOT NULL'
 ];
 let ready = null;
 
 async function ensure(db) {
   await db.batch(SCHEMA.map(s => db.prepare(s)));
-  for (const s of ADD_COLUMNS) { try { await db.prepare(s).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; } }
+  // Ask once which columns the tables have and add only the missing ones: a visit may make 50 database calls, no more.
+  const parts = ADD_COLUMNS.map(s => /TABLE (\w+) ADD COLUMN (\w+)/.exec(s)), tables = [...new Set(parts.map(p => p[1]))], have = new Set();
+  try {
+    const info = await db.batch(tables.map(t => db.prepare(`PRAGMA table_info("${t}")`)));
+    tables.forEach((t, i) => (info[i].results || []).forEach(c => have.add(t + '.' + c.name)));
+  } catch { /* then every one is tried, and the ones already there are skipped below */ }
+  for (let i = 0; i < ADD_COLUMNS.length; i++) {
+    if (have.has(parts[i][1] + '.' + parts[i][2])) continue;
+    try { await db.prepare(ADD_COLUMNS[i]).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+  }
+  await db.batch(LATE.map(s => db.prepare(s)));
 }
 
 export async function onRequest({ env, next }) {

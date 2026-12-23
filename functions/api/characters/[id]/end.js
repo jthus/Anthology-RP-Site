@@ -1,4 +1,5 @@
 import { json, fail, requireUser, body, loadChar, isEnded, endedMessage } from '../../../../lib/server.js';
+import { deathNews } from '../../../../lib/news-db.js';
 
 // Staff: retire a character, mark it dead, or keep it active and answer the player's request.
 export async function onRequestPost({ request, env, params }) {
@@ -19,5 +20,6 @@ export async function onRequestPost({ request, env, params }) {
   const status = decision === 'dead' ? 'dead' : 'retired';
   await env.DB.prepare('UPDATE characters SET status = ?, ended_at = ?, ended_by = ?, end_note = ?, retire_requested_at = NULL WHERE id = ?')
     .bind(status, now, u.s.sid, note, row.id).run();
+  if (status === 'dead') { try { await deathNews(env, row, now); } catch (e) { console.error('No story for ' + row.id, e); } }
   return json({ ok: true, status, ended_at: now, end_note: note });
 }

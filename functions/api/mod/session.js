@@ -9,6 +9,7 @@ export async function onRequestPost({ request, env }) {
   if (!STEAMID.test(sid)) return fail(400, 'steamid must be a SteamID64');
   await upsertPlayer(env, sid, b.name ? String(b.name).slice(0, 64) : null, null);
   const { token, exp } = await makeToken(env, sid, 'game');
-  const p = await player(env, sid);
-  return json({ token, expires: exp, steamid: sid, staff: p.staff });
+  const p = await player(env, sid), o = await env.DB.prepare('SELECT off_at FROM players WHERE steamid = ?').bind(sid).first();
+  // off: staff took this account off the server, so the game shouldn't let them in (see off.js for the whole list).
+  return json({ token, expires: exp, steamid: sid, staff: p.staff, off: !!(o && o.off_at) });
 }

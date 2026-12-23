@@ -1,0 +1,30 @@
+import { modKey, readJson, json, fail, STEAMID } from '../../../../lib/battle-db.js';
+import { phoneFor, view, tap } from '../../../../lib/phone-db.js';
+import { linesOf } from '../../../../lib/phone.js';
+
+// The phone in the game. GET ?steamid=...&screen=feed reads one screen; POST {"steamid", "do", ..., "show": {"screen"}}
+// makes one tap and answers with the screen after it. ?fmt=lines answers in plain lines (see lib/phone.js), anything else
+// is JSON. The game server only, with the mod key: there is no way to a phone from the website.
+
+function answer(fmt, v) {
+  const { status = 200, ...rest } = v, code = v.error && !v.screen ? status : 200;
+  return fmt === 'lines' ? new Response(linesOf(rest), { status: code, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } }) : json(rest, code);
+}
+const refuse = (fmt, error, status) => answer(fmt, { error, status });
+
+export async function onRequestGet({ request, env }) {
+  const bad = modKey(request, env); if (bad) return bad;
+  const q = Object.fromEntries(new URL(request.url).searchParams), now = Date.now();
+  if (!STEAMID.test(q.steamid || '')) return refuse(q.fmt, 'steamid must be a SteamID64', 400);
+  const p = await phoneFor(env, q.steamid, now); if (p.error) return refuse(q.fmt, p.error, p.status);
+  return answer(q.fmt, await view(env, p.me, { ...q, screen: q.screen || 'home' }, now));
+}
+
+export async function onRequestPost({ request, env }) {
+  const bad = modKey(request, env); if (bad) return bad;
+  const b = await readJson(request), fmt = new URL(request.url).searchParams.get('fmt') || (b && b.fmt), now = Date.now();
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return refuse(fmt, 'Send JSON: {"steamid": "...", "do": "like", "id": 12, "show": {"screen": "feed"}}', 400);
+  if (!STEAMID.test(String(b.steamid || ''))) return refuse(fmt, 'steamid must be a SteamID64', 400);
+  const p = await phoneFor(env, String(b.steamid), now); if (p.error) return refuse(fmt, p.error, p.status);
+  return answer(fmt, await tap(env, p.me, b, now));
+}

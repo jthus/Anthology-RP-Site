@@ -1,13 +1,14 @@
 /* Anthology RP: the staff desk.
    Sheets to approve or send back, fights on the server, encounters staff build for a game zone, and the bestiary they pick enemies from.
-   The address says what's open: #sheets/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #bestiary/ID, #gear/ID. */
+   The Phone tab lives in staff-phone.js.
+   The address says what's open: #sheets/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #bestiary/ID, #gear/ID, #phone/PAGE. */
 (() => {
 'use strict'
 const $ = id => document.getElementById(id)
 const esc = x => String(x ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 const S = window.ANTH_SHEET
-const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary'], ['gear', 'Gear'], ['season', 'Season']]
+const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary'], ['gear', 'Gear'], ['season', 'Season'], ['phone', 'Phone']]
 const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], bestiary: ['Enemies &amp; bystanders', 'Bestiary'], gear: ['What heroes can own', 'Gear'], season: ['This season', 'Mutants'] }
 // The bestiary's groups: key, name, heading, tag colour, and what the group means in a fight.
 const GROUPS = [
@@ -109,7 +110,7 @@ function counts() {
   const d = (me && me.desk) || {}
   const sheets = chars ? chars.filter(c => c.status === 'submitted' || openAsk(c) || hasChange(c)).length : (d.sheets || 0) + (d.changes || 0) + (d.retire || 0)
   const fightsN = fights ? fights.running.length + fights.deaths.length : (d.fights || 0) + (d.deaths || 0)
-  return { sheets, fights: fightsN }
+  return { sheets, fights: fightsN, phone: d.phone || 0 }
 }
 
 /* ---------- the address ---------- */
@@ -119,10 +120,18 @@ function route() {
   tab = TABS.some(x => x[0] === t) ? t : 'sheets'
   sel = i < 0 ? '' : h.slice(i + 1)
 }
+// What players write on the phone in the game. It draws its own room and keeps itself up to date.
+const phone = window.STAFF_PHONE({
+  api, gate: r => gateFor(r),
+  address: h => { try { history.replaceState(null, '', '#' + h) } catch {} route() },
+  waiting: n => { if (me && me.desk && me.desk.phone !== n) { me.desk.phone = n; paintBand() } }
+})
 function pick(s) { try { history.replaceState(null, '', '#' + tab + (s ? '/' + s : '')) } catch {} sel = s }
 window.addEventListener('hashchange', () => {
+  const there = phone.on()
   route(); note = ''; flash = ''; actErr = ''; ownAsk = ''; sure = ''
   forms(); paint()
+  if (tab === 'phone' && there) phone.open(sel)
   if (tab === 'sheets' && sel) { loadFull(sel, true); if (growth[sel]) loadGrowth(sel, true) }
   if (tab === 'season') loadSeason()
 })
@@ -199,16 +208,22 @@ function paintAcct() {
     : ''
 }
 function gate(title, text, signin) {
+  phone.leave()
   $('band').innerHTML = '<b>Staff desk</b>'
   shown = ''
   $('desk').innerHTML = '<div class=sd-gate><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>' +
     (signin ? '<a class="btn go" href="/api/auth/steam/login?next=%2Fstaff">Sign in through Steam</a>' : '<a class=btn href="/builder">Your character</a>') + '</div>'
 }
-function paint(force) {
-  if (!me || !me.staff) return
+function paintBand() {
   const n = counts()
   $('band').innerHTML = '<b>Staff desk</b>' + TABS.map(([k, label]) => '<a href="#' + k + '"' + (tab === k ? ' class=on aria-current=page' : '') + '>' + label +
     (n[k] ? ' <span>' + n[k] + '</span>' : '') + '</a>').join('') + '<a class=out href="/builder">Back to your character &rarr;</a>'
+}
+function paint(force) {
+  if (!me || !me.staff) return
+  paintBand()
+  if (tab === 'phone') return phone.enter($('desk'), sel)
+  phone.leave()
   if (!$('queue')) { $('desk').innerHTML = '<section class=sd-q id=queue></section><section class=sd-main id=main></section>'; shown = '' }
   paintQueue()
   paintMain(force)
@@ -268,6 +283,7 @@ function zoneName(id) { const z = fights && fights.zones.find(x => x.id === id);
 
 // The main panel repaints only when what it shows has changed, so a refresh never wipes a note being typed.
 function paintMain(force) {
+  if (tab === 'phone') return
   const parts = [tab, sel, flash, actErr, ownAsk, sure, sheetErr, fightErr]
   if (tab === 'sheets') { const c = chars && chars.find(x => x.id === sel), f = full[sel]; parts.push(JSON.stringify([chars && chars.map(x => x.id + x.status + (x.retire_requested_at || '') + (x.change_asked_at || '')).join(), c, f && (f.status + f.updated_at + f.reviewed_at + (f.retire_requested_at || '')), !!rules, heroes[sel], growth[sel]])) }
   else if (tab === 'fights') parts.push(JSON.stringify(fights && [fights.running, fights.deaths, fights.ended]))
@@ -946,7 +962,8 @@ fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).catch(() =>
   setInterval(() => {
     if (document.hidden || !me.staff) return
     ticks++
-    if (tab !== 'sheets' || ticks % 3 === 0) loadFights()
+    if (tab === 'phone') phone.tick(); else if (ticks % 3 === 0) phone.peek()
+    if ((tab !== 'sheets' && tab !== 'phone') || ticks % 3 === 0) loadFights()
     if (ticks % 3 === 0) { loadSheets(); if (tab === 'season') loadSeason() }
   }, 10000)
 })
