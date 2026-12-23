@@ -90,7 +90,7 @@ const SCHEMA = [
      owner TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner, kind, target))`,
   `CREATE INDEX IF NOT EXISTS phone_marks_target ON phone_marks (kind, target, at)`,
   `CREATE INDEX IF NOT EXISTS phone_marks_recent ON phone_marks (kind, at)`,
-  // Texts. A chat between two people has their two ids in its own ("d:a:b"); a group has a name.
+  // Texts. A chat between two people has their two ids in its own ("d:a:b"); a group has a name if somebody gave it one.
   // lost: it never reached them (they had blocked the sender, or only take texts from contacts).
   `CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, name TEXT, made_by TEXT, made_at INTEGER, last_at INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS chats_last ON chats (last_at)`,
