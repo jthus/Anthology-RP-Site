@@ -20,8 +20,8 @@ import { barsOf, MOST } from '../../../../lib/hero-bar.js';
 //     settles    1: tell POST /api/mod/hero/use when it's used, the site has something to roll or take off for it
 //     look       the player's own words for what it looks like
 //     hidden     how other players see whoever it's on, for as long as it is: "outline" (a faint one) or "hazy". null: as
-//                always. The outline is for the players, so nobody can listen in on a scene without them knowing. Their
-//                heroes see nothing. With two of these on, "outline" goes first
+//                always. The outline is for the players, so nobody can listen in on a scene without them knowing. It has no
+//                name above it, and their heroes see nothing. With two of these on, "outline" goes first
 //     only_slow  true: it hides them while they stand or walk, and stops while they run (Chameleon)
 //     in_fight   empty when fights use it, otherwise the sentence to show during one
 //   skills[]    {key, name, bonus}: only the ones this hero may roll
