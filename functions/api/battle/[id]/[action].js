@@ -16,9 +16,11 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              Going for a bystander takes "deliberate":true. Without it the answer is 409 with "needs":"deliberate" and
 //              "targets":[ids], and nothing has happened: ask whether they're sure, then send the same attack with it.
 //              The attack or miss line says "deliberate":true too. A hurt bystander's down line always says who did it
-//              ("by") and with what ("attack"), and "deliberate":true when it was on purpose. A stray shot or a blast
-//              that catches one isn't, unless there's nobody else in the fight to aim at.
+//              ("by") and with what ("attack"), and "deliberate":true when it was on purpose. A stray shot isn't.
 //   area       {"attack":"a2","center":"thug_1"} or {"at":[east_m,north_m]}; add "confirm":true to fire (without it you get a preview)
+//              A blast that catches bystanders and no enemy still standing is meant for them: the preview has
+//              "needs":"deliberate", and firing it takes "deliberate":true like an attack on one. With an enemy in it
+//              (or the other player, in a fight between players), whoever else it catches is an accident.
 //              A blast is a ball, so height counts. For a spot higher or lower than the hero stands, send
 //              {"at":[east_m,north_m,up_m]} (up_m below zero is down); with two numbers it's centred at the hero's height.
 //   activate   {"power":"a3"} or {"power":"d0"}  switch on a power with Activation (a move action or the standard action,
