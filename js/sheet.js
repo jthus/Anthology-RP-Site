@@ -230,16 +230,16 @@
     function hasMod(pw, n) { return (pw.mods || []).some(function (x) { return x.n === n; }); }
 
     /* powers */
-    var powers = (ch.powers || []).map(function (pw) {
-      var cat = pIx[pw.n];
-      if (!cat) return { pw: pw, cost: 0, missing: true };
+    var powers = (ch.powers || []).map(function (pw, j) {
+      var cat = pIx[pw.n], id = String(pw.id || 'i' + j);                // the same id the builders use (lib/builder.js)
+      if (!cat) return { pw: pw, id: id, cost: 0, missing: true };
       var pr = pricePower(pw, cat, mIx, base), r = num(pw.r, 1), m = powerModel(cat), label = pw.name || pw.n;
       if (pw.n === 'Enhanced Trait' && pw.trait) {
         var t = pw.trait.split(':');
         if (t[0] === 'ab' && eff[t[1]] !== undefined) eff[t[1]] += r;
         else if (t[0] === 'def' && defBonus[t[1]] !== undefined) {
           defBonus[t[1]] += r;
-          defParts.push({ name: label, power: pw.n, def: t[1], r: r, prot: false, imp: t[1] === 'tough' && hasMod(pw, 'Impervious'), mods: pw.mods || [] });
+          defParts.push({ id: id, name: label, power: pw.n, def: t[1], r: r, prot: false, imp: t[1] === 'tough' && hasMod(pw, 'Impervious'), mods: pw.mods || [] });
         }
         // The skill's whole name, which for Close Combat, Ranged Combat and Expertise has its own colon ("Close Combat: Swords").
         else if (t[0] === 'sk') { var sk = pw.trait.slice(3); skBonus[sk] = (skBonus[sk] || 0) + r; }
@@ -254,12 +254,12 @@
       if (BODY_POWERS[pw.n]) { eff.str += r; eff.sta += r; if (pw.n === 'Growth') { defBonus.dodge -= Math.ceil(r / 2); defBonus.parry -= Math.ceil(r / 2); stealthMod -= r; } }
       if (TOUGH_POWERS[pw.n]) {
         prot += r;
-        defParts.push({ name: label, power: pw.n, def: 'tough', r: r, prot: true, imp: !!IMPERVIOUS_POWERS[pw.n] || hasMod(pw, 'Impervious'), mods: pw.mods || [] });
+        defParts.push({ id: id, name: label, power: pw.n, def: 'tough', r: r, prot: true, imp: !!IMPERVIOUS_POWERS[pw.n] || hasMod(pw, 'Impervious'), mods: pw.mods || [] });
       }
       if (m.kind === 'form' && !num(pw.formPts)) issue('todo', 'powers', (pw.name || pw.n) + ': add up the points of the powers in your form.');
       var def = ranks[pw.n], max = def && def.max ? def.max : def && def.steps ? def.steps[def.steps.length - 1] : 20;
       if (m.kind !== 'total' && m.kind !== 'form' && r > max) issue('err', 'powers', (pw.name || pw.n) + ' only goes up to rank ' + max + '.', 'max');
-      return { pw: pw, cat: cat, cost: pr.cost, per: pr.per, model: m };
+      return { pw: pw, id: id, cat: cat, cost: pr.cost, per: pr.per, model: m };
     });
 
     /* gear */
@@ -379,7 +379,7 @@
       var hit = 0;
       if (mods['Accurate']) hit += 2 * Math.max(1, num(mods['Accurate'].c, 1));
       if (mods['Inaccurate']) hit -= 2 * Math.max(1, num(mods['Inaccurate'].c, 1));
-      addAttack({ name: pw.name || pw.n, power: pw.n, eff: pw.n, r: Math.max(1, num(pw.r, 1)), str: str, ranged: ranged, noRoll: perception || area || pw.n === 'Energy Aura', area: area, hit: hit, spec: pw.spec || '', resist: res, dmg: dmg, step: 'powers' });
+      addAttack({ id: p.id, name: pw.name || pw.n, power: pw.n, eff: pw.n, r: Math.max(1, num(pw.r, 1)), str: str, ranged: ranged, noRoll: perception || area || pw.n === 'Energy Aura', area: area, hit: hit, spec: pw.spec || '', resist: res, dmg: dmg, step: 'powers' });
     });
     gearAtk.forEach(function (g) { g.step = 'gear'; g.spec = (ch.gearSpec || {})[g.item] || ''; addAttack(g); });
     if (icAdv && !attacks.some(function (a) { return a.name === icAtk; })) issue('todo', 'adv', 'Improved Critical: choose which attack it’s for.');

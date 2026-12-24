@@ -1,7 +1,7 @@
 import { json, fail, requireUser, loadChar, withServerFacts, SHEET, isEnded, charName } from '../../../../lib/server.js';
 import { rulesFor, loadoutOf, wearing } from '../../../../lib/gear.js';
 import { heldBy } from '../../../../lib/grow-db.js';
-import { B, activeFightOf } from '../../../../lib/battle-db.js';
+import { B, activeFightOf, injuryNow } from '../../../../lib/battle-db.js';
 
 const signed = n => (n >= 0 ? '+' : '−') + Math.abs(n);
 
@@ -26,8 +26,7 @@ export async function onRequestGet({ request, env, params }) {
   });
 
   // What they still carry from their last fight, after the rest they have had since.
-  let inj = null;
-  if (row.injury) { try { inj = B.heal(JSON.parse(row.injury), (Date.now() - (row.injury_at || 0)) / 60000); } catch { inj = null; } }
+  const inj = injuryNow(row);
   let death = null; try { death = row.fight_death ? JSON.parse(row.fight_death) : null; } catch { death = null; }
   const state = isEnded(row) ? row.status
     : death ? (death.state === 'dead' ? 'dead' : 'dying')

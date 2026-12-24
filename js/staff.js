@@ -40,7 +40,7 @@ const NERVE = {
   breaks: ['May run', 'Once half its side or its leader is down, it rolls Will against 10 each turn. If it fails, it runs and counts as beaten.'],
   holds: ['Never runs', 'Fights to the end.']
 }
-const RESULT = { stopped: 'Heroes won', escaped: 'Heroes left', heroes_down: 'Heroes fell', pvp: 'PvP settled', aborted: 'Called off', staff_ended: 'Ended by staff' }
+const RESULT = { stopped: 'Heroes won', escaped: 'Heroes left', heroes_down: 'Heroes fell', pvp: 'PvP settled', bystanders: 'Bystanders attacked', aborted: 'Called off', staff_ended: 'Ended by staff' }
 const SOURCE = { game: 'Game crime', staff: 'Staff', pvp: 'PvP' }
 const RANGES = [['close', 'Close'], ['ranged', 'Ranged'], ['area', 'Area'], ['perception', 'Perception']]
 const TONE = { Dead: 'r', Dying: 'r', Down: 'r', Staggered: 'y', Held: 'y', Leaving: 'y', 'Got clear': 'g', Joining: 'b' }
@@ -484,7 +484,7 @@ function fightPanel() {
     const t = f.tally
     return '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(RESULT[f.result] || 'Over') + '<span>' + esc((SOURCE[f.source] || f.source) + (f.zone ? ' · zone ' + f.zone : '') + ' · ended ' + when(f.ended_at)) + '</span></div>' +
       '<div class=sd-name>' + esc(f.name || 'A fight') + '</div></div>' +
-      (t ? '<div class=sd-tiles>' + tile('Bystanders safe', t.safe) + tile('Got clear', t.clear) + tile('Hurt', t.hurt, t.hurt ? 'bad' : '') + tile('Ended by', esc(f.ended_by === 'game' ? 'the game' : f.ended_by && me && f.ended_by === me.steamid ? 'you' : f.ended_by ? 'staff' : 'the fight')) + '</div>' : '') + '</div>'
+      (t ? '<div class=sd-tiles>' + tile('Bystanders safe', t.safe) + tile('Got clear', t.clear) + tile('Hurt', t.hurt, t.hurt ? 'bad' : '') + (t.attackers ? tile('Hurt on purpose', t.attacked, t.attacked ? 'bad' : '') + tile('Attacked by', t.attackers.map(esc).join(', ')) : '') + tile('Ended by', esc(f.ended_by === 'game' ? 'the game' : f.ended_by && me && f.ended_by === me.steamid ? 'you' : f.ended_by ? 'staff' : 'the fight')) + '</div>' : '') + '</div>'
   }
   const f = fights.running.find(x => x.id === id)
   if (!f) return empty('That fight is over', 'It’s under Ended on the left now.')

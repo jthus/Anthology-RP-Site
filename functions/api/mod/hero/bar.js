@@ -1,0 +1,29 @@
+import { modKey, json, fail, STEAMID } from '../../../../lib/battle-db.js';
+import { barsOf, MOST } from '../../../../lib/hero-bar.js';
+
+// What these heroes can use when they aren't in a fight, for the bar at the bottom of the game's screen:
+// GET /api/mod/hero/bar?steamids=7656...,7656...  ->  {"bars": {"7656...": {...}}}
+//   hero, injury, heroPoints, luck, attacks[], moves[], powers[], heals[], treatment   the same shapes as "you" in a fight's view
+//   everyday[]  every power that isn't an attack, in the order to show them:
+//     key        the same key as in moves[], powers[] or heals[] if it is in one of those. It follows the order on the sheet,
+//                so it can change when the sheet does. id is the power's own and never changes.
+//     group      1a always on, 1b goes off when they're hit, 2a getting around, 2b body, 2c hidden, 2d talking and sensing far
+//                away, 2e takes on a form, 3 a place or a thing, 4 Healing, 5 Mind Reading
+//     target     none, self, person, place or thing. or_self: a person, or the hero themself.
+//     reach_m    how close they have to be, or how far one leap or teleport goes. null: as far as they can see.
+//     on         how it starts out (true or false). null: there is no switch, it's used once each time.
+//     ready, why, short   whether it can be used now, and what stops it: a sentence, and the same in 25 letters
+//     settles    1: tell POST /api/mod/hero/use when it's used, the site has something to roll or take off for it
+//     look       the player's own words for what it looks like
+//     in_fight   empty when fights use it, otherwise the sentence to show during one
+//   skills[]    {key, name, bonus}: only the ones this hero may roll
+// A hero who can't do anything right now has "why" (a sentence to show) instead, with "down": true and their injury when
+// they are out cold, dying or dead.
+export async function onRequestGet({ request, env }) {
+  const bad = modKey(request, env); if (bad) return bad;
+  const ids = [...new Set((new URL(request.url).searchParams.get('steamids') || '').split(',').map(s => s.trim()).filter(Boolean))];
+  if (!ids.length) return fail(400, 'Send ?steamids=7656...,7656...');
+  if (!ids.every(x => STEAMID.test(x))) return fail(400, 'Every steamid must be a SteamID64.');
+  if (ids.length > MOST) return fail(400, 'Ask for ' + MOST + ' heroes at most in one call.');
+  return json({ bars: await barsOf(env, ids) });
+}

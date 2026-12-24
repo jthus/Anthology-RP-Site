@@ -13,6 +13,11 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              When there is something to decide, the free attack is held open instead: turn.takedown names the
 //              attack, and the same action with that attack and another minion takes it, though turn.standard is
 //              false. At rank 2 the hero may walk up to them first. end-turn gives it up.
+//              Going for a bystander takes "deliberate":true. Without it the answer is 409 with "needs":"deliberate" and
+//              "targets":[ids], and nothing has happened: ask whether they're sure, then send the same attack with it.
+//              The attack or miss line says "deliberate":true too. A hurt bystander's down line always says who did it
+//              ("by") and with what ("attack"), and "deliberate":true when it was on purpose. A stray shot or a blast
+//              that catches one isn't, unless there's nobody else in the fight to aim at.
 //   area       {"attack":"a2","center":"thug_1"} or {"at":[east_m,north_m]}; add "confirm":true to fire (without it you get a preview)
 //              A blast is a ball, so height counts. For a spot higher or lower than the hero stands, send
 //              {"at":[east_m,north_m,up_m]} (up_m below zero is down); with two numbers it's centred at the hero's height.

@@ -1,7 +1,10 @@
-import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, mergePos, context, sweepStale } from '../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, switchedOn, mergePos, context, sweepStale } from '../../../../lib/battle-db.js';
 
 // The game server starts a fight itself: a crime it made up ("game"), or a PvP challenge both players accepted ("pvp").
-// players: ["7656..."] or [{"steamid":"7656...","pos":[x,y,z]}]. npcs: [{"id","npc","kind","name","pos"}].
+// players: ["7656..."] or [{"steamid":"7656...","pos":[x,y,z],"on":["<power id>"]}]. on: the powers they already have
+// switched on (ids from GET /api/mod/hero/bar), so somebody in the air stays there. npcs: [{"id","npc","kind","name","pos"}].
+// A game fight with only bystanders in it is heroes going for them on purpose. It needs "deliberate":true; without it the
+// answer is 409 with "needs":"deliberate", and the game asks whether they're sure.
 export async function onRequestPost({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;
   const b = await readJson(request);
@@ -9,11 +12,13 @@ export async function onRequestPost({ request, env }) {
   const source = b.source;
   if (source !== 'game' && source !== 'pvp') return fail(400, 'source must be "game" or "pvp". Staff fights start through /api/mod/battle/enter.');
   const people = (Array.isArray(b.players) ? b.players : []).slice(0, 12)
-    .map(p => typeof p === 'object' && p ? { sid: String(p.steamid || ''), pos: p.pos } : { sid: String(p), pos: null });
+    .map(p => typeof p === 'object' && p ? { sid: String(p.steamid || ''), pos: p.pos, on: switchedOn(p.on) } : { sid: String(p), pos: null, on: [] });
   const npcs = (Array.isArray(b.npcs) ? b.npcs : []).slice(0, 60).filter(n => n && typeof n === 'object');
   if (source === 'pvp' && npcs.length) return fail(400, 'A PvP fight has no NPCs or bystanders.');
   if (source === 'pvp' && people.length < 2) return fail(400, 'A PvP fight needs at least two players.');
-  if (source === 'game' && !npcs.some(n => n.kind !== 'bystander')) return fail(400, 'A crime needs at least one enemy.');
+  if (source === 'game' && !npcs.length) return fail(400, 'A crime needs at least one enemy.');
+  const prey = source === 'game' && npcs.every(n => n.kind === 'bystander');
+  if (prey && b.deliberate !== true) return fail(409, 'Only bystanders are here. Attack them anyway?', { needs: 'deliberate', targets: npcs.map(n => String(n.id || '')).filter(Boolean) });
   // A fight the game server walked away from (crash, restart) would otherwise keep its players "in a fight".
   await sweepStale(env);
 
@@ -25,7 +30,7 @@ export async function onRequestPost({ request, env }) {
     if (seen.has(p.sid)) continue;
     seen.add(p.sid);
     if (await activeFightOf(env, p.sid)) { skipped.push({ steamid: p.sid, reason: 'Already in a fight.' }); continue; }
-    const pa = await playerActor(env, p.sid);
+    const pa = await playerActor(env, p.sid, { on: p.on });
     if (pa.error) { skipped.push({ steamid: p.sid, reason: pa.error }); continue; }
     actors.push(pa.actor);
     if (p.pos) pos[p.sid] = p.pos;
@@ -52,7 +57,7 @@ export async function onRequestPost({ request, env }) {
     : null;
   const st = B.newFight({
     id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64),
-    name: String(b.name || (source === 'pvp' ? 'A fight' : 'A crime')).slice(0, 80), policy, actors
+    name: String(b.name || (source === 'pvp' ? 'A fight' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey
   }, context(pos));
   await createBattle(env, st, { scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });
   return json({
