@@ -21,13 +21,27 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         Going there to look is an ordinary "move". "left" {actor,why:"hidden"} is a hero who got away
 //                         unseen. "attack", "miss" and "dive" (whoever a blast caught) say "off_guard":true when it came
 //                         from somebody they hadn't found.
+//                         Attacks that leave a condition instead of an injury (what each one is: /api/battle/:id/:action):
+//                         "afflict" {actor,target,attack,ok,degrees,conditions,sense} the roll against it, ok true when it did
+//                         nothing. conditions are the keys the step comes to ("stunned", "immobile"...), or the sense it
+//                         dulls is in sense and degrees says how far (3: gone). why "friend": a teammate let go at once.
+//                         "shake_off" {target,attack,ok} ok true: it's gone, and why says how: "resisted" (their own roll),
+//                         "wears_off", "hero" (a Hero Point), "threat", "shaken", "treatment" or "healing", with actor the one
+//                         who helped. ok false: the roll failed, and degrees, conditions and sense say where that leaves them.
+//                         "down" with why "asleep", "incapacitated", "paralyzed", "unaware" or "controlled": out of the fight
+//                         and not hurt, by whom in by. "up" with why: they're back (they get up from the ground).
+//                         "lost_turn" {actor,attack,by,conditions} a turn that goes by; "turn" has "lost":true then.
+//                         "turned" {actor,by} an enemy does a hero's bidding from here on and goes for its own side, or a
+//                         bystander stands and waits for them; "waits" {actor} an enemy like that has nobody left to go for.
 //   GET  views?since=N    every player's window in one answer: {"rev","seq","more","views":{"<steamid>":{"fight","log"}}}
 //                         Each piece is exactly what GET /api/battle/current?since=N gives that player. Ask again
 //                         only when events says rev has moved. Send back "seq" as the next since; "more" means
 //                         there are log lines past this page, so ask once more.
 //   GET  roster           everyone in the fight, their state and last position. "hidden": how a hero looks to the others who
 //                         may still see them, "outline" or "hazy" (null: plainly). Somebody whose own senses show them
-//                         plainly has no "hidden" on them in their view.
+//                         plainly has no "hidden" on them in their view. "conditions": the keys of what's on them, for a
+//                         look or a sign ("stunned", "immobile", "sight 3" for blind). "out": why somebody down isn't hurt
+//                         ("asleep"...), or null. "turned": the hero an enemy is doing the bidding of, or null.
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
 //   POST positions        {"pos":{"<id>":[x,y,z]},"climbing":["<id>"]}  where people stand now (Unreal cm, +X north, +Y
 //                         east); any or all of them. climbing (optional): the heroes in pos who are on a wall or a ceiling

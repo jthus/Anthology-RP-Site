@@ -6,6 +6,8 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              several targets: {"attack":"a1","targets":["gunman_1","gunman_2"]} if the attack has spray (Multiattack:
 //              one roll each, −1 per target to every roll) or split_max (Split: one roll, the rank shared out;
 //              "split":[3,2] says how, or it's shared evenly). An attack with both takes "mode":"split" or "spray".
+//              "routine":true takes one attack without a roll, the die counting as 10: against a minion, or against
+//              somebody who can't defend themselves (near[].helpless). It can't be a critical hit then.
 //              An attack with "full_turn":true (the Increased Action flaw) takes the move as well as the standard
 //              action, so it is refused once the hero has moved or when they have only one action. Same for heals.
 //              Takedown plays by itself: a hit that drops a minion goes on to the next one, and each extra attack
@@ -49,20 +51,44 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              "rerolls" a roll that fails waits as a "check" prompt of kind "pull" or "talk".
 //   recover    {}  once a fight, catch your breath: your worst injury goes ({"what":"fatigue"} takes a level of
 //              fatigue off instead), and Dodge and Parry are 2 better until your next turn
+//              {"what":"resist","effect":"<id from you.conditions>"}  use it for another roll against that instead. With
+//              "effort":true it is Extra Effort: no action, and catching your breath is kept for later
 //   heal       {"power":"h0","target":"<id>"}  a Healing power from you.heals on a hero or a hurt bystander
 //              (no target: yourself). The standard action and a check against 10; each degree lifts one injury,
 //              worst first, and the first makes the dying stable. A check that fails leaves that power waiting
 //              (wait_rounds) unless "effort":true pays Extra Effort. Touch range unless the power says otherwise.
 //   treat      {"target":"<id>","do":"stabilize"|"revive"}  first aid, if you.treatment is set: the standard action
 //              and a check against 15, in touch range, on another hero. stabilize stops someone dying; revive
-//              brings round someone knocked out (they wake Staggered) or clears Dazed. Without "do": what they need.
-//   hero-recover {"what":"dazed"|"fatigue"}  spend a Hero Point to shake off Dazed or one level of fatigue at
-//              once. No action, and it works off your turn too.
+//              brings round someone knocked out (they wake Staggered), clears Dazed or Stunned, or brings somebody out of
+//              the third step of an attack that doesn't injure (near[].aid.treat_dc). Without "do": what they need.
+//   wake       {"target":"<id>"}  shake a hero or a bystander who is asleep or entranced out of it: the standard action, in
+//              reach (2.5 m), no roll. near[].aid.wake (bystanders: radar[].aid.wake) says who it works on
+//   hero-recover {"what":"stunned"|"dazed"|"fatigue"}  spend a Hero Point to shake that off at once (one level of
+//              fatigue). No action, and it works off your turn too. you.shake_off lists what there is.
 //   on-hand {"item":"s0"}  spend a Hero Point to have a piece of gear you left stowed on hand for the rest of
 //              the fight (the view's you.stowed lists them). No action. Its attacks join you.attacks.
 // A Scorpion Stinger hit also poisons: Fortitude, rolled by the site, with "poison" and "poison_fades" lines. When the
 // hero's own roll fails and they can pay for a reroll, it waits as a "check" prompt of kind "poison". you.weakened
 // lists the abilities it has lowered.
+// Attacks that leave a condition instead of an injury (Affliction, Dazzle, Snare, Sleep, Mind Control and the like, and pepper
+// spray, stun gun, Taser and Bolas) are used with "attack" and "area" like the others. In you.attacks they have effect:
+//   {resist, later, sense, builds, dc, steps[{name,conditions}]}. Whoever is hit rolls resist against dc, and how badly that
+//   fails is the step they're on. later: what they shake it off with at the end of each of their turns, or null when they
+//   have to break loose. sense: "sight", "hear" or "smell" when it takes that away. builds: "cumulative", another hit adds to
+//   the step, "progressive", every failed roll to shake it off does, or null.
+// The answer has effect {ok, degrees, conditions, name} where another attack has the injury; ok true: it did nothing. Or
+//   {"pending":true,"prompt"}: the other player may still roll again, a prompt of type "check" and kind "resist" with defense, from,
+//   attack, stakes {step,name,conditions,sense} (what this roll leaves them with) and again (true: a roll to shake one off).
+// you.conditions: what the hero is under, {id, attack, name, by, by_name, step, steps, says, conditions, sense, worsens,
+//   rounds_left, roll}. says has the words ("Stunned", "Nearly blind"). roll {name,bonus,dc} comes at the end of each of their
+//   turns; a third step has none and wears off by itself in rounds_left. you.helpless: hitting them takes no roll ("routine").
+// turn.lost: they lose this turn (Stunned, or following orders in a duel), and it passes by itself. With a Hero Point in hand a
+//   prompt of type "stunned" comes first: reroll spends it and the turn is theirs, accept lets the turn go. turn.stuck: the name
+//   of what holds them where they are (walk_m 0; leaps and teleports are refused too).
+// near[] and radar[]: conditions, the keys of what's on somebody ("stunned", "immobile"; a sense and how far gone it is: "sight 3");
+//   helpless; turned, the hero an enemy is doing the bidding of. near[].out {why, rounds_left}: down without being hurt, why
+//   "asleep", "incapacitated", "paralyzed", "unaware" or "controlled". Attacks can't aim at them. aid {wake, treat_dc, heal_dc}:
+//   what would help them, on other heroes in near and on bystanders in radar. bystanders.out: those not hurt, only out like that.
 // Luck (you.luck: left, max, ready, back_at) comes back a day after the first of it was used.
 // Hero Points on your own rolls: send "rerolls":true with every action if the game can show the offer, and with
 // /api/mod/battle/start and /enter, so that rolls before a player's first action can wait as well. Then
