@@ -16,10 +16,11 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         "hidden" {actor} the enemies have lost this hero, or never noticed them come in.
 //                         "found" {actor,target,why} actor knows where target is: "ears", "smell", "heat", or "all" for one
 //                         that nothing hides from. With the hero themself as actor: "attack", they gave themself away, or
-//                         "moved", they went too fast for Chameleon. "search" {actor,why} an enemy listens or goes looking
-//                         and finds nobody; why "blast" when it fires at the place where they were last. "left"
-//                         {actor,why:"hidden"} is a hero who got away unseen. "attack", "miss" and "dive" (whoever a blast
-//                         caught) say "off_guard":true when it came from somebody they hadn't found.
+//                         "moved", they went too fast for Chameleon. "search" {actor,why} an enemy listens and hears
+//                         nobody; why "blast" when it fires at the place where they were last (an "area" line follows).
+//                         Going there to look is an ordinary "move". "left" {actor,why:"hidden"} is a hero who got away
+//                         unseen. "attack", "miss" and "dive" (whoever a blast caught) say "off_guard":true when it came
+//                         from somebody they hadn't found.
 //   GET  views?since=N    every player's window in one answer: {"rev","seq","more","views":{"<steamid>":{"fight","log"}}}
 //                         Each piece is exactly what GET /api/battle/current?since=N gives that player. Ask again
 //                         only when events says rev has moved. Send back "seq" as the next since; "more" means
