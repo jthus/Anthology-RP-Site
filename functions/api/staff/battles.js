@@ -86,7 +86,8 @@ function stateOf(a) {
   if (a.fled) return 'Running';
   if (a.kind === 'bystander' && a.mood) return a.mood === 'run' ? 'Running' : a.mood === 'freeze' ? 'Frozen' : 'Fighting back';
   if (a.leaving) return 'Leaving';
-  if (j.staggered) return 'Staggered';
-  if (j.bruises) return 'Bruised ' + j.bruises;
-  return 'Up';
+  const lost = a.hid && !a.hid.known;                    // a power hides them, and the enemies don't know where they are
+  if (j.staggered) return 'Staggered' + (lost ? ', hidden' : '');
+  if (j.bruises) return 'Bruised ' + j.bruises + (lost ? ', hidden' : '');
+  return lost ? 'Hidden' : 'Up';
 }

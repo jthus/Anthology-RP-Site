@@ -133,8 +133,10 @@ function activePanel(c, d, g) {
   let art = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(story.art || '') ? '<img alt="Portrait of ' + esc(c.name) + '" src="' + story.art + '">' : '<div class="ph">' + ink('mask') + '</div>'
   let sub = [id.hero && id.name, id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')
   let check = (c.issues || []).find(x => x.lvl !== 'warn'), playing = c.status === 'approved' && g
+  // (a power with a set price has no rank to show)
+  let rank = p => { let x = obj(rules.powers, p.n); return p.n + (x && ['total', 'form'].includes(S.powerModel(x).kind) ? '' : ' ' + p.r) }
   let facts = '<div class="facts">' + (playing ? '' : '<div><small>Points</small><p>' + c.spent + ' of ' + c.budget + ' spent</p></div><div><small>Motivation</small><p>' + esc((story.motivation && story.motivation.n) || 'Not chosen yet') + '</p></div>') +
-    '<div class="wide"><small>Powers</small><p>' + (pw.length ? esc(pw.map(p => (p.name ? p.name + ' (' + p.n + ' ' + p.r + ')' : p.n + ' ' + p.r)).join(' · ')) : 'None yet') + '</p></div>' +
+    '<div class="wide"><small>Powers</small><p>' + (pw.length ? esc(pw.map(p => (p.name ? p.name + ' (' + rank(p) + ')' : rank(p))).join(' · ')) : 'None yet') + '</p></div>' +
     (playing && g.change && g.change.state === 'back' ? '<div class="wide flag"><small>Staff sent your change back</small><p>' + esc(g.change.note) + '</p></div>' : '') +
     (c.status === 'approved' ? '<div class="wide"><small>Hero Points</small><p>' + c.hero_points + ' of 3.<span class="more"> Stop a real threat with no bystander hurt, or get knocked out by one, to earn another. Once a day at most.</span></p></div>' : '') +
     (c.status === 'changes' && c.staff_note ? '<div class="wide flag"><small>Staff</small><p>' + esc(c.staff_note) + '</p></div>' :
@@ -378,7 +380,7 @@ function textInput(label, k, long = false) {
   if (k.startsWith('adv/')) {
     let n = ch.adv[+name].n
     let skills = rules.skills.map(x => x.n)
-    opts = ({ 'Improved Critical': cs.attacks.map(x => x.name), 'Precise Attack': ['Close • cover', 'Close • concealment', 'Ranged • cover', 'Ranged • concealment'], 'Skill Mastery': skills, 'Fascinate': skills, 'Ultimate Effort': [...skills, ...cs.attacks.map(x => x.name)], 'Daze': ['Deception', 'Intimidation'], 'Favored Environment': ['Urban', 'Underwater', 'Airborne', 'Underground'], 'Benefit': ['Wealth', 'Status', 'Security clearance', 'Alternate identity'] })[n]
+    opts = ({ 'Improved Critical': cs.attacks.map(x => x.name), 'Skill Mastery': skills, 'Fascinate': skills, 'Ultimate Effort': [...skills, ...cs.attacks.map(x => x.name)], 'Daze': ['Deception', 'Intimidation'], 'Favored Environment': ['Urban', 'Underwater', 'Airborne', 'Underground'], 'Benefit': ['Wealth', 'Status', 'Security clearance', 'Alternate identity'] })[n]
     if (opts) label = n === 'Improved Critical' ? 'Attack' : n === 'Favored Environment' ? 'Environment' : 'Choose or type a detail'
   }
   const attrs = ' data-path="' + k + '" autocomplete="off" placeholder="' + esc(hints[name] || hints[k] || (opts ? 'Choose or type your own' : '')) + '"'
@@ -458,11 +460,12 @@ function powerRow(x, i, p) {
   let m = S.powerModel(x)
   if (!p) return row(x.n, x.d, x.tag + ' · ' + x.cost, btn('Add +', 'add:' + i), false, detailPower(x, i), '', S.powerNote(x.n))
   let j = ch.powers.indexOf(p), pre = 'powers/' + j + '/', fixed = ['form', 'total'].includes(m.kind), max = rankMax(x.n), c = cs.powers[j]
-  let extra = fixed ? '' : '<p>' + esc(rankInfo(x.n, p.r)) + '</p>'
+  let extra = fixed ? '' : '<p>' + esc(S.byPicks(x.n) ? S.pickSays(p) : rankInfo(x.n, p.r)) + '</p>'
   if (m.prMax && !m.byStr) extra += select('Choose the listed tier', pre + 'pr', Array.from({ length: m.prMax - m.prMin + 1 }, (_, k) => [k + m.prMin, (k + m.prMin) + ' PP / rank']), p.pr)
-  if (m.totals?.length > 1) extra += select('Version', pre + 'tot', m.totals.map(t => [t, t + ' PP']), p.tot)
+  if (m.totals?.length > 1) extra += select('Version', pre + 'tot', m.totals.map(t => [t, S.versionName(x.n, t)]), p.tot)
   if (m.kind === 'trait') extra += select('Boosted trait', pre + 'trait', [['', 'Select a trait'], ...traits, ...ch.spec.filter(a => a.s).map(a => ['sk:' + a.n + ': ' + a.s, a.n + ': ' + a.s])], p.trait)
   if (m.kind === 'form') extra += '<div class="pair"><label>Points in the powers of this form<input type=number data-num min=0 max=150 data-path="' + pre + 'formPts" value="' + (+p.formPts || 0) + '"></label>' + select('Changing takes', pre + 'act', [['move', 'A move action (−1)'], ['std', 'Your standard action (−2)']], p.act === 'std' ? 'std' : 'move') + '</div>'
+  if (S.byPicks(x.n)) extra += picks(p, j, pre)
   if (x.n === 'Scorpion Stinger') extra += select('The poison weakens', pre + 'weak', [['', 'Choose an ability'], ...S.ABIL.map(b => [b[0], b[1]])], p.weak || '')
   if (x.n === 'Damage') extra += select('Strength', pre + 'str', [['true', 'Add Strength'], ['false', 'Standalone damage']], p.str !== false)
   let atk = cs.attacks.find(a => a.power === x.n && a.name === (p.name || p.n))
@@ -471,7 +474,21 @@ function powerRow(x, i, p) {
   extra += '<div class="pair">' + textInput('Power name (optional)', pre + 'name') + textInput('What it looks like', pre + 'look') + '</div>'
   extra += '<label>Extras & flaws<select data-mod="' + j + '"><option value="">Add a modifier…</option>' + rules.mods.map((v, k) => obj(p.mods, v.n) || fixed && S.modModel(v).per === 'rank' ? '' : '<option value="' + k + '">' + esc(v.n + ' · ' + v.cost + (/^Fights don|fights can/.test(S.modNote(p, { n: v.n, v: 1 }, x)) ? ' · not in fights yet' : '')) + '</option>').join('') + '</select></label>'
   p.mods.forEach((a, k) => { let md = obj(rules.mods, a.n); if (!md) return; let mm = S.modModel(md); extra += '<div class=modrow><b>' + esc(md.n + ' · ' + md.cost) + '</b>' + (mm.opts.length > 1 ? select('Magnitude', pre + 'mods/' + k + '/v', mm.opts, a.v) : '') + (mm.each ? knob('mod:' + j + ':' + k, a.c || 1, 1) : '') + modPick(a, pre + 'mods/' + k + '/') + btn('Remove', 'removeMod:' + j + ':' + k) + '<p>' + esc(md.d) + '</p>' + idle(S.modNote(p, a, x)) + '</div>' })
-  return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', fixed ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (fixed ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n), S.powerNote(x.n, p))
+  let set = fixed || S.byPicks(x.n)
+  return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', set ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (set ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n), S.powerNote(x.n, p))
+}
+// Concealment and Senses are made of what you pick for them, and their rank follows.
+const ranksOf = n => n + (n === 1 ? ' rank' : ' ranks'), upper = s => s[0].toUpperCase() + s.slice(1)
+function picks(p, j, pre) {
+  if (p.n === 'Concealment') return S.HIDE_FROM.map(k => select(k[1], pre + k[0], [[0, 'Not hidden'], ...k[2].map((l, v) => [v + 1, upper(l[0]) + ' · ' + ranksOf(l[1])])], p[k[0]] || 0)).join('')
+  let list = S.picksOf(p)
+  return '<label>What you can sense<select data-sense="' + j + '"><option value="">Add a sense…</option>' + list.filter(s => !s.now).map(s => '<option value="' + s.k + '">' + esc(s.n + ' · ' + ranksOf(s.ranks)) + '</option>').join('') + '</select></label>' +
+    list.filter(s => s.now).map(s => '<div class=modrow><b>' + esc(s.n) + '</b>' + (s.most > 1 ? knob('sense:' + j + ':' + s.k, s.now, 1, s.most) : '') + btn('Remove', 'removeSense:' + j + ':' + s.k) + '<p>' + esc(s.d) + '</p>' + (s.k === 'other' ? textInput('What it is', pre + 'senseNote') : '') + '</div>').join('')
+}
+// Precise Attack ignores one thing for each rank, and at four ranks everything.
+function preciseSelect(a) {
+  let sets = S.preciseSets(a.r || 1)
+  return sets.length ? select('What it ignores', 'adv/' + ch.adv.indexOf(a) + '/note', [['', 'Choose'], ...sets], sets.includes(a.note) ? a.note : '') : '<p>It ignores cover and concealment with every attack you make.</p>'
 }
 // The two modifiers that need one more choice before a fight can use them.
 function modPick(a, path) {
@@ -498,7 +515,7 @@ function catalog() {
     }
     if (step === 4) {
       let a = adv(n), r = a?.r || 0, eq = n === 'Equipment'
-      return row(n, x.d, eq ? 'Automatic minimum ' + Math.ceil(cs.ep.spent / 5) + ' · ' + cs.ep.have + ' EP available' : (r || 1) + ' PP' + (!r && x.ranked ? ' per rank' : ''), x.ranked || eq ? knob('adv:' + i, r, eq ? Math.ceil(cs.ep.spent / 5) : 0, S.advMax(n, cs.pl) || 20) : btn(a ? 'Remove' : 'Add +', 'up:adv:' + i), !!a, a && !eq ? (n === 'Improved Critical' ? select('With which attack', 'adv/' + ch.adv.indexOf(a) + '/atk', [['', 'Choose an attack'], ...cs.attacks.map(k => [k.name, k.name])], a.atk || '') : '') + textInput('Details (optional)', 'adv/' + ch.adv.indexOf(a) + '/note') : '', '', S.advNote(n))
+      return row(n, x.d, eq ? 'Automatic minimum ' + Math.ceil(cs.ep.spent / 5) + ' · ' + cs.ep.have + ' EP available' : (r || 1) + ' PP' + (!r && x.ranked ? ' per rank' : ''), x.ranked || eq ? knob('adv:' + i, r, eq ? Math.ceil(cs.ep.spent / 5) : 0, S.advMax(n, cs.pl) || 20) : btn(a ? 'Remove' : 'Add +', 'up:adv:' + i), !!a, a && !eq ? (n === 'Improved Critical' ? select('With which attack', 'adv/' + ch.adv.indexOf(a) + '/atk', [['', 'Choose an attack'], ...cs.attacks.map(k => [k.name, k.name])], a.atk || '') : '') + (n === 'Precise Attack' ? preciseSelect(a) : textInput('Details (optional)', 'adv/' + ch.adv.indexOf(a) + '/note')) : '', '', S.advNote(n, a))
     }
     let hit = cs.attacks.find(a => a.item === n), g = selected ? ch.gear.indexOf(selected) : -1, count = ch.gear.filter(y => y.n === n).length
     return row(n, x.d, x.g + ' · ' + x.ep + ' EP' + (selected ? ' · Equipped' + (count > 1 ? ' ×' + count : '') : ' · +' + Math.max(0, Math.ceil((cs.ep.spent + x.ep - cs.ep.have) / 5)) + ' PP'), btn(selected ? 'Remove' : 'Add +', 'gear:' + i), !!selected,
@@ -796,6 +813,7 @@ function addPower(i) {
   if (m.kind === 'total') p.tot = m.totals[0]
   if (m.prMax) p.pr = m.prMin
   if (m.kind === 'form') { p.formPts = 0; p.act = 'move' }
+  S.firstPicks(p)
   ch.powers.push(p)
   return p
 }
@@ -925,6 +943,9 @@ document.addEventListener('change', e => {
   if (b.name === 'shows') { ch.story.shows = b.value; save(); return }
   if (b.dataset.num !== undefined) return render()
   if (b.dataset.special !== undefined) { let j = Number(b.dataset.special); ch.spec[j].custom = b.value === '_custom'; linkSpecial(j, ch.spec[j].custom ? '' : b.value); save(); render(); return }
+  if (b.dataset.sense !== undefined) { if (b.value) { S.setPick(ch.powers[b.dataset.sense], b.value, 1); save(); render() } return }
+  let hide = k && k.match(/^powers\/(\d+)\/(sight|hear|smell)$/)
+  if (hide) { S.setPick(ch.powers[hide[1]], hide[2], +b.value); save(); render(); return }
   if (b.tagName === 'SELECT' && k) { put(k, k.endsWith('/str') ? b.value === 'true' : /\/(tot|pr|v)$/.test(k) ? +b.value : b.value); save(); render(); return }
   if (b.dataset.mod !== undefined && b.value !== '') { let m = rules.mods[b.value]; ch.powers[b.dataset.mod].mods.push({ n: m.n, v: S.modModel(m).opts[0], c: 1, note: '' }); save(); render() }
 })
@@ -976,6 +997,7 @@ document.addEventListener('click', e => {
   if (a === 'add') addPower(i)
   if (a === 'drop') ch.powers.splice(i, 1)
   if (a === 'removeMod') ch.powers[i].mods.splice(j, 1)
+  if (a === 'removeSense') S.setPick(ch.powers[i], j, 0)
   if (a === 'spec') ch.spec.push({ n: rules.skills[i].n, r: 2, s: '' })
   if (a === 'addPerson') ch.story.people.push({ name: '', who: '' })
   if (a === 'delPerson') ch.story.people.splice(i, 1)
@@ -988,6 +1010,7 @@ document.addEventListener('click', e => {
   }
   if (i === 'ab' || i === 'def') ch[i][j] = (ch[i][j] || 0) + delta
   if (i === 'mod') ch.powers[j].mods[k].c = (ch.powers[j].mods[k].c || 1) + delta
+  if (i === 'sense') S.setPick(ch.powers[j], k, (ch.powers[j].senses[k] || 0) + delta)
   if (i === 'power') { let p = ch.powers[j], steps = R[p.n]?.steps; p.r = steps ? (delta > 0 ? steps.find(v => v > p.r) : steps.filter(v => v < p.r).pop()) || p.r : p.r + delta }
   if (i === 'skill') { let n = rules.skills[j].n; ch.sk[n] = (ch.sk[n] || 0) + delta; if (!ch.sk[n]) delete ch.sk[n] }
   if (i === 'specRank') { ch.spec[j].r = (ch.spec[j].r || 0) + delta; if (!ch.spec[j].r) { linkSpecial(j, ''); ch.spec.splice(j, 1) } }

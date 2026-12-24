@@ -28,9 +28,11 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              {"power":"m0"}  switch on a movement power from you.moves: Flight, or any with a flaw that has to be
 //              paid (free unless its "activate" field says "move" or "standard"). A leap or teleport like that is on
 //              for this turn only. One try per power per turn.
+//              {"power":"d1"}  switch on a power that hides you (it has "hides" in you.powers), just as freely
 //              An Unreliable or Check Required power that lasts is rolled for here: the result's "on" says if it worked, and
 //              "rank" at how many ranks.
-//   deactivate {"power":"m0"}  switch a lasting movement power off (free). Stop flying in the air and you fall.
+//   deactivate {"power":"m0"}  switch a lasting movement power off, or one that hides you (free). Stop flying in the air and
+//              you fall.
 //   stand      {}  get up from prone with your move action; {"quick":true} tries Acrobatics against 20 to do it for free
 //              With you.instant_up it is always free and needs no roll.
 //   toughness  {}  roll your Toughness against the hit you just took (or the defense the prompt names)
@@ -83,6 +85,21 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // An Unreliable power that stays on is rolled for when it's switched on, and again just before each of the hero's turns. A
 // question about that comes while turn.id is theirs but turn.you is still false. Their "turn" line follows once it's settled,
 // with flying and fly_m as they are by then, and a "falls" line after it if they were in the air and can't stay there.
+// Hiding. While a power hides the hero (Invisibility, Chameleon, Shimmer, Concealment...) you.hiding is set, and null otherwise:
+//   look       how to draw them, for themself, their friends and the other player in a duel: "outline" or "hazy"
+//   from       what they're hidden from, in words: ["every kind of sight","ordinary hearing"]
+//   known      the enemies know where they are. why: "seen" (it was switched on in front of them), "ears", "smell", "heat",
+//              "all" (nothing hides from that one) or "attack". by: the name of the enemy who found them
+//   until_turn an attack gave them away, or talking somebody down, or pulling a hostage free: the enemies know until the
+//              hero's next turn begins, wherever they go
+//   stealth    what an enemy's Perception has to come to before it hears them. null: known already, or nobody can hear them
+//   quiet_m, quiet_fly_m   on their own turn: how far they can go without hurrying. hurried: they've gone further, which
+//              makes Stealth 5 worse, and Chameleon stops working for as long as they're that far
+//   lose_in_m  on their own turn, while they're known about: how much further before the enemies lose them (0: far enough)
+//   away_in    nobody knows where any hero is: how many more rounds like that until they've got away and the fight is over
+// In near and radar "hidden" is how this player sees another hero, "outline" or "hazy" (missing: plainly), and in near "found"
+// says whether the enemies know where that hero is. "off_guard" on an enemy: "yes", an attack now catches it unaware (toHit
+// counts that already), or "maybe", it gets one chance to hear them coming (toHit is for when it does).
 //   double-move {} give up your standard action for a second move (twice your speed this turn)
 //   end-turn   {}
 // Send "round":N (the fight's round when the player chose) with any of these: if that turn already ended, the

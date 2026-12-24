@@ -105,6 +105,143 @@
     return { cost: Math.max(1, cost), per: per };
   }
 
+  /* ---------- hiding, and what finds it ---------- */
+  // What a power that hides its owner keeps them hidden from, a step at a time: [ranks, words, what]. what says how much of each
+  // sense that many ranks fool, {sight, hear, smell}: 1 the ordinary kind, 2 every kind. hazy: people see them, only not clearly.
+  // blend: it stops while they move fast. A fight (lib/battle.js) and the bar in the game (lib/hero-bar.js) play the steps.
+  var SIGHT = [2, 'ordinary sight', { sight: 1 }], EYES = [4, 'every kind of sight', { sight: 2 }];
+  var HIDES = {
+    'Shimmer': { steps: [SIGHT, EYES], hazy: true }, 'Chameleon': { steps: [SIGHT, EYES], blend: true }, 'Invisibility': { steps: [SIGHT, EYES] },
+    'Unseen & Unheard': { steps: [SIGHT, [3, 'ordinary sight and hearing', { sight: 1, hear: 1 }]] },
+    'Superior Invisibility': { steps: [SIGHT, EYES, [6, 'every kind of sight and hearing', { sight: 2, hear: 2 }]] }
+  };
+  // Concealment hides its owner from what the player picks: [key, name, [[words, ranks] for each level]].
+  var HIDE_FROM = [
+    ['sight', 'Sight', [['ordinary sight', 2], ['every kind of sight', 4]]],
+    ['hear', 'Hearing', [['ordinary hearing', 1], ['every kind of hearing', 2]]],
+    ['smell', 'Smell', [['smell', 2]]]
+  ];
+  // What the Senses power can add: [key, name, ranks, how many times at most, what it does]. The prices are the rulebook's.
+  var SENSES = [
+    ['lowlight', 'Low-light vision', 1, 1, 'Dim light is as good as daylight to you.'],
+    ['dark', 'Darkvision', 2, 1, 'See in complete darkness.'],
+    ['infra', 'Infravision', 1, 1, 'See heat. Someone hidden from ordinary sight still shows up.'],
+    ['ultra', 'Ultravision', 1, 1, 'See ultraviolet light. Starlight is enough, and someone hidden from ordinary sight still shows up.'],
+    ['xray', 'X-ray vision', 4, 1, 'See through walls and whatever else is in the way.'],
+    ['radius', 'All-around sight', 1, 1, 'See behind you as well as in front.'],
+    ['farsight', 'Extended sight', 1, 5, 'See ten times as far, each time you take it.'],
+    ['micro', 'Microscopic vision', 1, 4, 'See dust up close, then cells, then molecules, then atoms.'],
+    ['rapid', 'Rapid sight', 1, 5, 'Read and take things in ten times as fast, each time you take it.'],
+    ['aimhear', 'Accurate hearing', 2, 1, 'Know exactly where a sound comes from. You can fight someone you only hear.'],
+    ['farhear', 'Extended hearing', 1, 5, 'Hear ten times as far, each time you take it.'],
+    ['ultrahear', 'Ultra-hearing', 1, 1, 'Hear dog whistles, ultrasound and other sounds nobody else can.'],
+    ['radio', 'Radio hearing', 1, 1, 'Listen in on radio, television and phone signals.'],
+    ['scent', 'Acute smell', 1, 1, 'Tell people and things apart by scent.'],
+    ['aimsmell', 'Accurate smell', 2, 1, 'Know exactly where a scent comes from. You can fight someone you only smell.'],
+    ['track', 'Tracking', 1, 2, 'Follow a trail with one of your senses. Take it twice to do it at full speed.'],
+    ['danger', 'Danger sense', 1, 1, 'Feel it coming just before something bad happens to you.'],
+    ['detect', 'Detect', 1, 2, 'Sense one kind of thing up close, like metal or mutants. Take it twice to sense it from afar.'],
+    ['aware', 'Awareness', 1, 1, 'Sense it when one kind of power is used near you.'],
+    ['analyze', 'Analytical sense', 1, 2, 'Read exact details with one sense, like what something is made of. Take it twice for all of sight, hearing or smell.'],
+    ['direction', 'Direction sense', 1, 1, 'Always know which way is north, and the way back.'],
+    ['distance', 'Distance sense', 1, 1, 'Judge any distance exactly.'],
+    ['time', 'Time sense', 1, 1, 'Always know what time it is, to the second.'],
+    ['link', 'Communication link', 1, 5, 'Talk mind to mind with one person, however far away. Take it again for another person.'],
+    ['illusion', 'See through illusions', 2, 1, 'One of your senses isn’t fooled by illusions.'],
+    ['reveal', 'See the hidden', 5, 1, 'Nobody can hide from you with a power.'],
+    ['past', 'Postcognition', 4, 1, 'See what happened in a place before you got there.'],
+    ['future', 'Precognition', 4, 1, 'Catch glimpses of what may happen.'],
+    ['other', 'Something else', 1, 20, 'A sense that isn’t listed. Say what it is, and staff check how many ranks it takes.']
+  ];
+  // Powers whose rank is what the player picked for them.
+  function byPicks(n) { return n === 'Concealment' || n === 'Senses'; }
+  function levelOf(v, top) { return Math.max(0, Math.min(top, Math.floor(num(v)))); }
+  // The ranks those picks come to. 0 when nothing is picked yet.
+  function pickRanks(pw) {
+    if (pw.n === 'Concealment') return sum(HIDE_FROM.map(function (k) { var v = levelOf(pw[k[0]], k[2].length); return v ? k[2][v - 1][1] : 0; }));
+    return sum(SENSES.map(function (s) { return s[2] * levelOf((pw.senses || {})[s[0]], s[3]); }));
+  }
+  // Those picks for the builders: [{k, n, d, now, most, says, next, ranks}]. now: how many times it's taken, or how far it goes.
+  // says: what it gives now. next and ranks: what one more would give and cost, 0 ranks when there's no more.
+  function picksOf(pw) {
+    if (pw.n === 'Concealment') return HIDE_FROM.map(function (k) {
+      var v = levelOf(pw[k[0]], k[2].length), had = v ? k[2][v - 1] : ['', 0], more = k[2][v];
+      return { k: k[0], n: k[1], d: '', now: v, most: k[2].length, says: had[0], next: more ? more[0] : '', ranks: more ? more[1] - had[1] : 0 };
+    });
+    return SENSES.map(function (s) {
+      var v = levelOf((pw.senses || {})[s[0]], s[3]);
+      return { k: s[0], n: s[1], d: s[4], now: v, most: s[3], says: v ? s[1] : '', next: v < s[3] ? s[1] : '', ranks: v < s[3] ? s[2] : 0 };
+    });
+  }
+  // Set one of them. The power's rank follows.
+  function setPick(pw, k, v) {
+    var x = picksOf(pw).filter(function (y) { return y.k === k; })[0]; if (!x) return;
+    v = levelOf(v, x.most);
+    if (pw.n === 'Concealment') pw[k] = v;
+    else { pw.senses = Object.assign({}, pw.senses); if (v) pw.senses[k] = v; else delete pw.senses[k]; if (k === 'other' && !v) delete pw.senseNote; }
+    pw.r = Math.max(1, pickRanks(pw));
+  }
+  // One line on what those picks come to.
+  function pickSays(pw) {
+    if (!pickRanks(pw)) return pw.n === 'Concealment' ? 'Choose what it hides you from.' : 'Choose what you can sense.';
+    if (pw.n !== 'Concealment') return pickRanks(pw) + (pickRanks(pw) === 1 ? ' rank' : ' ranks') + ' of extra senses.';
+    var s = hideOf(pw).steps; return 'Hides you from ' + s[s.length - 1][1] + '.';
+  }
+  // What a version of a power is called in a list: its price, and for a hiding power what that price hides them from.
+  function versionName(n, tot) { var h = hideOf({ n: n, tot: tot }); return tot + ' PP' + (h ? ', from ' + h.steps[h.steps.length - 1][1] : ''); }
+  // How a new one starts, before the player picks: Concealment hides from ordinary sight.
+  function firstPicks(pw) { if (pw.n === 'Concealment') setPick(pw, 'sight', 1); else if (pw.n === 'Senses') { pw.senses = {}; pw.r = 1; } return pw; }
+  // What a Concealment hides its owner from. A sheet from before there were picks has only its ranks: sight comes first.
+  function hidFrom(pw) {
+    var p = {}, r = num(pw.r, 1), any = pickRanks(pw) > 0;
+    HIDE_FROM.forEach(function (k) {
+      var v = any ? levelOf(pw[k[0]], k[2].length) : k[2].filter(function (l) { return l[1] <= r; }).length;
+      p[k[0]] = v; if (!any && v) r -= k[2][v - 1][1];
+    });
+    return p;
+  }
+  function listed(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  // The steps of a power that hides its owner (see HIDES), or null for any other power.
+  function hideOf(pw) {
+    if (pw.n !== 'Concealment') return !HIDES[pw.n] ? null : pw.n === 'Invisibility' && num(pw.tot) !== 8 ? { steps: [SIGHT] } : HIDES[pw.n];
+    var p = hidFrom(pw), steps = [], n = 0, words = [], what = {};
+    HIDE_FROM.forEach(function (k) {
+      for (var v = 1; v <= p[k[0]]; v++) {
+        what = Object.assign({}, what); what[k[0]] = v;
+        steps.push([n + k[2][v - 1][1], listed(words.concat(k[2][v - 1][0])), what]);
+      }
+      if (p[k[0]]) { n += k[2][p[k[0]] - 1][1]; words = words.concat(k[2][p[k[0]] - 1][0]); }
+    });
+    return steps.length ? { steps: steps } : null;
+  }
+  // The senses a power gives, in words.
+  function sensesOf(pw) {
+    var got = pw.senses || {};
+    return SENSES.filter(function (s) { return levelOf(got[s[0]], s[3]); }).map(function (s) {
+      var v = levelOf(got[s[0]], s[3]);
+      return s[0] === 'other' ? String(pw.senseNote || '').trim() || 'something else' : s[1].toLowerCase().replace('x-ray', 'X-ray') + (v > 1 ? ' ' + v : '');
+    });
+  }
+  // The senses that show their owner somebody hidden, in a fight against another player.
+  var FINDERS = { infra: 'heat', ultra: 'heat', aimhear: 'ears', aimsmell: 'nose', reveal: 'all' };
+  function findsOf(pw) {
+    var out = {}, got = (pw.n === 'Senses' && pw.senses) || {};
+    Object.keys(FINDERS).forEach(function (k) { if (num(got[k]) > 0) out[FINDERS[k]] = true; });
+    return out;
+  }
+  // Precise Attack: each rank ignores one of these, and four ranks ignore them all. The advantage's note lists the picks.
+  var PRECISE = ['Close • cover', 'Close • concealment', 'Ranged • cover', 'Ranged • concealment'];
+  function preciseOf(a) {
+    var r = Math.max(1, num(a && a.r, 1)), said = String((a && a.note) || '').toLowerCase();
+    return r >= 4 ? PRECISE.slice() : PRECISE.filter(function (p) { return said.indexOf(p.toLowerCase()) >= 0; }).slice(0, r);
+  }
+  // Every way to pick for so many ranks, as the note would say it. Four ranks leave nothing to pick.
+  function preciseSets(r) {
+    var sets = [[]];
+    PRECISE.forEach(function (p) { sets = sets.concat(sets.map(function (s) { return s.concat(p); })); });
+    return r >= 4 ? [] : sets.filter(function (s) { return s.length === r; }).map(function (s) { return s.join(', '); });
+  }
+
   /* ---------- what a fight can't use yet ---------- */
   // Traits the rules give something to do in a fight, that the battler (lib/battle.js) doesn't play yet. Both
   // builders show it beside the trait, so nobody spends points on one unknowingly. It never stops a sheet.
@@ -112,8 +249,8 @@
   // battler learns one, take it off here.
   function names(s) { var o = {}; s.split(', ').forEach(function (n) { o[n] = 1; }); return o; }
   var NOFIGHT = 'Fights can’t use this yet.';
-  var ADV_IDLE = names('Agile Feint, Assessment, Beginner\'s Luck, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Hide in Plain Sight, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Precise Attack, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
-  var POWER_IDLE = names('Affliction, Alternate Form, Appendage Grab, Chameleon, Cold Aura, Concealment, Create, Damage Berserker, Damage Berserker Plus, Dazzle, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Entangle, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Invisibility, Luck Control, Lull, Matter Deflection, Mimic, Mind Control, Mire, Move Object, Movement, Nullify, Paralyzing Bite, Phantom Army of Limbs, Possession, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Screech, Shapeshift, Shimmer, Shrinking, Sleep, Snare, Suffocating Spit, Suffocation, Superior Deflection, Superior Invisibility, Telekinesis, Tongue Snare, Transform, Unseen & Unheard, Variable, Weaken');
+  var ADV_IDLE = names('Agile Feint, Assessment, Beginner\'s Luck, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
+  var POWER_IDLE = names('Affliction, Alternate Form, Appendage Grab, Cold Aura, Create, Damage Berserker, Damage Berserker Plus, Dazzle, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Entangle, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Luck Control, Lull, Matter Deflection, Mimic, Mind Control, Mire, Move Object, Movement, Nullify, Paralyzing Bite, Phantom Army of Limbs, Possession, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Screech, Shapeshift, Shrinking, Sleep, Snare, Suffocating Spit, Suffocation, Superior Deflection, Telekinesis, Tongue Snare, Transform, Variable, Weaken');
   // Extras that come inside a ready-made power (its "Built from" line and price). c: how many, or 'r' for its rank.
   var BUILT_IN = {
     'Acidic Secretions': [{ n: 'Secondary Effect' }], 'Acidic Spit': [{ n: 'Secondary Effect' }], 'Acidic Spray': [{ n: 'Secondary Effect' }],
@@ -135,30 +272,41 @@
   // These belong on an attack. On a power that isn't one they do nothing in a fight.
   var MOD_ATTACK = names('Accurate, Alternate Resistance, Area, Grab-Based, Homing, Impervious, Inaccurate, Increased Range, Multiattack, Penetrating, Reach, Reduced Range, Secondary Effect, Selective, Split');
   var MOVE_LASTS = { 'Speed': 1, 'Super-Speed': 1, 'Flight': 1, 'Swimming': 1, 'Burrowing': 1 }, MOVE_ONCE = { 'Leaping': 1, 'Teleport': 1 };
+  var NEEDS_SWITCH = names('Activation, Attack, Check Required, Concentration, Distracting, Fades, Tiring, Uncontrolled, Unreliable');
   var STOPS = 'With this, fights can’t use the power yet.';
-  function advNote(n) { return ADV_IDLE[n] ? NOFIGHT : ''; }
+  // a: the advantage on the sheet, when it's there already.
+  function advNote(n, a) {
+    if (ADV_IDLE[n]) return NOFIGHT;
+    if (n !== 'Precise Attack' || !a) return '';
+    var on = preciseOf(a);
+    return on.length === 1 && on[0] === 'Close • cover' ? 'Fights have no cover against close attacks yet.' : '';
+  }
   // pw: the power on the sheet, when it's there already.
   function powerNote(n, pw) {
     if (POWER_IDLE[n]) return NOFIGHT;
     if (n === 'Scorpion Stinger' && pw && pw.weak === 'int') return 'In a fight, losing Intellect only makes first aid harder.';
     if (n === 'Scorpion Stinger' && pw && pw.weak === 'pre') return 'In a fight, losing Presence changes almost nothing.';
     if (n === 'Tongue Lash' && !(pw && (pw.mods || []).some(function (m) { return m.n === 'Reach'; }))) return 'It hits at arm’s length until you add the Reach extra: 5 feet for each point.';
+    if (n === 'Concealment' && pw && pickRanks(pw) && !hidFrom(pw).sight) return 'On its own this does nothing in a fight: people can still see you.';
     return '';
   }
   // An extra or flaw on one power. Nothing to add when fights can't use the power at all.
   function modNote(pw, m, cat) {
     var n = m.n, isAtk = !!cat && (cat.c === 'attack' || /Attack/.test(cat.tag));
     if (POWER_IDLE[pw.n] || PARKED[pw.n]) return '';
-    var lasts = !!MOVE_LASTS[pw.n] || !!TOUGH_POWERS[pw.n] || pw.n === 'Enhanced Trait';
+    var hides = !!hideOf(pw), lasts = !!MOVE_LASTS[pw.n] || !!TOUGH_POWERS[pw.n] || pw.n === 'Enhanced Trait' || hides;
+    // Fights have no way to switch extra senses on.
+    if (pw.n === 'Senses') return Object.keys(findsOf(pw)).length && (NEEDS_SWITCH[n] || (n === 'Affects Others' && !num(m.v))) ? STOPS : '';
     if (!isAtk && !lasts && !MOVE_ONCE[pw.n] && pw.n !== 'Healing' && pw.n !== 'Regeneration') return '';
     if (n === 'Secondary Effect' && BUILT_IN[pw.n]) { if (BUILT_IN[pw.n][0].n === n) return 'This power already has it.'; }
     if (n === 'Uncontrolled' && !TOUGH_POWERS[pw.n] && pw.n !== 'Enhanced Trait') return STOPS;
+    if (hides && (n === 'Attack' || (n === 'Affects Others' && !num(m.v)))) return STOPS;
     if (n === 'Grab-Based' && isAtk) return STOPS;
     if (n === 'Area' && pw.n === 'Healing') return STOPS;
     if (n === 'Increased Action') {
       var v = Math.max(1, num(m.v, 1));
       if (isAtk || pw.n === 'Healing') return v > 1 ? 'Fights play the first step: it takes your whole turn.' : '';
-      if (MOVE_LASTS[pw.n] || pw.n === 'Force Field' || pw.n === 'Enhanced Trait') return v > 2 ? 'Fights play the first two steps: it takes your standard action.' : '';
+      if (MOVE_LASTS[pw.n] || pw.n === 'Force Field' || pw.n === 'Enhanced Trait' || hides) return v > 2 ? 'Fights play the first two steps: it takes your standard action.' : '';
       return 'Fights don’t apply this yet.';
     }
     var has = function (k) { return (pw.mods || []).some(function (x) { return x.n === k; }); };
@@ -176,7 +324,7 @@
   // Everything on a sheet that a fight won't use, by name.
   function fightGaps(ch, pIx) {
     var out = [];
-    (ch.adv || []).forEach(function (a) { if (advNote(a.n)) out.push(a.n); });
+    (ch.adv || []).forEach(function (a) { if (advNote(a.n, a)) out.push(a.n); });
     (ch.powers || []).forEach(function (p) {
       var label = p.name || p.n;
       if (POWER_IDLE[p.n]) out.push(label);
@@ -245,6 +393,12 @@
         else if (t[0] === 'sk') { var sk = pw.trait.slice(3); skBonus[sk] = (skBonus[sk] || 0) + r; }
       }
       if (pw.n === 'Scorpion Stinger' && !pw.weak) issue('todo', 'powers', label + ': choose which ability its poison weakens.');
+      if (byPicks(pw.n)) {
+        var want = pickRanks(pw);
+        if (!want) issue('todo', 'powers', label + (pw.n === 'Senses' ? ': choose what you can sense.' : ': choose what it hides you from.'));
+        else if (want !== r) issue('err', 'powers', label + ': what you picked comes to ' + want + (want === 1 ? ' rank' : ' ranks') + ', but it’s down as rank ' + r + '.');
+        if (pw.n === 'Senses' && num((pw.senses || {}).other) > 0 && !String(pw.senseNote || '').trim()) issue('todo', 'powers', label + ': say what the sense that isn’t listed is.');
+      }
       if ((pw.n === 'Enhanced Trait' || pw.n === 'Energy Absorption') && !pw.trait) issue('err', 'powers', label + ': choose which trait it boosts.');
       (pw.mods || []).forEach(function (x) {
         if (x.n === 'Alternate Resistance' && !x.def) issue('todo', 'powers', label + ': choose which defense resists it (Alternate Resistance).');
@@ -383,6 +537,10 @@
     });
     gearAtk.forEach(function (g) { g.step = 'gear'; g.spec = (ch.gearSpec || {})[g.item] || ''; addAttack(g); });
     if (icAdv && !attacks.some(function (a) { return a.name === icAtk; })) issue('todo', 'adv', 'Improved Critical: choose which attack it’s for.');
+    (ch.adv || []).forEach(function (a) {
+      var r = Math.max(1, num(a.r, 1));
+      if (a.n === 'Precise Attack' && preciseOf(a).length < Math.min(4, r)) issue('todo', 'adv', 'Precise Attack: choose what ' + (r > 1 ? 'your ' + r + ' ranks ignore.' : 'it ignores.'));
+    });
 
     /* points */
     var spent = {
@@ -440,6 +598,8 @@
     var core = m.kind === 'total' ? pw.n : m.kind === 'form' ? pw.n + ' (' + num(pw.formPts) + ' points of powers)' : pw.n + ' ' + num(pw.r, 1);
     if (pw.trait) core += ' (' + traitLabel(pw.trait) + ')';
     if (pw.n === 'Scorpion Stinger' && pw.weak) core += ' (weakens ' + traitLabel('ab:' + pw.weak) + ')';
+    if (pw.n === 'Concealment' || pw.n === 'Invisibility') { var hid = hideOf(pw); if (hid) core += ' (from ' + hid.steps[hid.steps.length - 1][1] + ')'; }
+    if (pw.n === 'Senses' && pickRanks(pw)) core += ' (' + sensesOf(pw).join(', ') + ')';
     (pw.mods || []).forEach(function (x) {
       var md = index(rules.mods)[x.n]; if (!md) return;
       var mm = modModel(md), cnt = mm.each && num(x.c, 1) > 1 ? ' ' + num(x.c, 1) : '';
@@ -496,6 +656,8 @@
     ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, PARKED: PARKED, advMax: advMax, levelAt: levelAt,
     allMods: allMods, advNote: advNote, powerNote: powerNote, modNote: modNote,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
-    pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index
+    pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index,
+    hideOf: hideOf, findsOf: findsOf, sensesOf: sensesOf, HIDE_FROM: HIDE_FROM, SENSES: SENSES, byPicks: byPicks, pickRanks: pickRanks, picksOf: picksOf, setPick: setPick, firstPicks: firstPicks, versionName: versionName, pickSays: pickSays, hidFrom: hidFrom,
+    preciseOf: preciseOf, preciseSets: preciseSets, PRECISE: PRECISE
   };
 })(typeof self !== 'undefined' ? self : globalThis);

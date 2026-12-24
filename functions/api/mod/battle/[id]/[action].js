@@ -12,11 +12,21 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         "nerve" {actor,ok}: ok false starts them running. "target" {actor,target,why} is who an enemy
 //                         turns on. "grab" and "release" {actor,target}: a hostage is taken or let go; the holder stays put.
 //                         "pull_free" and "talk_down" {actor,target,ok} are a hero's try at getting one back.
+//                         Heroes nobody can see (you.hiding in /api/battle/:id/:action says what it means for them):
+//                         "hidden" {actor} the enemies have lost this hero, or never noticed them come in.
+//                         "found" {actor,target,why} actor knows where target is: "ears", "smell", "heat", or "all" for one
+//                         that nothing hides from. With the hero themself as actor: "attack", they gave themself away, or
+//                         "moved", they went too fast for Chameleon. "search" {actor,why} an enemy listens or goes looking
+//                         and finds nobody; why "blast" when it fires at the place where they were last. "left"
+//                         {actor,why:"hidden"} is a hero who got away unseen. "attack", "miss" and "dive" (whoever a blast
+//                         caught) say "off_guard":true when it came from somebody they hadn't found.
 //   GET  views?since=N    every player's window in one answer: {"rev","seq","more","views":{"<steamid>":{"fight","log"}}}
 //                         Each piece is exactly what GET /api/battle/current?since=N gives that player. Ask again
 //                         only when events says rev has moved. Send back "seq" as the next since; "more" means
 //                         there are log lines past this page, so ask once more.
-//   GET  roster           everyone in the fight, their state and last position
+//   GET  roster           everyone in the fight, their state and last position. "hidden": how a hero looks to the others who
+//                         may still see them, "outline" or "hazy" (null: plainly). Somebody whose own senses show them
+//                         plainly has no "hidden" on them in their view.
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
 //   POST positions        {"pos":{"<id>":[x,y,z]}}  where people stand now (Unreal cm, +X north, +Y east); any or all
 //                         of them. A hero past their walk or off their turn comes back in {"put_back":{"<id>":[x,y,z]}}
@@ -64,7 +74,7 @@ async function roster(env, id) {
     actors: Object.values(st.actors).map(a => ({
       id: a.id, kind: a.kind, npc: a.npc || null, look: a.look || null, name: a.name, minion: !!a.minion,
       down: !!a.down, gone: !!a.gone, cleared: !!a.cleared, pending: !!a.pending, heldBy: a.heldBy || null,
-      flying: B.flying(a), prone: !!a.prone, running: !!a.fled, holding: a.holding || null, mood: a.mood || null,
+      flying: B.flying(a), prone: !!a.prone, running: !!a.fled, holding: a.holding || null, mood: a.mood || null, hidden: B.lookOf(a),
       pos: pos[a.id] || null
     }))
   });

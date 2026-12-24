@@ -40,10 +40,17 @@ const NERVE = {
   breaks: ['May run', 'Once half its side or its leader is down, it rolls Will against 10 each turn. If it fails, it runs and counts as beaten.'],
   holds: ['Never runs', 'Fights to the end.']
 }
+// What it finds a hero with when a power hides them.
+const NOTICES = {
+  ears: ['By ear', 'It has to hear them: Perception against their Stealth.'],
+  smell: ['Keen nose', 'It smells where they are, so they can’t get lost. It still can’t see them, which makes them 5 harder to hit.'],
+  heat: ['Heat vision', 'It sees them plainly, unless their power hides them from every kind of sight.'],
+  all: ['Sees everything', 'Nothing hides from it.']
+}
 const RESULT = { stopped: 'Heroes won', escaped: 'Heroes left', heroes_down: 'Heroes fell', pvp: 'PvP settled', bystanders: 'Bystanders attacked', aborted: 'Called off', staff_ended: 'Ended by staff' }
 const SOURCE = { game: 'Game crime', staff: 'Staff', pvp: 'PvP' }
 const RANGES = [['close', 'Close'], ['ranged', 'Ranged'], ['area', 'Area'], ['perception', 'Perception']]
-const TONE = { Dead: 'r', Dying: 'r', Down: 'r', Staggered: 'y', Held: 'y', Leaving: 'y', 'Got clear': 'g', Joining: 'b' }
+const TONE = { Dead: 'r', Dying: 'r', Down: 'r', Staggered: 'y', Held: 'y', Leaving: 'y', 'Got clear': 'g', Joining: 'b', Hidden: 'b' }
 
 let me = null, rules = null
 let tab = 'sheets', sel = ''              // from the address
@@ -490,7 +497,7 @@ function fightPanel() {
   if (!f) return empty('That fight is over', 'It’s under Ended on the left now.')
   const pol = f.policy ? (f.source === 'pvp' ? 'PvP: no bystanders' : 'Bystanders: ' + POLICY[f.policy.bystanders][0] + (f.policy.stray ? ' · stray shots on' : ' · stray shots off')) : ''
   const col = (title, list) => '<div class=sd-tile><div class=sd-lab>' + title + '</div><div class=sd-who-list>' +
-    (list.length ? list.map(a => '<span>' + esc(a.name) + '</span>' + (a.acting ? tag('Acting', 'p') : tag(a.state === 'Up' ? (a.kind === 'bystander' ? 'In the area' : 'Unhurt') : a.state, TONE[a.state] || (/^Bruised/.test(a.state) ? 'y' : '')))).join('') : '<span class=sd-none>None</span><span></span>') + '</div></div>'
+    (list.length ? list.map(a => '<span>' + esc(a.name) + '</span>' + (a.acting ? tag('Acting', 'p') : tag(a.state === 'Up' ? (a.kind === 'bystander' ? 'In the area' : 'Unhurt') : a.state, TONE[a.state.split(',')[0]] || (/^Bruised/.test(a.state) ? 'y' : '')))).join('') : '<span class=sd-none>None</span><span></span>') + '</div></div>'
   const heroes = f.actors.filter(a => a.kind === 'player'), foes = f.actors.filter(a => a.kind === 'enemy'), bys = f.actors.filter(a => a.kind === 'bystander')
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(f.status === 'waiting' ? 'Spawning' : 'Round ' + f.round, 'g') +
     '<span>' + esc((SOURCE[f.source] || f.source) + (f.zone ? ' · zone ' + f.zone : '') + ' · started ' + when(f.created_at)) + '</span></div>' +
@@ -506,7 +513,7 @@ function fightPanel() {
 
 /* ---------- Encounters ---------- */
 function blankSetup() { return { id: '', name: '', zone: '', policy: { bystanders: 'shields', stray: true }, armed: false, spawn: [{ npc: 'thug', count: 3, names: '' }, { npc: 'bystander', count: 4, names: '' }] } }
-function blankType() { return { id: '', name: '', group: 'grunt', look: '', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, impervious: 0, style: 'brawler', cares: 'leave', nerve: 'breaks', attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
+function blankType() { return { id: '', name: '', group: 'grunt', look: '', line: { minion: true, init: 0, dodge: 2, parry: 2, fort: 2, will: 1, tough: 2, impervious: 0, style: 'brawler', cares: 'leave', nerve: 'breaks', perc: 1, notices: 'ears', attacks: [{ name: 'Strike', bonus: 3, rank: 2, range: 'close' }] } } }
 // The form follows the address: a fresh copy when you open something else, kept while you type.
 function forms() {
   if (tab === 'encounters' && (!setup || setup.key !== sel)) {
@@ -642,11 +649,14 @@ function zoneSelect() {
     zs.map(z => '<option value="' + esc(z.id) + '"' + (z.id === setup.zone ? ' selected' : '') + '>' + esc(z.name + (z.district ? ' · ' + z.district : '') + (z.active ? '' : ' (gone from the game)')) + '</option>').join('') +
     (setup.zone && !zs.some(z => z.id === setup.zone) ? '<option value="' + esc(setup.zone) + '" selected>' + esc(setup.zone) + ' (not in the game’s list)</option>' : '') + '</select>'
 }
-// How many heroes this encounter is a real threat to, which decides whether it can earn them a Hero Point.
+// How many heroes this encounter is a real threat to, which decides whether it can earn them a Hero Point. And whether anybody
+// in it finds a hidden hero without listening for them.
 function threatText() {
+  const foes = setup.spawn.map(r => entry(r.npc)).filter(t => t && t.kind !== 'bystander')
+  const deaf = foes.length && foes.every(t => !NOTICES[t.line.notices] || t.line.notices === 'ears') ? ' Nobody in it has a keen nose or heat vision, so it can only find a hidden hero by ear.' : ''
   const sum = setup.spawn.reduce((n, r) => { const t = entry(r.npc); return n + (t ? t.threat || 0 : 0) * Math.max(1, Math.min(30, Math.round(Number(r.count) || 1))) }, 0)
   const n = Math.floor(sum / fights.threat_need + 1e-6)
-  return n < 1 ? 'Too easy to earn anyone a Hero Point.' : 'Strong enough to earn Hero Points for ' + (n === 1 ? 'one hero. Two or more would find it too easy.' : 'up to ' + n + ' heroes.')
+  return (n < 1 ? 'Too easy to earn anyone a Hero Point.' : 'Strong enough to earn Hero Points for ' + (n === 1 ? 'one hero. Two or more would find it too easy.' : 'up to ' + n + ' heroes.')) + deaf
 }
 function threatLive() { const el = $('sdThreat'); if (el) el.textContent = threatText() }
 function setupForm() {
@@ -729,7 +739,7 @@ function entryPanel() {
     '<p class=hint>' + (fights.looks.some(l => l.active) ? 'What the game spawns for this entry. With none picked, it uses a stand-in.' : 'The game sends its list of looks when the server starts.') + '</p></div>' + '</div><div class=fcol>'
   if (by) h += '<p class=hint>Bystanders have no numbers to set.</p>'
   else {
-    h += '<div class="fgrid four">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + num('impervious', 'Impervious') + '</div>' +
+    h += '<div class="fgrid four">' + num('init', 'Init') + num('dodge', 'Dodge') + num('parry', 'Parry') + num('fort', 'Fort') + num('will', 'Will') + num('tough', 'Tough') + num('impervious', 'Impervious') + num('perc', 'Perception') + '</div>' +
       '<p class=hint>Impervious: a hit of half this rank or less (rounded up) does nothing, unless it’s Penetrating.' + ((l.immune || []).length ? ' It’s a machine, so anything resisted by Fortitude or Will does nothing to it.' : '') + '</p>' +
       '<div class=rows><div class="rowhead a"><span>Attack</span><span>To hit</span><span>Rank</span><span>Range</span><span>Radius m</span><span></span></div>'
     l.attacks.forEach((a, i) => {
@@ -742,7 +752,7 @@ function entryPanel() {
     })
     h += (l.attacks.length < 4 ? '<div class=formActs>' + btn('+ Add an attack', 'addatk', 'sm quiet') + '</div>' : '') + '</div>'
   }
-  if (!by) h += '<div class=mind><h3>How it thinks</h3>' + mindRow('style', 'Fight style', STYLES) + mindRow('cares', 'Around bystanders', CARES) + mindRow('nerve', 'When it goes badly', NERVE) + '</div>'
+  if (!by) h += '<div class=mind><h3>How it thinks</h3>' + mindRow('style', 'Fight style', STYLES) + mindRow('cares', 'Around bystanders', CARES) + mindRow('nerve', 'When it goes badly', NERVE) + mindRow('notices', 'Finding a hidden hero', NOTICES) + '</div>'
   return h + (type.err ? '<div class=ferr>' + esc(type.err) + '</div>' : '') +
     '<div class=formActs>' + btn(type.existing ? 'Save changes' : 'Save', 'savetype', 'go') + (type.existing ? btn('Undo changes', 'resettype', 'quiet') : '') +
     (saved && saved.stock && saved.edited ? sureBtn(saved.book ? 'Back to the book’s numbers' : 'Back to its first numbers', 'resetstock:' + saved.id, 'quiet') : '') + '</div></div></div>' + def

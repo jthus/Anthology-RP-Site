@@ -2,7 +2,8 @@ import { B, modKey, readJson, json, fail, newId, STEAMID, npcLines, npcActor, pl
 
 // The game server saw a player walk into a zone.
 // A fight already going on there: they join at the end of the round. A staff encounter armed there: it starts now.
-// on: ids of the powers they already have switched on (see GET /api/mod/hero/bar), so those stay on.
+// on: ids of the powers they already have switched on (see GET /api/mod/hero/bar), so those stay on. One that hides them brings
+// them in unnoticed.
 // "rerolls":true: the game can offer a hero Luck or a Hero Point on a roll of theirs, as in /api/mod/battle/start.
 export async function onRequestPost({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;

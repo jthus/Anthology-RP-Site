@@ -52,10 +52,10 @@
       'Burrowing': function (r) { return ['Dig through soil at ' + mph(r - 5) + '.', 'One step slower through clay, two through rock.']; },
       'Movement': function (r) { return [s(r, 'way', 'ways') + ' of getting around.', 'A few, like walking through walls, take 2 or 3 ranks.']; },
 
-      'Senses': function (r) { return [s(r, 'point', 'points') + ' of extra senses.', 'Low-light vision costs 1. Seeing in total darkness costs 2.']; },
+      'Senses': function (r) { return [s(r, 'rank', 'ranks') + ' of extra senses, and you pick which.', 'Low-light vision takes 1. Seeing in total darkness takes 2.']; },
       'Communication': { max: 5, f: function (r) { return [['Up to 100 feet away.', 'Up to a mile away.', 'Across a whole region.', 'Anywhere in the world.', 'Anywhere at all.'][r - 1]]; } },
       'Comprehend': function (r) { return [s(r, 'rank', 'ranks') + ' of understanding.', 'Talking with animals takes 2. Every spoken language takes 2.']; },
-      'Concealment': function (r) { return ['Hidden from ' + s(r, 'sense', 'senses') + '.', 'Sight costs double, so hiding from every kind of sight takes 4.']; },
+      'Concealment': { max: 8, f: function (r) { return ['Enough to hide from ' + ['ordinary hearing', 'ordinary sight', 'ordinary sight and hearing', 'every kind of sight', 'every kind of sight and ordinary hearing', 'every kind of sight and hearing', 'every kind of sight, ordinary hearing and smell', 'every kind of sight, hearing and smell'][Math.max(1, Math.min(8, r)) - 1] + '.', 'You pick: ordinary sight takes 2 ranks, every kind of sight 4, ordinary hearing 1, every kind of hearing 2, smell 2.']; } },
       'Mind Reading': function (r) { return ['You roll d20 + ' + r + ' against their Will. Each degree you win by reaches a layer deeper.']; },
       'Remote Sensing': function (r) { return ['Send your senses up to ' + at(DIST, r) + ' away.', 'Each extra sense you send raises the price per rank.']; },
 

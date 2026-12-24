@@ -6,10 +6,11 @@
    {t:'def', k:'dodge', n:1}         ranks of a defense
    {t:'sk', n:'Stealth', r:2}        ranks of a skill
    {t:'spec', n:'Expertise', s:'Law', r:2}   ranks of a skill that names what it covers; new or already there
-   {t:'adv', n:'Evasion', r:1, note, atk}    a new advantage, or more ranks of one
+   {t:'adv', n:'Evasion', r:1, note, atk}    a new advantage, or more ranks of one. For Precise Attack note says what the rank ignores
    {t:'gear', n:'Knife'}             an item. The Equipment advantage goes up when it's needed
    {t:'pow', id, n:1}                ranks of a power already on the sheet
    {t:'extra', id, n:'Subtle', v, c, def}    an extra on one of those powers       -> staff read it first
+   {t:'pick', id, k:'infra', n:1, note}      one more sense for Senses, or one more thing for Concealment to hide from -> staff read it first
    {t:'new', p:{n, name, look, r, ...}}      a brand-new power, like the builder's -> staff read it first */
 (function (root) {
   'use strict';
@@ -33,7 +34,7 @@
   function pid(p, j) { return String(p.id || 'i' + j); }
   function powerBy(ch, id) { return (ch.powers || []).filter(function (p, j) { return pid(p, j) === String(id); })[0]; }
   var labelOf = function (p) { return p.name || p.n; };
-  var needsStaff = function (o) { return o.t === 'extra' || o.t === 'new'; };
+  var needsStaff = function (o) { return o.t === 'extra' || o.t === 'new' || o.t === 'pick'; };
   function no(msg) { throw { no: msg }; }
 
   // An extra or flaw from outside, checked against the season's list.
@@ -83,6 +84,11 @@
     }
     if (m.kind === 'form') { out.formPts = int(p.formPts, 0, 150); out.act = p.act === 'std' ? 'std' : 'move'; }
     if (x.n === 'Scorpion Stinger') out.weak = S.ABIL.some(function (a) { return a[0] === p.weak; }) ? p.weak : '';
+    if (S.byPicks(x.n)) {                                              // its rank follows what's picked for it
+      S.picksOf(p).forEach(function (y) { if (y.now) S.setPick(out, y.k, y.now); });
+      if (x.n === 'Senses' && out.senses && out.senses.other) out.senseNote = text(p.senseNote, 60);
+      out.r = Math.max(1, S.pickRanks(out));
+    }
     if (x.n === 'Damage') out.str = p.str !== false;
     if (p.spec) out.spec = text(p.spec, 60);
     (Array.isArray(p.mods) ? p.mods.slice(0, 12) : []).forEach(function (y) {
@@ -132,10 +138,16 @@
       if (o.n === 'Equipment') no('Pick the gear you want, and Equipment is added for you.');
       a = find(ch.adv, o.n); r = x.ranked ? int(o.r, 1, 20) : 1;
       if (a && !x.ranked) no('You already have ' + o.n + '.');
-      if (a) { was = Math.max(1, num(a.r, 1)); a.r = was + r; if (o.atk && !a.atk) a.atk = text(o.atk, 60); return o.n + ' ' + was + ' to ' + a.r; }
+      k = o.n === 'Precise Attack' ? text(o.note, 60) : '';            // each rank of it ignores something of its own
+      if (k && S.preciseOf(a).indexOf(k) >= 0) no('Your Precise Attack already ignores that.');
+      if (a) {
+        was = Math.max(1, num(a.r, 1)); a.r = was + r; if (o.atk && !a.atk) a.atk = text(o.atk, 60);
+        if (k) a.note = [a.note, k].filter(Boolean).join(', ');
+        return o.n + ' ' + was + ' to ' + a.r + (k ? ': ' + k : '');
+      }
       a = { n: o.n, r: r, note: text(o.note, 60) }; if (o.atk) a.atk = text(o.atk, 60);
       ch.adv.push(a);
-      return o.n + (r > 1 ? ' ' + r : '');
+      return o.n + (r > 1 ? ' ' + r : '') + (k ? ': ' + k : '');
     }
     if (o.t === 'gear') {
       x = find(rules.gear, o.n); if (!x) no('There’s no gear called that.');
@@ -149,6 +161,7 @@
     if (o.t === 'pow') {
       a = powerBy(ch, o.id); if (!a) no('That power isn’t on your sheet.');
       x = find(rules.powers, a.n); if (!x || fixedPrice(S.powerModel(x).kind)) no(labelOf(a) + ' has a set price, not ranks.');
+      if (S.byPicks(a.n)) no(a.n === 'Senses' ? 'To add a sense, choose “An extra” below.' : 'To hide from more, choose “An extra” below.');
       was = num(a.r, 1);
       for (i = int(o.n, 1, 20); i > 0; i--) { r = nextRank(a.n, num(a.r, 1)); if (!r) no(labelOf(a) + ' can’t go any higher.'); a.r = r; }
       return labelOf(a) + ', rank ' + was + ' to ' + a.r;
@@ -163,6 +176,17 @@
       else if (r) no(labelOf(a) + ' already has ' + k.n + '.');
       else a.mods.push(k);
       return labelOf(a) + ': ' + k.n + (r && mm.each ? ' ' + r.c : k.c > 1 ? ' ' + k.c : '');
+    }
+    if (o.t === 'pick') {
+      a = powerBy(ch, o.id); if (!a) no('That power isn’t on your sheet.');
+      x = S.byPicks(a.n) ? S.picksOf(a).filter(function (y) { return y.k === o.k; })[0] : null; if (!x) no('There’s nothing called that to add to ' + labelOf(a) + '.');
+      // One from before its ranks were picked one by one says only how many there are.
+      if (!S.pickRanks(a)) no('Your ' + labelOf(a) + ' doesn’t say what its ranks are for yet. Ask staff to open your sheet, and pick them in the builder.');
+      r = int(o.n, 1, 20); if (x.now + r > x.most) no(labelOf(a) + (x.now ? ' already has that.' : ' can’t have that many.'));
+      S.setPick(a, o.k, x.now + r);
+      if (o.k === 'other') { k = text(o.note, 60); if (!k) no('Say what the sense is.'); a.senseNote = [a.senseNote, k].filter(Boolean).join(', '); }
+      k = S.picksOf(a).filter(function (y) { return y.k === o.k; })[0];
+      return labelOf(a) + ': ' + (a.n === 'Concealment' ? 'hides you from ' + k.says : o.k === 'other' ? text(o.note, 60) + (r > 1 ? ' (' + r + ' ranks)' : '') : k.n + (k.now > 1 ? ' ' + k.now : ''));
     }
     if (o.t === 'new') {
       k = cleanPower(o.p, ch, rules); ch.powers.push(k);
@@ -249,6 +273,12 @@
     (sheet.adv || []).forEach(function (a) {
       var x = find(rules.advantages, a.n); if (!x || !x.ranked || a.n === 'Equipment' || S.PARKED[a.n]) return;
       var r = Math.max(1, num(a.r, 1)), m = S.advMax(a.n, cs.pl);
+      if (a.n === 'Precise Attack' && r < m) {                         // a row for each thing it could ignore next
+        S.PRECISE.forEach(function (p) {
+          if (S.preciseOf(a).indexOf(p) < 0) add('adv:' + a.n + ':' + p, 'Advantages', a.n + ': ' + p, '1 point a rank', r, { t: 'adv', n: a.n, r: 1, note: p }, '', 'Up to rank ' + m, function () { return r + 1; });
+        });
+        return;
+      }
       add('adv:' + a.n, 'Advantages', a.n, '1 point a rank', r, { t: 'adv', n: a.n, r: 1 }, a.n === 'Luck' ? 'cap:luck' : '', m ? 'Up to rank ' + m : x.d, function () { return r + 1; });
     });
     return out;
@@ -264,7 +294,7 @@
     var out = [];
     ops.forEach(function (o) {
       var same = out.filter(function (x) {
-        return x.t === o.t && !needsStaff(o) && o.t !== 'gear' && x.k === o.k && x.n === (o.t === 'ab' || o.t === 'def' || o.t === 'pow' ? x.n : o.n) && x.id === o.id && String(x.s || '') === String(o.s || '');
+        return x.t === o.t && !needsStaff(o) && o.t !== 'gear' && !(o.n === 'Precise Attack' && o.note !== x.note) && x.k === o.k && x.n === (o.t === 'ab' || o.t === 'def' || o.t === 'pow' ? x.n : o.n) && x.id === o.id && String(x.s || '') === String(o.s || '');
       })[0];
       if (!same) { out.push(Object.assign({}, o)); return; }
       if (o.t === 'ab' || o.t === 'def' || o.t === 'pow') same.n = num(same.n, 1) + num(o.n, 1); else same.r = num(same.r, 1) + num(o.r, 1);

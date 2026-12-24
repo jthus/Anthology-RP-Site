@@ -21,12 +21,12 @@ async function save(env, row, data, change, rules) {
   return r.meta.changes === 1;
 }
 const lineOf = l => ({ t: l.t, cost: l.cost });
-// The new power or the extra as it would sit on the sheet, so staff read what they're approving.
+// The new power, or the extra or the sense, as it would sit on the sheet, so staff read what they're approving.
 function powerOf(res, rules) {
   const out = [];
   res.lines.filter(l => l.staff).forEach(l => {
     const o = l.op, i = res.sheet.powers.findIndex((q, j) => GROW.pid(q, j) === String(l.pid)), p = res.sheet.powers[i], pr = res.cs.powers[i];
-    if (pr) out.push({ kind: o.t, name: p.name || p.n, line: SHEET.powerLine(pr, rules), look: p.look || '', cost: l.cost, extra: o.t === 'extra' ? o.n : '' });
+    if (pr) out.push({ kind: o.t === 'pick' ? 'extra' : o.t, name: p.name || p.n, line: SHEET.powerLine(pr, rules), look: p.look || '', cost: l.cost, extra: o.t === 'extra' ? o.n : o.t === 'pick' ? l.t.slice((p.name || p.n).length + 2) : '' });
   });
   return out;
 }

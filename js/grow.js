@@ -35,7 +35,7 @@ function tally(list) {
   if (b.error) return b
   return { sheet: b.sheet, now: a.lines, later: b.lines, cost: a.cost + b.cost, left: grow.left - a.cost - b.cost }
 }
-const same = (a, b) => a.t === b.t && a.k === b.k && a.id === b.id && a.n === b.n && String(a.s || '') === String(b.s || '')
+const same = (a, b) => a.t === b.t && a.k === b.k && a.id === b.id && a.n === b.n && String(a.s || '') === String(b.s || '') && (a.n !== 'Precise Attack' || a.note === b.note)
 const sameRow = (a, b) => (['ab', 'def', 'pow'].includes(a.t) ? a.t === b.t && a.k === b.k && a.id === b.id : same(a, b))
 // What a set of picks would do, or why it can't. Used for every "add" button.
 function attempt(more) {
@@ -91,9 +91,14 @@ const RECALC = 'Checked when you add it'
 function pickList(t) {
   const hit = x => (!cat || catOf(x) === cat) && (x.n + ' ' + x.d + ' ' + catOf(x)).toLowerCase().includes(q.toLowerCase())
   if (adding === 'adv') return rules.advantages.filter(a => a.n !== 'Equipment' && !S.PARKED[a.n] && !find(t.sheet.adv, a.n) && hit(a)).map(a => {
-    const op = { t: 'adv', n: a.n, r: 1 }, x = attempt([op])
+    // (tried with some answer to the question it asks, so a missing answer doesn't make it look out of reach)
+    const op = { t: 'adv', n: a.n, r: 1 }, atks = a.n === 'Improved Critical' ? S.compute(t.sheet, rules).attacks.map(k => k.name) : []
+    if (atks.length) op.atk = form.atk || atks[0]
+    if (a.n === 'Precise Attack') op.note = form['note:' + a.n] || S.PRECISE[0]
+    const x = attempt([op])
     let extra = ''
-    if (a.n === 'Improved Critical') extra = select('With which attack', 'atk', [['', 'Choose an attack'], ...S.compute(t.sheet, rules).attacks.map(k => k.name)], form.atk)
+    if (a.n === 'Improved Critical') extra = select('With which attack', 'atk', [['', 'Choose an attack'], ...atks], form.atk)
+    else if (a.n === 'Precise Attack') extra = select('What it ignores', 'note:' + a.n, [['', 'Choose'], ...S.PRECISE], form['note:' + a.n])
     else if (DETAIL.includes(a.n)) extra = input('Details', 'note:' + a.n, form['note:' + a.n], 60)
     return item(a.n, a.ranked ? '1 point a rank' : '1 point', a.d, 'take:adv:' + a.n, x, x.error ? '' : extra, S.advNote(a.n))
   }).join('')
@@ -115,7 +120,7 @@ function pickList(t) {
     if (!mine.length) return '<p class=gr-none>You don’t have a power to put one on yet.</p>'
     if (!mine.some(m => m[0] === target)) target = mine[0][0]
     const p = t.sheet.powers.find((x, j) => G.pid(x, j) === target), px = find(rules.powers, p.n)
-    return '<div class=gr-seg role=group aria-label="Which power">' + mine.map(m => '<button type=button data-act="target:' + esc(m[0]) + '" aria-pressed="' + (m[0] === target) + '">' + esc(m[1].name || m[1].n) + '</button>').join('') + '</div>' +
+    return '<div class=gr-seg role=group aria-label="Which power">' + mine.map(m => '<button type=button data-act="target:' + esc(m[0]) + '" aria-pressed="' + (m[0] === target) + '">' + esc(m[1].name || m[1].n) + '</button>').join('') + '</div>' + picksHtml(p, hit) +
       rules.mods.filter(m => m.k === 'extra' && hit(m)).map(m => {
         const mm = S.modModel(m), have = find(p.mods, m.n), k = m.n + ':', op = extraOp(m, mm), need = modNeeds(m.n, op), x = need ? { error: need, ask: true } : attempt([op])
         let ex = ''
@@ -128,6 +133,19 @@ function pickList(t) {
       }).join('')
   }
   return rules.powers.filter(p => !S.PARKED[p.n] && hit(p)).map(p => item(p.n, p.cost, p.d, 'draft:' + p.n, null, '', S.powerNote(p.n), 'Choose')).join('')
+}
+// One more sense for Senses, or one more thing for Concealment to hide you from.
+const upper = s => s[0].toUpperCase() + s.slice(1), ranksOf = n => n + (n === 1 ? ' rank' : ' ranks')
+const pickOp = k => ({ t: 'pick', id: target, k, n: 1, ...(k === 'other' ? { note: (form['pick:other'] || '').trim() } : {}) })
+function picksHtml(p, hit) {
+  if (!S.byPicks(p.n)) return ''
+  if (!S.pickRanks(p)) return '<p class=gr-none>' + esc(attempt([{ t: 'pick', id: target, k: S.picksOf(p)[0].k, n: 1 }]).error || '') + '</p>'   // from before ranks were picked one by one
+  const list = S.picksOf(p).filter(k => k.now < k.most).map(k => ({ ...k, title: p.n === 'Concealment' ? 'Hide from ' + k.next : k.n + (k.now ? ' ' + (k.now + 1) : '') }))
+  const h = list.filter(k => hit({ n: k.title, d: k.d })).map(k => {
+    const op = pickOp(k.k); if (k.k === 'other' && !op.note) op.note = '?'
+    return item(k.title, ranksOf(k.ranks), k.d || (k.now ? 'Now: ' + k.says + '.' : ''), 'take:pick:' + k.k, attempt([op]), k.k === 'other' ? input('What it is', 'pick:other', form['pick:other'], 60) : '')
+  }).join('')
+  return h ? '<h3 class=gr-sub>' + (p.n === 'Senses' ? 'Senses' : 'What it hides you from') + '</h3>' + h + '<h3 class=gr-sub>Extras</h3>' : ''
 }
 function extraOp(m, mm) {
   const k = m.n + ':', o = { t: 'extra', id: target, n: m.n, v: Number(form[k + 'v'] || mm.opts[0]), c: 1 }
@@ -150,25 +168,34 @@ function startDraft(n) {
   if (m.totals) draft.tot = m.totals[0]
   if (m.kind === 'form') { draft.formPts = 5; draft.act = 'move' }
   if (n === 'Damage') draft.str = true
+  S.firstPicks(draft)
 }
 function draftHtml(t) {
   const x = find(rules.powers, draft.n), m = S.powerModel(x), fixed = G.fixedPrice(m.kind), d = draft, res = attempt([{ t: 'new', p: d }])
   let info = ''; try { const f = window.ANTH_RANKS[d.n], fn = typeof f === 'function' ? f : f && f.f; info = fn && !fixed ? fn(d.r)[0] : '' } catch { info = '' }
   let h = '<div class=gr-draft><div class=gr-dh><div><h3>' + esc(d.n) + '</h3><p>' + esc(x.d) + '</p></div><span>' + esc(x.cost) + '</span></div>'
   const note = S.powerNote(d.n, d); if (note) h += '<p class=idle>' + esc(note) + '</p>'
-  if (!fixed) {
+  if (S.byPicks(d.n)) h += '<div class=gr-rank><div><b>Rank ' + d.r + '</b><p>' + esc(S.pickSays(d)) + '</p></div></div>'
+  else if (!fixed) {
     const lower = (() => { let r = G.firstRank(d.n), p = 0; while (r && r < d.r) { p = r; r = G.nextRank(d.n, r) } return p })()
     h += '<div class=gr-rank><div><b>Rank ' + d.r + '</b><p>' + esc(info) + '</p></div><div class=gr-knob>' + btn('−', 'rank:' + lower, '', !lower, 'Lower the rank') + btn('+', 'rank:' + G.nextRank(d.n, d.r), 'plus', !G.nextRank(d.n, d.r), 'Raise the rank') + '</div></div>'
   }
   h += '<div class=gr-pair>' + input('What you call it', 'd.name', d.name, 32) + input('What it looks like', 'd.look', d.look, 300, 'Staff and other players read this') + '</div>'
   let opt = ''
   if (m.prMax && !m.byStr) opt += select('Version', 'd.pr', Array.from({ length: m.prMax - m.prMin + 1 }, (_, k) => [m.prMin + k, pts(m.prMin + k) + ' a rank']), d.pr)
-  if (m.totals && m.totals.length > 1) opt += select('Version', 'd.tot', m.totals.map(v => [v, pts(v)]), d.tot)
+  if (m.totals && m.totals.length > 1) opt += select('Version', 'd.tot', m.totals.map(v => [v, S.versionName(d.n, v)]), d.tot)
   if (m.kind === 'trait' || d.n === 'Energy Absorption') opt += select('Which trait it boosts', 'd.trait', [['', 'Choose one'], ...G.traits(t.sheet, rules)], d.trait)
   if (d.n === 'Scorpion Stinger') opt += select('The poison weakens', 'd.weak', [['', 'Choose an ability'], ...S.ABIL], d.weak)
   if (d.n === 'Damage') opt += select('Strength', 'd.str', [['true', 'Add your Strength'], ['false', 'Stands on its own']], d.str)
   if (m.kind === 'form') opt += '<label>Points in the powers of this form<input type=number min=1 max=150 data-form="d.formPts" value="' + (d.formPts || 1) + '"></label>' + select('Changing takes', 'd.act', [['move', 'A move action'], ['std', 'Your standard action']], d.act)
+  if (d.n === 'Concealment') opt += S.HIDE_FROM.map(k => select(k[1], 'd.' + k[0], [[0, 'Not hidden'], ...k[2].map((l, v) => [v + 1, upper(l[0]) + ' · ' + ranksOf(l[1])])], d[k[0]] || 0)).join('')
   if (opt) h += '<div class=gr-pair>' + opt + '</div>'
+  if (d.n === 'Senses') {
+    const all = S.picksOf(d)
+    h += '<div class=gr-mods><label>What you can sense<select data-form="d.sense"><option value="">Add a sense</option>' + all.filter(k => !k.now).map(k => '<option value="' + k.k + '">' + esc(k.n + ' · ' + ranksOf(k.ranks)) + '</option>').join('') + '</select></label>' +
+      all.filter(k => k.now).map(k => '<div class=gr-mod><div class=gr-what><b>' + esc(k.n) + (k.now > 1 ? ' ' + k.now : '') + '</b><p>' + esc(k.d) + '</p>' + (k.k === 'other' ? input('What it is', 'd.senseNote', d.senseNote, 60) : '') + '</div><div class=gr-knob>' +
+        (k.most > 1 ? btn('−', 'pk:' + k.k + ':-1', '', k.now < 2, 'Fewer') + btn('+', 'pk:' + k.k + ':1', '', k.now >= k.most, 'More') : '') + btn('×', 'pk:' + k.k + ':0', '', false, 'Take ' + k.n + ' off') + '</div></div>').join('') + '</div>'
+  }
   h += '<div class=gr-mods><label>Extras and flaws<select data-form="d.mod"><option value="">Add one</option>' + rules.mods.filter(v => !find(d.mods, v.n) && !(fixed && S.modModel(v).per === 'rank')).map(v => '<option value="' + esc(v.n) + '">' + esc(v.n + ' · ' + v.cost) + '</option>').join('') + '</select></label>' +
     d.mods.map((a, i) => {
       const md = find(rules.mods, a.n), mm = S.modModel(md), v = {}; v['m.' + i + '.def'] = a.def; v['m.' + i + '.skill'] = a.skill
@@ -195,7 +222,7 @@ function picker(t) {
 /* ---------- the receipt ---------- */
 function receipt(t) {
   const any = t.now.length + t.later.length > 0, c = grow.change
-  const line = l => '<li><span>' + esc(l.t) + '</span><b>' + l.cost + '</b>' + btn('×', 'drop:' + esc(JSON.stringify(l.op)), 'x', false, 'Take off ' + l.t) + '</li>'
+  const line = l => '<li><span>' + esc(l.t) + '</span><b>' + l.cost + '</b>' + btn('×', 'drop:' + JSON.stringify(l.op), 'x', false, 'Take off ' + l.t) + '</li>'
   let h = '<aside class=gr-bill id=bill><div class=gr-left><b>' + t.left + '</b><span>' + (t.left === 1 ? 'point left' : 'points left') + '</span></div>'
   if (said) h += '<p class=gr-said role=status>' + esc(said) + '</p>'
   if (err) h += '<p class=gr-err role=alert>' + esc(err) + '</p>'
@@ -246,8 +273,13 @@ function take(kind, n) {
   if (kind === 'adv') {
     const op = { t: 'adv', n, r: 1 }
     if (n === 'Improved Critical') { if (!form.atk) { err = 'Choose the attack first.'; return paint() } op.atk = form.atk }
+    if (n === 'Precise Attack' && !form['note:' + n]) { err = 'Choose what it ignores first.'; return paint() }
     if (form['note:' + n]) op.note = form['note:' + n]
     return put(op)
+  }
+  if (kind === 'pick') {
+    const op = pickOp(n); if (n === 'other' && !op.note) { err = 'Say what the sense is first.'; return paint() }
+    form['pick:other'] = ''; return put(op)
   }
   const m = find(rules.mods, n), op = extraOp(m, S.modModel(m)), need = modNeeds(n, op)
   if (need) { err = need; return paint() }
@@ -274,6 +306,7 @@ document.addEventListener('click', e => {
   if (a === 'rank') { draft.r = Number(x); return paint() }
   if (a === 'mc') { const [i, d] = x.split(':').map(Number); draft.mods[i].c = Math.max(1, (draft.mods[i].c || 1) + d); return paint() }
   if (a === 'mx') { draft.mods.splice(Number(x), 1); return paint() }
+  if (a === 'pk') { const [k, d] = x.split(':'); S.setPick(draft, k, Number(d) ? draft.senses[k] + Number(d) : 0); return paint() }
   if (a === 'keep') { const op = { t: 'new', p: draft }, t = tally(ops.concat(op)); if (t.error || t.left < 0) return paint(); draft = null; adding = ''; paint.top = 0; return put(op) }
   if (a === 'spend') return spend()
   if (a === 'cancel') { busy = true; paint(); return api('POST', '/api/characters/' + encodeURIComponent(id) + '/growth', { do: 'cancel' }).then(r => took(r, '')).catch(() => took({ data: {} })) }
@@ -290,6 +323,8 @@ function field(el, redraw) {
   if (k.startsWith('d.')) {
     const f = k.slice(2)
     if (f === 'mod') { if (v) { const mm = S.modModel(find(rules.mods, v)); draft.mods.push({ n: v, v: mm.opts[0], c: 1 }) } }
+    else if (f === 'sense') { if (v) S.setPick(draft, v, 1) }
+    else if (['sight', 'hear', 'smell'].includes(f)) S.setPick(draft, f, Number(v))
     else draft[f] = f === 'str' ? v === 'true' : ['pr', 'tot', 'formPts'].includes(f) ? Number(v) : v
   } else if (k.startsWith('m.')) { const [, i, f] = k.split('.'); draft.mods[Number(i)][f] = f === 'v' ? Number(v) : v }
   else form[k] = v
