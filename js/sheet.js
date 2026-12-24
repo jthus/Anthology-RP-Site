@@ -134,7 +134,7 @@
   var MOD_LASTS = { 'Impervious': 1, 'Permanent': 1, 'Increased Duration': 1, 'Concentration': 1 };
   // These belong on an attack. On a power that isn't one they do nothing in a fight.
   var MOD_ATTACK = names('Accurate, Alternate Resistance, Area, Grab-Based, Homing, Impervious, Inaccurate, Increased Range, Multiattack, Penetrating, Reach, Reduced Range, Secondary Effect, Selective, Split');
-  var MOVE_LASTS = { 'Speed': 1, 'Flight': 1, 'Swimming': 1, 'Burrowing': 1 }, MOVE_ONCE = { 'Leaping': 1, 'Teleport': 1 };
+  var MOVE_LASTS = { 'Speed': 1, 'Super-Speed': 1, 'Flight': 1, 'Swimming': 1, 'Burrowing': 1 }, MOVE_ONCE = { 'Leaping': 1, 'Teleport': 1 };
   var STOPS = 'With this, fights can’t use the power yet.';
   function advNote(n) { return ADV_IDLE[n] ? NOFIGHT : ''; }
   // pw: the power on the sheet, when it's there already.
