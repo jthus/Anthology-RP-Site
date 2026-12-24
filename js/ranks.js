@@ -18,13 +18,16 @@
     setLevel(PL);
     function hitCap(r) { return r > CAP ? 'At PL ' + PL + ' this rank is over the limit of ' + CAP + ' on its own.' : 'At PL ' + PL + ' your attack bonus with it can be +' + (CAP - r) + ' at most.'; }
 
+    // The defense against an attack whose player picks it. p: the power on a sheet. Without one, on the rules page, it could be either.
+    function versus(p) { var S = root.ANTH_SHEET, h = p && S && S.holdsOf ? S.holdsOf(p) : null; return h ? h.first : p && p.resist || 'Fortitude or Will'; }
+
     var R = {
       'Damage': function (r) { return ['Target rolls Toughness against DC ' + (15 + r) + ' on its own. If it adds to your Strength, add your Strength too.', 'At PL ' + PL + ', your attack bonus plus the total damage can\'t go over ' + CAP + '.']; },
       'Blast': function (r) { return ['Target rolls Toughness against DC ' + (15 + r) + '.', hitCap(r)]; },
       'Strike': function (r) { return ['Target rolls Toughness against DC 15 + your Strength + ' + r + '.', 'At PL ' + PL + ', your attack bonus plus Strength plus this can\'t go over ' + CAP + '.']; },
       'Energy Aura': { get max() { return PL; }, f: function (r) { return ['Anyone touching you rolls Toughness against DC ' + (15 + r) + '.', NOROLL]; } },
-      'Affliction': function (r) { return ['Target rolls Fortitude or Will against DC ' + (10 + r) + '.', hitCap(r)]; },
-      'Dazzle': function (r) { return ['Target rolls Fortitude or Will against DC ' + (10 + r) + ' to keep the sense.', hitCap(r)]; },
+      'Affliction': function (r, p) { return ['Target rolls ' + versus(p) + ' against DC ' + (10 + r) + '.', hitCap(r)]; },
+      'Dazzle': function (r, p) { return ['Target rolls ' + versus(p) + ' against DC ' + (10 + r) + ' to keep the sense.', hitCap(r)]; },
       'Snare': function (r) { return ['Target rolls Dodge against DC ' + (10 + r) + ' to stay free.', hitCap(r)]; },
       'Sleep': function (r) { return ['Target rolls Fortitude against DC ' + (10 + r) + '.', hitCap(r)]; },
       'Suffocation': function (r) { return ['Target rolls Fortitude against DC ' + (10 + r) + ', and it gets worse each time they fail.', hitCap(r)]; },

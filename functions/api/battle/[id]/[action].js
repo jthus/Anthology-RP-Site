@@ -117,7 +117,7 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // a Movement power in you.moves has mode "special" and ways[]: each way to get around it gives, {key, name, rank, rank_now,
 // in_fight}. With in_fight false the fight can't use that one.
 // The fight's view (you.attacks, you.powers) says which attacks are ready, and what each extra and flaw does.
-const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'pull-free', 'talk-down', 'recover', 'heal', 'treat', 'hero-recover', 'on-hand', 'double-move', 'end-turn'];
+const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'pull-free', 'talk-down', 'recover', 'heal', 'treat', 'wake', 'hero-recover', 'on-hand', 'double-move', 'end-turn'];
 
 export async function onRequestPost({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;

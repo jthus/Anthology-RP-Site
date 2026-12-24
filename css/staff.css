@@ -68,7 +68,8 @@
 .sd-ab .sd-lab{font-size:11px}
 .sd-ab b{font:30px var(--anton);font-weight:400}
 .sd-defs,.sd-who-list{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin-top:12px;font:17px/1.35 'Segoe UI',Arial,sans-serif}
-.sd-who-list{font-size:18px}
+.sd-who-list{font-size:18px;grid-template-columns:minmax(40%,1fr) auto}
+.sd-who-list .sd-tag{justify-self:end;white-space:normal}
 .sd-none{color:#a9b0ba}
 .sd-pw{display:grid;gap:7px;margin-top:12px;font:17px/1.4 'Segoe UI',Arial,sans-serif}
 .sd-pw span{color:#c9ced6}

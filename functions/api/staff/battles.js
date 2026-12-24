@@ -37,7 +37,7 @@ export async function onRequestGet({ request, env }) {
         turn: st.turn && st.actors[st.turn.id] ? st.actors[st.turn.id].name : null,
         players: list.filter(a => a.kind === 'player').map(a => ({ steamid: a.steamid, name: a.name, down: !!a.down, gone: !!a.gone })),
         enemies: { standing: n('enemy', a => !a.down && !a.gone), total: n('enemy') },
-        bystanders: { standing: n('bystander', a => !a.down && !a.cleared), hurt: n('bystander', a => a.down), clear: n('bystander', a => a.cleared) },
+        bystanders: { standing: n('bystander', a => !a.down && !a.cleared), hurt: n('bystander', a => a.down && (!a.under || a.onPurpose)), clear: n('bystander', a => a.cleared) },
         noLine: [...new Set(list.filter(a => a.noLine).map(a => a.npc))],
         actors: list.map(a => ({ id: a.id, name: a.name, kind: a.kind, minion: !!a.minion, state: stateOf(a), acting: !!(st.turn && st.turn.id === a.id) })),
         turn_ends_s: st.turn && st.turn.begun && st.turn.deadline ? Math.max(0, Math.round((st.turn.deadline - now) / 1000)) : null,
@@ -81,13 +81,14 @@ function stateOf(a) {
   if (j.dying) return 'Dying';
   if (a.cleared) return 'Got clear';
   if (a.gone) return a.fled ? 'Ran off' : 'Left';
+  const on = (a.fx || []).map(e => e.says[e.deg - 1]), out = a.under && a.fx.findIndex(e => e.id === a.under);
+  if (a.under && on[out]) return on[out];                // asleep, paralyzed or the like, not hurt
   if (a.down || j.out) return 'Down';
   if (a.heldBy) return 'Held';
   if (a.fled) return 'Running';
   if (a.kind === 'bystander' && a.mood) return a.mood === 'run' ? 'Running' : a.mood === 'freeze' ? 'Frozen' : 'Fighting back';
   if (a.leaving) return 'Leaving';
-  const lost = a.hid && !a.hid.known;                    // a power hides them, and the enemies don't know where they are
-  if (j.staggered) return 'Staggered' + (lost ? ', hidden' : '');
-  if (j.bruises) return 'Bruised ' + j.bruises + (lost ? ', hidden' : '');
-  return lost ? 'Hidden' : 'Up';
+  // Injured, under something like a Snare, or hidden by a power with the enemies not knowing where they are.
+  const all = [j.staggered ? 'Staggered' : j.bruises ? 'Bruised ' + j.bruises : '', ...on, a.hid && !a.hid.known ? 'Hidden' : ''].filter(Boolean);
+  return all.length ? all.map((w, i) => i ? w.toLowerCase() : w).join(', ') : 'Up';
 }

@@ -497,7 +497,7 @@ function fightPanel() {
   if (!f) return empty('That fight is over', 'It’s under Ended on the left now.')
   const pol = f.policy ? (f.source === 'pvp' ? 'PvP: no bystanders' : 'Bystanders: ' + POLICY[f.policy.bystanders][0] + (f.policy.stray ? ' · stray shots on' : ' · stray shots off')) : ''
   const col = (title, list) => '<div class=sd-tile><div class=sd-lab>' + title + '</div><div class=sd-who-list>' +
-    (list.length ? list.map(a => '<span>' + esc(a.name) + '</span>' + (a.acting ? tag('Acting', 'p') : tag(a.state === 'Up' ? (a.kind === 'bystander' ? 'In the area' : 'Unhurt') : a.state, TONE[a.state.split(',')[0]] || (/^Bruised/.test(a.state) ? 'y' : '')))).join('') : '<span class=sd-none>None</span><span></span>') + '</div></div>'
+    (list.length ? list.map(a => '<span>' + esc(a.name) + '</span>' + (a.acting ? tag('Acting', 'p') : tag(a.state === 'Up' ? (a.kind === 'bystander' ? 'In the area' : 'Unhurt') : a.state, TONE[a.state.split(',')[0]] || (/^(Asleep|Incapacitated|Paralyzed|Unaware|Controlled)/.test(a.state) ? 'r' : /^(Bruised|Dazed|Stunned|Entranced|Compelled|Hindered|Immobile|Vulnerable|Defenseless|Impaired|Disabled|Fatigued|Exhausted|Dazzled|Nearly|Half|Blind|Deaf|Nose)/.test(a.state) ? 'y' : '')))).join('') : '<span class=sd-none>None</span><span></span>') + '</div></div>'
   const heroes = f.actors.filter(a => a.kind === 'player'), foes = f.actors.filter(a => a.kind === 'enemy'), bys = f.actors.filter(a => a.kind === 'bystander')
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + tag(f.status === 'waiting' ? 'Spawning' : 'Round ' + f.round, 'g') +
     '<span>' + esc((SOURCE[f.source] || f.source) + (f.zone ? ' · zone ' + f.zone : '') + ' · started ' + when(f.created_at)) + '</span></div>' +
@@ -599,7 +599,7 @@ function gearPanel() {
       '<label><span>Rank</span><input type=number min=1 max=8 data-g="fx.r" value="' + esc(fx.r) + '"></label>' +
       '<label><span>Range</span><select data-g="fx.ranged"><option value=""' + (fx.ranged ? '' : ' selected') + '>Close</option><option value="1"' + (fx.ranged ? ' selected' : '') + '>Ranged</option></select></label>' +
       '<label><span>Crits on</span><select data-g="fx.crit"><option value=""' + (fx.crit ? '' : ' selected') + '>20</option><option value="1"' + (fx.crit ? ' selected' : '') + '>19–20</option></select></label></div>' +
-      (fx.eff === 'Affliction' ? '<p class=hint>Fights only play out attacks that injure like Damage so far, so an Affliction item is for scenes with staff.</p>' : '')
+      (fx.eff === 'Affliction' ? '<p class=hint>It works like the stun gun: whoever it hits resists with Fortitude, or ends up Dazed, then Stunned, then out cold.</p>' : '')
     else if (fx.t === 'armor') h += '<div class="fgrid four rows"><label><span>Toughness</span><input type=number min=1 max=6 data-g="fx.r" value="' + esc(fx.r) + '"></label></div><p class=hint>Only the best armor a hero wears counts, and it doesn’t add to Protection.</p>'
     else if (fx.t === 'shield') h += '<div class="fgrid four rows"><label><span>Dodge &amp; Parry</span><input type=number min=1 max=3 data-g="fx.r" value="' + esc(fx.r) + '"></label></div>'
     else h += '<p class=hint>It does nothing in a fight. Say what it’s for under “What players read”.</p>'

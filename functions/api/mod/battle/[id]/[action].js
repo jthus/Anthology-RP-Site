@@ -82,6 +82,7 @@ async function roster(env, id) {
       id: a.id, kind: a.kind, npc: a.npc || null, look: a.look || null, name: a.name, minion: !!a.minion,
       down: !!a.down, gone: !!a.gone, cleared: !!a.cleared, pending: !!a.pending, heldBy: a.heldBy || null,
       flying: B.flying(a), prone: !!a.prone, running: !!a.fled, holding: a.holding || null, mood: a.mood || null, hidden: B.lookOf(a),
+      conditions: B.condKeys(a), out: B.outOf(a), turned: a.kind === 'enemy' && B.turnedBy(a) || null,
       pos: pos[a.id] ? pos[a.id].slice(0, 3) : null, climbing: !!a.onWall
     }))
   });

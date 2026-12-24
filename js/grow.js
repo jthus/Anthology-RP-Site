@@ -172,7 +172,7 @@ function startDraft(n) {
 }
 function draftHtml(t) {
   const x = find(rules.powers, draft.n), m = S.powerModel(x), fixed = G.fixedPrice(m.kind), d = draft, res = attempt([{ t: 'new', p: d }])
-  let info = ''; try { const f = window.ANTH_RANKS[d.n], fn = typeof f === 'function' ? f : f && f.f; info = fn && !fixed ? fn(d.r)[0] : '' } catch { info = '' }
+  let info = ''; try { const f = window.ANTH_RANKS[d.n], fn = typeof f === 'function' ? f : f && f.f; info = fn && !fixed ? fn(d.r, d)[0] : '' } catch { info = '' }
   let h = '<div class=gr-draft><div class=gr-dh><div><h3>' + esc(d.n) + '</h3><p>' + esc(x.d) + '</p></div><span>' + esc(x.cost) + '</span></div>'
   const note = S.powerNote(d.n, d); if (note) h += '<p class=idle>' + esc(note) + '</p>'
   if (S.byPicks(d.n)) h += '<div class=gr-rank><div><b>Rank ' + d.r + '</b><p>' + esc(S.pickSays(d)) + '</p></div></div>'
@@ -185,7 +185,7 @@ function draftHtml(t) {
   if (m.prMax && !m.byStr) opt += select('Version', 'd.pr', Array.from({ length: m.prMax - m.prMin + 1 }, (_, k) => [m.prMin + k, pts(m.prMin + k) + ' a rank']), d.pr)
   if (m.totals && m.totals.length > 1) opt += select('Version', 'd.tot', m.totals.map(v => [v, S.versionName(d.n, v)]), d.tot)
   if (m.kind === 'trait' || d.n === 'Energy Absorption') opt += select('Which trait it boosts', 'd.trait', [['', 'Choose one'], ...G.traits(t.sheet, rules)], d.trait)
-  if (d.n === 'Scorpion Stinger') opt += select('The poison weakens', 'd.weak', [['', 'Choose an ability'], ...S.ABIL], d.weak)
+  opt += S.asksOf(d).map(a => select(a.n, 'd.' + a.k, a.options, a.value)).join('')
   if (d.n === 'Damage') opt += select('Strength', 'd.str', [['true', 'Add your Strength'], ['false', 'Stands on its own']], d.str)
   if (m.kind === 'form') opt += '<label>Points in the powers of this form<input type=number min=1 max=150 data-form="d.formPts" value="' + (d.formPts || 1) + '"></label>' + select('Changing takes', 'd.act', [['move', 'A move action'], ['std', 'Your standard action']], d.act)
   if (d.n === 'Concealment') opt += S.HIDE_FROM.map(k => select(k[1], 'd.' + k[0], [[0, 'Not hidden'], ...k[2].map((l, v) => [v + 1, upper(l[0]) + ' · ' + ranksOf(l[1])])], d[k[0]] || 0)).join('')

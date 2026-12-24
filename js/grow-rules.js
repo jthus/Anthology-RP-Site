@@ -84,7 +84,7 @@
       if (!traits(ch, rules).some(function (t) { return t[0] === out.trait; })) no('Choose which trait ' + x.n + ' boosts.');
     }
     if (m.kind === 'form') { out.formPts = int(p.formPts, 0, 150); out.act = p.act === 'std' ? 'std' : 'move'; }
-    if (x.n === 'Scorpion Stinger') out.weak = S.ABIL.some(function (a) { return a[0] === p.weak; }) ? p.weak : '';
+    S.asksOf(p).forEach(function (a) { out[a.k] = a.value; });         // what some attacks have to be told first (a wrong answer counts as none)
     if (S.byPicks(x.n)) {                                              // its rank follows what's picked for it
       S.picksOf(p).forEach(function (y) { if (!y.now) return; S.setPick(out, y.k, y.now); if (y.ask) S.setNote(out, y.k, text(y.note, 60)); });
       out.r = Math.max(1, S.pickRanks(out));

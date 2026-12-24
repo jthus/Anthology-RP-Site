@@ -367,7 +367,7 @@ function calc() {
   cs = S.compute(ch, rules)
   if (window.ANTH_RANKS_AT) ANTH_RANKS_AT(cs.pl)   // the rank tables quote this hero’s limits
 }
-function rankInfo(n, r) { let d = R[n], f = typeof d === 'function' ? d : d?.f; try { return f ? f(r)[0] : '' } catch { return '' } }
+function rankInfo(n, r, pw) { let d = R[n], f = typeof d === 'function' ? d : d?.f; try { return f ? f(r, pw)[0] : '' } catch { return '' } }
 
 /* ---------- profile ---------- */
 const identityLabels = { hero: 'Alias', first: 'First name', last: 'Last name', name: 'Civilian name', identity: 'Identity', player: 'Player name', gender: 'Gender', age: 'Age', height: 'Height', weight: 'Weight', eyes: 'Eye color', hair: 'Hair', group: 'Affiliation', base: 'Home base' }
@@ -460,13 +460,13 @@ function powerRow(x, i, p) {
   let m = S.powerModel(x)
   if (!p) return row(x.n, x.d, x.tag + ' · ' + x.cost, btn('Add +', 'add:' + i), false, detailPower(x, i), '', S.powerNote(x.n))
   let j = ch.powers.indexOf(p), pre = 'powers/' + j + '/', fixed = ['form', 'total'].includes(m.kind), max = rankMax(x.n), c = cs.powers[j]
-  let extra = fixed ? '' : '<p>' + esc(S.byPicks(x.n) ? S.pickSays(p) : rankInfo(x.n, p.r)) + '</p>'
+  let extra = fixed ? '' : '<p>' + esc(S.byPicks(x.n) ? S.pickSays(p) : rankInfo(x.n, p.r, p)) + '</p>'
   if (m.prMax && !m.byStr) extra += select('Choose the listed tier', pre + 'pr', Array.from({ length: m.prMax - m.prMin + 1 }, (_, k) => [k + m.prMin, (k + m.prMin) + ' PP / rank']), p.pr)
   if (m.totals?.length > 1) extra += select('Version', pre + 'tot', m.totals.map(t => [t, S.versionName(x.n, t)]), p.tot)
   if (m.kind === 'trait') extra += select('Boosted trait', pre + 'trait', [['', 'Select a trait'], ...traits, ...ch.spec.filter(a => a.s).map(a => ['sk:' + a.n + ': ' + a.s, a.n + ': ' + a.s])], p.trait)
   if (m.kind === 'form') extra += '<div class="pair"><label>Points in the powers of this form<input type=number data-num min=0 max=150 data-path="' + pre + 'formPts" value="' + (+p.formPts || 0) + '"></label>' + select('Changing takes', pre + 'act', [['move', 'A move action (−1)'], ['std', 'Your standard action (−2)']], p.act === 'std' ? 'std' : 'move') + '</div>'
   if (S.byPicks(x.n)) extra += picks(p, j, pre)
-  if (x.n === 'Scorpion Stinger') extra += select('The poison weakens', pre + 'weak', [['', 'Choose an ability'], ...S.ABIL.map(b => [b[0], b[1]])], p.weak || '')
+  extra += S.asksOf(p).map(a => select(a.n, pre + a.k, a.options, a.value)).join('')
   if (x.n === 'Damage') extra += select('Strength', pre + 'str', [['true', 'Add Strength'], ['false', 'Standalone damage']], p.str !== false)
   let atk = cs.attacks.find(a => a.power === x.n && a.name === (p.name || p.n))
   if (atk) extra += '<div class=combatLine>' + bill(atk.noRoll ? 'No attack roll' : sign(atk.bonus) + ' to hit', atk.dc ? atk.resist + ' DC ' + atk.dc : 'Effect rank ' + atk.effRank) + '</div>'

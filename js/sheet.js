@@ -286,6 +286,70 @@
     return r >= 4 ? [] : sets.filter(function (s) { return s.length === r; }).map(function (s) { return s.join(', '); });
   }
 
+  /* ---------- attacks that leave a condition instead of an injury ---------- */
+  // The rulebook's Affliction, and the powers made out of it. Each has two or three steps, every one worse than the last, and a
+  // step is one condition or two. What they do in a fight is in lib/battle.js; here is what they're called and how to say it.
+  var CONDS = {
+    dazed: ['Dazed', 'one action a turn'], entranced: ['Entranced', 'they just stare, until somebody threatens them'], fatigued: ['Fatigued', 'half speed'],
+    hindered: ['Hindered', 'half speed'], impaired: ['Impaired', '−2 on every roll'], vulnerable: ['Vulnerable', 'easier to hit: Dodge and Parry halved'],
+    compelled: ['Compelled', 'one action, against their own side'], defenseless: ['Defenseless', 'anybody can hit them'], disabled: ['Disabled', '−5 on every roll'],
+    exhausted: ['Exhausted', 'half speed and −2 on every roll'], immobile: ['Immobile', 'stuck on the spot'], prone: ['Prone', 'knocked to the ground'], stunned: ['Stunned', 'they lose their turns'],
+    asleep: ['Asleep', 'out until something wakes them'], controlled: ['Controlled', 'they fight for you'], incapacitated: ['Incapacitated', 'out cold'],
+    paralyzed: ['Paralyzed', 'can’t move a muscle'], unaware: ['Unaware', 'they notice nothing around them']
+  };
+  // The same three steps when they go for one sense.
+  var DULLED = { sight: ['Dazzled', 'Nearly blind', 'Blind'], hear: ['Half deaf', 'Nearly deaf', 'Deaf'], smell: ['Half nose-blind', 'Nearly nose-blind', 'Nose-blind'] };
+  var SENSE_NAMES = [['sight', 'Sight'], ['hear', 'Hearing'], ['smell', 'Smell']];
+  // first: the defense that resists the hit. later: what they shake it off with afterwards, when that's another one ("break": by
+  // breaking loose or slipping out). more: "cumulative" (another hit adds up) or "progressive" (it gets worse every time they
+  // fail to shake it off). ask: what the player picks when they buy it.
+  var SAPPED = [['impaired'], ['disabled'], ['unaware']], BOUND = [['hindered', 'vulnerable'], ['immobile', 'defenseless']], CHOKED = [['dazed'], ['stunned'], ['incapacitated']], RULED = [['dazed'], ['compelled'], ['controlled']];
+  var HOLDS = {
+    'Affliction': { ask: ['resist', 'step1', 'step2', 'step3'] },
+    'Dazzle': { ask: ['sense', 'resist'], steps: SAPPED, more: 'cumulative' },
+    'Snare': { first: 'Dodge', later: 'break', steps: BOUND, more: 'cumulative' },
+    'Sleep': { first: 'Fortitude', steps: [['fatigued'], ['exhausted'], ['asleep']] },
+    'Suffocation': { first: 'Fortitude', steps: CHOKED, more: 'progressive' },
+    'Mind Control': { first: 'Will', steps: RULED, more: 'cumulative' },
+    'Paralyzing Bite': { first: 'Fortitude', steps: [['hindered'], ['immobile'], ['paralyzed']], more: 'cumulative' },
+    'Entangle': { first: 'Dodge', later: 'break', steps: BOUND, more: 'cumulative' },
+    'Mire': { first: 'Dodge', later: 'break', steps: BOUND, more: 'cumulative' },
+    'Lull': { first: 'Will', steps: CHOKED },
+    'Screech': { first: 'Fortitude', steps: SAPPED, sense: 'hear', more: 'cumulative' },
+    'Suffocating Spit': { first: 'Dodge', later: 'Fortitude', steps: CHOKED, more: 'progressive' },
+    'Possession': { first: 'Will', steps: RULED, more: 'cumulative' }
+  };
+  // Gear of the same kinds: pepper spray goes for the eyes, and a shock dazes, then stuns, then knocks out.
+  var GEAR_HOLDS = { 'Dazzle': { sense: 'sight', resist: 'Fortitude' }, 'Affliction': { resist: 'Fortitude', step1: 'dazed', step2: 'stunned', step3: 'incapacitated' }, 'Snare': {} };
+  // The choices some attacks need before a fight can play them, and where the sheet keeps each: what the builders call it, the
+  // options, and what's still to do without it.
+  function condPicks(s) { return s.split(' ').map(function (k) { return [k, CONDS[k][0] + ' · ' + CONDS[k][1]]; }); }
+  var ASKS = {
+    weak: { n: 'The poison weakens', none: 'Choose an ability', todo: 'choose which ability its poison weakens.', of: ABIL },
+    sense: { n: 'The sense it goes for', none: 'Choose a sense', todo: 'choose which sense it goes for.', of: SENSE_NAMES },
+    resist: { n: 'They resist it with', none: 'Choose a defense', todo: 'choose which defense resists it.', of: [['Fortitude', 'Fortitude'], ['Will', 'Will']] },
+    step1: { n: 'First step', none: 'Choose what it does', todo: 'choose what its first step does.', of: condPicks('dazed entranced fatigued hindered impaired vulnerable') },
+    step2: { n: 'Second step', none: 'Choose what it does', todo: 'choose what its second step does.', of: condPicks('compelled defenseless disabled exhausted immobile prone stunned') },
+    step3: { n: 'Third step', none: 'Choose what it does', todo: 'choose what its third step does.', of: condPicks('asleep controlled incapacitated paralyzed unaware') }
+  };
+  // Those choices for one power: [{k, n, options, value, todo}]. value and todo: what's picked, or what still has to be said.
+  function asksOf(pw) {
+    return (pw.n === 'Scorpion Stinger' ? ['weak'] : (HOLDS[pw.n] || {}).ask || []).map(function (k) {
+      var a = ASKS[k], v = a.of.some(function (o) { return o[0] === pw[k]; }) ? pw[k] : '';
+      return { k: k, n: a.n, options: [['', a.none]].concat(a.of), value: v, todo: v ? '' : a.todo };
+    });
+  }
+  // What an attack leaves behind: {first, later, steps, more, sense}, the defenses by name. Null for one that injures, and for one
+  // whose player hasn't picked everything yet. Alternate Resistance only changes the first roll.
+  function holdsOf(pw) {
+    var h = HOLDS[pw.n]; if (!h || asksOf(pw).some(function (a) { return a.todo; })) return null;
+    var alt = (pw.mods || []).filter(function (m) { return m.n === 'Alternate Resistance' && m.def; })[0], own = h.first || pw.resist;
+    return { first: alt ? alt.def : own, later: h.later || own, steps: h.steps || [[pw.step1], [pw.step2], [pw.step3]], more: h.more || null, sense: h.sense || pw.sense || null };
+  }
+  // One step in words: "Immobile and Defenseless", or "Nearly blind".
+  function stepSays(h, i) { return h.sense ? DULLED[h.sense][i] : listed(h.steps[i].map(function (c) { return CONDS[c][0]; })); }
+  function holdSays(h) { return h.steps.map(function (s, i) { return i ? stepSays(h, i).toLowerCase() : stepSays(h, i); }).join(', then '); }
+
   /* ---------- what a fight can't use yet ---------- */
   // Traits the rules give something to do in a fight, that the battler (lib/battle.js) doesn't play yet. Both
   // builders show it beside the trait, so nobody spends points on one unknowingly. It never stops a sheet.
@@ -294,7 +358,7 @@
   function names(s) { var o = {}; s.split(', ').forEach(function (n) { o[n] = 1; }); return o; }
   var NOFIGHT = 'Fights can’t use this yet.';
   var ADV_IDLE = names('Agile Feint, Assessment, Beginner\'s Luck, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
-  var POWER_IDLE = names('Affliction, Alternate Form, Appendage Grab, Cold Aura, Create, Damage Berserker, Damage Berserker Plus, Dazzle, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Entangle, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Luck Control, Lull, Matter Deflection, Mimic, Mind Control, Mire, Move Object, Nullify, Paralyzing Bite, Phantom Army of Limbs, Possession, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Screech, Shapeshift, Shrinking, Sleep, Snare, Suffocating Spit, Suffocation, Superior Deflection, Telekinesis, Tongue Snare, Transform, Variable, Weaken');
+  var POWER_IDLE = names('Alternate Form, Appendage Grab, Cold Aura, Create, Damage Berserker, Damage Berserker Plus, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Luck Control, Matter Deflection, Mimic, Move Object, Nullify, Phantom Army of Limbs, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Shapeshift, Shrinking, Superior Deflection, Telekinesis, Tongue Snare, Transform, Variable, Weaken');
   // Extras that come inside a ready-made power (its "Built from" line and price). c: how many, or 'r' for its rank.
   var BUILT_IN = {
     'Acidic Secretions': [{ n: 'Secondary Effect' }], 'Acidic Spit': [{ n: 'Secondary Effect' }], 'Acidic Spray': [{ n: 'Secondary Effect' }],
@@ -330,6 +394,10 @@
     if (POWER_IDLE[n]) return NOFIGHT;
     if (n === 'Scorpion Stinger' && pw && pw.weak === 'int') return 'In a fight, losing Intellect only makes first aid harder.';
     if (n === 'Scorpion Stinger' && pw && pw.weak === 'pre') return 'In a fight, losing Presence changes almost nothing.';
+    if (n === 'Screech' || (n === 'Dazzle' && pw && pw.sense === 'hear')) return 'In a fight, hearing only matters to somebody listening for a hero who’s hiding.';
+    if (n === 'Dazzle' && pw && pw.sense === 'smell') return 'In a fight, smell only matters to the few enemies that find people by it.';
+    if (n === 'Mire') return 'Fights can’t tell what’s underfoot, so it works anywhere.';
+    if (n === 'Possession') return 'In a fight it works like Mind Control: your own body stays where it is.';
     if (n === 'Tongue Lash' && !(pw && (pw.mods || []).some(function (m) { return m.n === 'Reach'; }))) return 'It hits at arm’s length until you add the Reach extra: 5 feet for each point.';
     if (n === 'Concealment' && pw && pickRanks(pw) && !hidFrom(pw).sight) return 'On its own this does nothing in a fight: people can still see you.';
     return '';
@@ -344,6 +412,7 @@
     if (!isAtk && !lasts && !MOVE_ONCE[pw.n] && pw.n !== 'Healing' && pw.n !== 'Regeneration') return '';
     if (n === 'Secondary Effect' && BUILT_IN[pw.n]) { if (BUILT_IN[pw.n][0].n === n) return 'This power already has it.'; }
     if (n === 'Uncontrolled' && !TOUGH_POWERS[pw.n] && pw.n !== 'Enhanced Trait') return STOPS;
+    if (n === 'Penetrating' && HOLDS[pw.n]) return 'This only helps an attack that injures.';
     if (hides && (n === 'Attack' || (n === 'Affects Others' && !num(m.v)))) return STOPS;
     if (n === 'Grab-Based' && isAtk) return STOPS;
     if (n === 'Area' && pw.n === 'Healing') return STOPS;
@@ -437,7 +506,7 @@
         // The skill's whole name, which for Close Combat, Ranged Combat and Expertise has its own colon ("Close Combat: Swords").
         else if (t[0] === 'sk') { var sk = pw.trait.slice(3); skBonus[sk] = (skBonus[sk] || 0) + r; }
       }
-      if (pw.n === 'Scorpion Stinger' && !pw.weak) issue('todo', 'powers', label + ': choose which ability its poison weakens.');
+      asksOf(pw).forEach(function (a) { if (a.todo) issue('todo', 'powers', label + ': ' + a.todo); });
       if (byPicks(pw.n)) {
         var want = pickRanks(pw);
         if (!want) issue('todo', 'powers', label + ': ' + pickSays(pw).replace(/^C/, 'c'));
@@ -548,7 +617,9 @@
       a.noRoll = !!a.noRoll;
       a.bonus = a.noRoll ? null : combatBonus(a.ranged ? 'ranged' : 'close', a.spec) + (a.hit || 0);
       a.effRank = a.r + (a.str ? eff.str : 0);
-      if (a.resist === undefined) a.resist = a.eff === 'Damage' ? 'Toughness' : a.eff === 'Snare' ? 'Dodge' : a.eff === 'Dazzle' ? 'Fortitude or Will' : 'Fortitude';
+      // holds: what it leaves behind instead of an injury (holdsOf). A piece of gear has its own.
+      if (a.holds === undefined) a.holds = GEAR_HOLDS[a.eff] ? holdsOf(Object.assign({ n: a.eff }, GEAR_HOLDS[a.eff])) : null;
+      if (a.resist === undefined) a.resist = a.holds ? a.holds.first : 'Toughness';
       // dmg: it injures like Damage (DC 15 + rank), even when Alternate Resistance has another defense resist it.
       if (a.dmg === undefined) a.dmg = a.resist === 'Toughness';
       a.dc = a.resist ? (a.dmg ? 15 : 10) + a.effRank : null;
@@ -573,12 +644,14 @@
       var res = c.dl['Resisted by'] || ((text.match(/(Toughness|Fortitude or Will|Fortitude|Will|Dodge)/) || [])[1]) || '';
       // Mental Blast is Damage that Will resists.
       var dmg = res === 'Toughness' || pw.n === 'Mental Blast';
+      var holds = holdsOf(pw), hold = HOLDS[pw.n];
+      if (hold) res = holds ? holds.first : hold.first || pw.resist || 'Fortitude or Will';
       if (mods['Alternate Resistance'] && mods['Alternate Resistance'].def) res = mods['Alternate Resistance'].def;
       var str = pw.n === 'Damage' ? (pw.str !== false && !ranged) : /your Strength/.test(text);
       var hit = 0;
       if (mods['Accurate']) hit += 2 * Math.max(1, num(mods['Accurate'].c, 1));
       if (mods['Inaccurate']) hit -= 2 * Math.max(1, num(mods['Inaccurate'].c, 1));
-      addAttack({ id: p.id, name: pw.name || pw.n, power: pw.n, eff: pw.n, r: Math.max(1, num(pw.r, 1)), str: str, ranged: ranged, noRoll: perception || area || pw.n === 'Energy Aura', area: area, hit: hit, spec: pw.spec || '', resist: res, dmg: dmg, step: 'powers' });
+      addAttack({ id: p.id, name: pw.name || pw.n, power: pw.n, eff: pw.n, r: Math.max(1, num(pw.r, 1)), str: str, ranged: ranged, noRoll: perception || area || pw.n === 'Energy Aura', area: area, hit: hit, spec: pw.spec || '', resist: res, dmg: dmg, holds: holds, step: 'powers' });
     });
     gearAtk.forEach(function (g) { g.step = 'gear'; g.spec = (ch.gearSpec || {})[g.item] || ''; addAttack(g); });
     if (icAdv && !attacks.some(function (a) { return a.name === icAtk; })) issue('todo', 'adv', 'Improved Critical: choose which attack it’s for.');
@@ -643,6 +716,7 @@
     var core = m.kind === 'total' ? pw.n : m.kind === 'form' ? pw.n + ' (' + num(pw.formPts) + ' points of powers)' : pw.n + ' ' + num(pw.r, 1);
     if (pw.trait) core += ' (' + traitLabel(pw.trait) + ')';
     if (pw.n === 'Scorpion Stinger' && pw.weak) core += ' (weakens ' + traitLabel('ab:' + pw.weak) + ')';
+    var holds = asksOf(pw).length && holdsOf(pw); if (holds) core += ' (' + holdSays(holds) + '; resisted by ' + holds.later + ')';
     if (pw.n === 'Concealment' || pw.n === 'Invisibility') { var hid = hideOf(pw); if (hid) core += ' (from ' + hid.steps[hid.steps.length - 1][1] + ')'; }
     if (LISTS[pw.n] && pickRanks(pw)) core += ' (' + sensesOf(pw).join(', ') + ')';
     (pw.mods || []).forEach(function (x) {
@@ -703,6 +777,7 @@
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index,
     hideOf: hideOf, findsOf: findsOf, sensesOf: sensesOf, HIDE_FROM: HIDE_FROM, LISTS: LISTS, waysAt: waysAt, wayFights: wayFights, setNote: setNote, byPicks: byPicks, pickRanks: pickRanks, picksOf: picksOf, setPick: setPick, firstPicks: firstPicks, versionName: versionName, pickSays: pickSays, hidFrom: hidFrom,
-    preciseOf: preciseOf, preciseSets: preciseSets, PRECISE: PRECISE
+    preciseOf: preciseOf, preciseSets: preciseSets, PRECISE: PRECISE,
+    asksOf: asksOf, holdsOf: holdsOf, holdSays: holdSays, stepSays: stepSays, CONDS: CONDS, DULLED: DULLED
   };
 })(typeof self !== 'undefined' ? self : globalThis);
