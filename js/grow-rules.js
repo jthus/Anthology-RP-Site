@@ -10,7 +10,8 @@
    {t:'gear', n:'Knife'}             an item. The Equipment advantage goes up when it's needed
    {t:'pow', id, n:1}                ranks of a power already on the sheet
    {t:'extra', id, n:'Subtle', v, c, def}    an extra on one of those powers       -> staff read it first
-   {t:'pick', id, k:'infra', n:1, note}      one more sense for Senses, or one more thing for Concealment to hide from -> staff read it first
+   {t:'pick', id, k:'infra', n:1, note}      one more sense for Senses, one more way to move for Movement, or one more thing for
+                                             Concealment to hide from -> staff read it first
    {t:'new', p:{n, name, look, r, ...}}      a brand-new power, like the builder's -> staff read it first */
 (function (root) {
   'use strict';
@@ -85,8 +86,7 @@
     if (m.kind === 'form') { out.formPts = int(p.formPts, 0, 150); out.act = p.act === 'std' ? 'std' : 'move'; }
     if (x.n === 'Scorpion Stinger') out.weak = S.ABIL.some(function (a) { return a[0] === p.weak; }) ? p.weak : '';
     if (S.byPicks(x.n)) {                                              // its rank follows what's picked for it
-      S.picksOf(p).forEach(function (y) { if (y.now) S.setPick(out, y.k, y.now); });
-      if (x.n === 'Senses' && out.senses && out.senses.other) out.senseNote = text(p.senseNote, 60);
+      S.picksOf(p).forEach(function (y) { if (!y.now) return; S.setPick(out, y.k, y.now); if (y.ask) S.setNote(out, y.k, text(y.note, 60)); });
       out.r = Math.max(1, S.pickRanks(out));
     }
     if (x.n === 'Damage') out.str = p.str !== false;
@@ -161,7 +161,7 @@
     if (o.t === 'pow') {
       a = powerBy(ch, o.id); if (!a) no('That power isn’t on your sheet.');
       x = find(rules.powers, a.n); if (!x || fixedPrice(S.powerModel(x).kind)) no(labelOf(a) + ' has a set price, not ranks.');
-      if (S.byPicks(a.n)) no(a.n === 'Senses' ? 'To add a sense, choose “An extra” below.' : 'To hide from more, choose “An extra” below.');
+      if (S.byPicks(a.n)) no(({ Senses: 'To add a sense', Movement: 'To add another way to move' }[a.n] || 'To hide from more') + ', choose “An extra” below.');
       was = num(a.r, 1);
       for (i = int(o.n, 1, 20); i > 0; i--) { r = nextRank(a.n, num(a.r, 1)); if (!r) no(labelOf(a) + ' can’t go any higher.'); a.r = r; }
       return labelOf(a) + ', rank ' + was + ' to ' + a.r;
@@ -184,9 +184,14 @@
       if (!S.pickRanks(a)) no('Your ' + labelOf(a) + ' doesn’t say what its ranks are for yet. Ask staff to open your sheet, and pick them in the builder.');
       r = int(o.n, 1, 20); if (x.now + r > x.most) no(labelOf(a) + (x.now ? ' already has that.' : ' can’t have that many.'));
       S.setPick(a, o.k, x.now + r);
-      if (o.k === 'other') { k = text(o.note, 60); if (!k) no('Say what the sense is.'); a.senseNote = [a.senseNote, k].filter(Boolean).join(', '); }
       k = S.picksOf(a).filter(function (y) { return y.k === o.k; })[0];
-      return labelOf(a) + ': ' + (a.n === 'Concealment' ? 'hides you from ' + k.says : o.k === 'other' ? text(o.note, 60) + (r > 1 ? ' (' + r + ' ranks)' : '') : k.n + (k.now > 1 ? ' ' + k.now : ''));
+      if (k.ask) {
+        var words = text(o.note, 60);
+        if (!words) no(o.k === 'other' ? 'Say what the sense is.' : 'Fill in “' + k.ask + '” first.');
+        // Somewhere to travel to is written anew, because another rank reaches further. The rest add up: places, senses, trails.
+        S.setNote(a, o.k, (o.k === 'dimension' || o.k === 'time' ? [words] : [k.note, words]).filter(Boolean).join(', '));
+      }
+      return labelOf(a) + ': ' + (a.n === 'Concealment' ? 'hides you from ' + k.says : o.k === 'other' ? text(o.note, 60) + (r > 1 ? ' (' + r + ' ranks)' : '') : k.n + (k.now > 1 ? ' ' + k.now : '') + (k.ask ? ' (' + text(o.note, 60) + ')' : ''));
     }
     if (o.t === 'new') {
       k = cleanPower(o.p, ch, rules); ch.powers.push(k);

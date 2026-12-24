@@ -151,46 +151,91 @@
     ['reveal', 'See the hidden', 5, 1, 'Nobody can hide from you with a power.'],
     ['past', 'Postcognition', 4, 1, 'See what happened in a place before you got there.'],
     ['future', 'Precognition', 4, 1, 'Catch glimpses of what may happen.'],
-    ['other', 'Something else', 1, 20, 'A sense that isn’t listed. Say what it is, and staff check how many ranks it takes.']
+    ['other', 'Something else', 1, 20, 'A sense that isn’t listed. Say what it is, and staff check how many ranks it takes.', 'What it is']
   ];
+  // The ways to get around the Movement power can add, the same way. Some need a word from the player: the last part is the
+  // question, for every rank of it or by rank. The prices are the rulebook's.
+  var WAYS = [
+    ['wall', 'Wall-crawling', 1, 2, 'Climb walls and ceilings without a roll, at half your walking speed. You’re easier to hit up there. Take it twice to climb at full speed and be no easier to hit.'],
+    ['fall', 'Safe fall', 1, 1, 'Land unhurt from any height, as long as you can still act.'],
+    ['slither', 'Slithering', 1, 1, 'Crawl as fast as you walk, and fight just as well lying down.'],
+    ['swing', 'Swinging', 1, 1, 'Swing through the air on a line as fast as you run, wherever there’s something to hang from.'],
+    ['water', 'Water-walking', 1, 2, 'Walk on water as if it were solid. Fall over and you sink. Take it twice to lie down on it too.'],
+    ['sure', 'Sure-footed', 1, 4, 'Rubble, crowds and other rough ground slow you down one step less, each time you take it.'],
+    ['permeate', 'Permeate', 1, 3, 'Pass through walls and other solid things at a quarter of your speed, holding your breath inside. Take it twice for half speed, three times for full speed.'],
+    ['adapt', 'Environmental adaptation', 1, 5, 'Move and act normally in one kind of place, like underwater or weightless. It doesn’t let you breathe there. Take it again for another place.', 'Which places'],
+    ['track', 'Trackless', 1, 6, 'Leave no trail anyone could see. Take it again to hide your trail from another sense, like smell.', { 2: 'Which sense besides sight', 3: 'Which senses besides sight', 4: 'Which senses besides sight', 5: 'Which senses besides sight', 6: 'Which senses besides sight' }],
+    ['space', 'Space travel', 1, 3, 'Fly from planet to planet. Take it twice to reach other stars, three times for the far ones. Staff decide what’s out there.'],
+    ['dimension', 'Dimension travel', 1, 3, 'Step into one other dimension and back. Take it twice for a whole group of them, three times for any. Staff decide what’s there.', { 1: 'Which one', 2: 'Which group' }],
+    ['time', 'Time travel', 1, 3, 'Travel between now and one other time. Take it twice for all of the past or all of the future, three times for any time. Staff decide when it works.', { 1: 'Which time', 2: 'The past or the future' }]
+  ];
+  // What fights make of them: 1 they play it, 0 they can't yet. The rest never matter in one.
+  var WAY_FIGHTS = { wall: 1, fall: 1, slither: 1, swing: 0, water: 0, sure: 0, permeate: 0, adapt: 0 };
+  // The powers made of picks off a list. of: the list. at: where a sheet keeps them. head and add: what the builders call it.
+  var LISTS = {
+    'Senses': { of: SENSES, at: 'senses', head: 'What you can sense', add: 'Add a sense', none: 'Choose what you can sense.' },
+    'Movement': { of: WAYS, at: 'ways', head: 'How you get around', add: 'Add a way to move', none: 'Choose how you get around.' }
+  };
   // Powers whose rank is what the player picked for them.
-  function byPicks(n) { return n === 'Concealment' || n === 'Senses'; }
+  function byPicks(n) { return n === 'Concealment' || !!LISTS[n]; }
   function levelOf(v, top) { return Math.max(0, Math.min(top, Math.floor(num(v)))); }
   // The ranks those picks come to. 0 when nothing is picked yet.
   function pickRanks(pw) {
     if (pw.n === 'Concealment') return sum(HIDE_FROM.map(function (k) { var v = levelOf(pw[k[0]], k[2].length); return v ? k[2][v - 1][1] : 0; }));
-    return sum(SENSES.map(function (s) { return s[2] * levelOf((pw.senses || {})[s[0]], s[3]); }));
+    var list = LISTS[pw.n]; return sum(list.of.map(function (s) { return s[2] * levelOf((pw[list.at] || {})[s[0]], s[3]); }));
   }
+  // What a player writes down for one pick: where the sheet keeps it, as a path, and the words.
+  function noteAt(pw, k) { return pw.n === 'Senses' ? 'senseNote' : 'wayNotes/' + k; }
+  function noteOf(pw, k) { return String((pw.n === 'Senses' ? k === 'other' && pw.senseNote : (pw.wayNotes || {})[k]) || ''); }
+  function setNote(pw, k, text) { if (pw.n === 'Senses') pw.senseNote = text; else { pw.wayNotes = Object.assign({}, pw.wayNotes); pw.wayNotes[k] = text; } }
   // Those picks for the builders: [{k, n, d, now, most, says, next, ranks}]. now: how many times it's taken, or how far it goes.
-  // says: what it gives now. next and ranks: what one more would give and cost, 0 ranks when there's no more.
+  // says: what it gives now. next and ranks: what one more would give and cost, 0 ranks when there's no more. From a list also
+  // each (ranks a time), ask (what to write down for it, at what it's at now), asks (the same after one more), at and note
+  // (where that's kept, and what it says) and idle (what fights can't do with it).
   function picksOf(pw) {
     if (pw.n === 'Concealment') return HIDE_FROM.map(function (k) {
       var v = levelOf(pw[k[0]], k[2].length), had = v ? k[2][v - 1] : ['', 0], more = k[2][v];
       return { k: k[0], n: k[1], d: '', now: v, most: k[2].length, says: had[0], next: more ? more[0] : '', ranks: more ? more[1] - had[1] : 0 };
     });
-    return SENSES.map(function (s) {
-      var v = levelOf((pw.senses || {})[s[0]], s[3]);
-      return { k: s[0], n: s[1], d: s[4], now: v, most: s[3], says: v ? s[1] : '', next: v < s[3] ? s[1] : '', ranks: v < s[3] ? s[2] : 0 };
+    var list = LISTS[pw.n], asked = function (s, v) { return !v || !s[5] ? '' : typeof s[5] === 'string' ? s[5] : s[5][v] || ''; };
+    return list.of.map(function (s) {
+      var v = levelOf((pw[list.at] || {})[s[0]], s[3]);
+      return { k: s[0], n: s[1], d: s[4], now: v, most: s[3], says: v ? s[1] : '', next: v < s[3] ? s[1] : '', ranks: v < s[3] ? s[2] : 0,
+        each: s[2], ask: asked(s, v), asks: v < s[3] ? asked(s, v + 1) : '', at: noteAt(pw, s[0]), note: noteOf(pw, s[0]), idle: pw.n === 'Movement' && WAY_FIGHTS[s[0]] === 0 ? NOFIGHT : '' };
     });
   }
   // Set one of them. The power's rank follows.
   function setPick(pw, k, v) {
-    var x = picksOf(pw).filter(function (y) { return y.k === k; })[0]; if (!x) return;
+    var x = picksOf(pw).filter(function (y) { return y.k === k; })[0], list = LISTS[pw.n]; if (!x) return;
     v = levelOf(v, x.most);
-    if (pw.n === 'Concealment') pw[k] = v;
-    else { pw.senses = Object.assign({}, pw.senses); if (v) pw.senses[k] = v; else delete pw.senses[k]; if (k === 'other' && !v) delete pw.senseNote; }
+    if (!list) pw[k] = v;
+    else {
+      pw[list.at] = Object.assign({}, pw[list.at]); if (v) pw[list.at][k] = v; else delete pw[list.at][k];
+      if (pw.n === 'Senses') { if (k === 'other' && !v) delete pw.senseNote; }
+      else { pw.wayNotes = Object.assign({}, pw.wayNotes); if (!picksOf(pw).filter(function (y) { return y.k === k; })[0].ask) delete pw.wayNotes[k]; }
+    }
     pw.r = Math.max(1, pickRanks(pw));
   }
   // One line on what those picks come to.
   function pickSays(pw) {
-    if (!pickRanks(pw)) return pw.n === 'Concealment' ? 'Choose what it hides you from.' : 'Choose what you can sense.';
+    if (!pickRanks(pw)) return pw.n === 'Concealment' ? 'Choose what it hides you from.' : LISTS[pw.n].none;
+    if (pw.n === 'Movement') { var w = sensesOf(pw).join(', '); return w[0].toUpperCase() + w.slice(1) + '.'; }
     if (pw.n !== 'Concealment') return pickRanks(pw) + (pickRanks(pw) === 1 ? ' rank' : ' ranks') + ' of extra senses.';
     var s = hideOf(pw).steps; return 'Hides you from ' + s[s.length - 1][1] + '.';
   }
+  // The ways a Movement power gives with so many ranks of it: {wall: 2, fall: 1}. With fewer ranks than were bought, the ones
+  // furthest down the list go first. n left out: all of them.
+  function waysAt(pw, n) {
+    var out = {}, left = n === undefined ? Infinity : num(n);
+    if (pw.n === 'Movement') picksOf(pw).forEach(function (x) { var v = Math.min(x.now, Math.max(0, left)); left -= x.now; if (v > 0) out[x.k] = v; });
+    return out;
+  }
+  // Does a fight play any of them?
+  function wayFights(pw) { return Object.keys(waysAt(pw)).some(function (k) { return WAY_FIGHTS[k] === 1; }); }
   // What a version of a power is called in a list: its price, and for a hiding power what that price hides them from.
   function versionName(n, tot) { var h = hideOf({ n: n, tot: tot }); return tot + ' PP' + (h ? ', from ' + h.steps[h.steps.length - 1][1] : ''); }
   // How a new one starts, before the player picks: Concealment hides from ordinary sight.
-  function firstPicks(pw) { if (pw.n === 'Concealment') setPick(pw, 'sight', 1); else if (pw.n === 'Senses') { pw.senses = {}; pw.r = 1; } return pw; }
+  function firstPicks(pw) { if (pw.n === 'Concealment') setPick(pw, 'sight', 1); else if (LISTS[pw.n]) { pw[LISTS[pw.n].at] = {}; pw.r = 1; } return pw; }
   // What a Concealment hides its owner from. A sheet from before there were picks has only its ranks: sight comes first.
   function hidFrom(pw) {
     var p = {}, r = num(pw.r, 1), any = pickRanks(pw) > 0;
@@ -214,12 +259,11 @@
     });
     return steps.length ? { steps: steps } : null;
   }
-  // The senses a power gives, in words.
+  // The senses or the ways to get around a power gives, in words.
   function sensesOf(pw) {
-    var got = pw.senses || {};
-    return SENSES.filter(function (s) { return levelOf(got[s[0]], s[3]); }).map(function (s) {
-      var v = levelOf(got[s[0]], s[3]);
-      return s[0] === 'other' ? String(pw.senseNote || '').trim() || 'something else' : s[1].toLowerCase().replace('x-ray', 'X-ray') + (v > 1 ? ' ' + v : '');
+    return picksOf(pw).filter(function (x) { return x.now; }).map(function (x) {
+      var note = x.note.trim();
+      return x.k === 'other' ? note || 'something else' : x.n.toLowerCase().replace('x-ray', 'X-ray') + (x.now > 1 ? ' ' + x.now : '') + (x.ask && note ? ' (' + note + ')' : '');
     });
   }
   // The senses that show their owner somebody hidden, in a fight against another player.
@@ -250,7 +294,7 @@
   function names(s) { var o = {}; s.split(', ').forEach(function (n) { o[n] = 1; }); return o; }
   var NOFIGHT = 'Fights can’t use this yet.';
   var ADV_IDLE = names('Agile Feint, Assessment, Beginner\'s Luck, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
-  var POWER_IDLE = names('Affliction, Alternate Form, Appendage Grab, Cold Aura, Create, Damage Berserker, Damage Berserker Plus, Dazzle, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Entangle, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Luck Control, Lull, Matter Deflection, Mimic, Mind Control, Mire, Move Object, Movement, Nullify, Paralyzing Bite, Phantom Army of Limbs, Possession, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Screech, Shapeshift, Shrinking, Sleep, Snare, Suffocating Spit, Suffocation, Superior Deflection, Telekinesis, Tongue Snare, Transform, Variable, Weaken');
+  var POWER_IDLE = names('Affliction, Alternate Form, Appendage Grab, Cold Aura, Create, Damage Berserker, Damage Berserker Plus, Dazzle, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Entangle, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Luck Control, Lull, Matter Deflection, Mimic, Mind Control, Mire, Move Object, Nullify, Paralyzing Bite, Phantom Army of Limbs, Possession, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Screech, Shapeshift, Shrinking, Sleep, Snare, Suffocating Spit, Suffocation, Superior Deflection, Telekinesis, Tongue Snare, Transform, Variable, Weaken');
   // Extras that come inside a ready-made power (its "Built from" line and price). c: how many, or 'r' for its rank.
   var BUILT_IN = {
     'Acidic Secretions': [{ n: 'Secondary Effect' }], 'Acidic Spit': [{ n: 'Secondary Effect' }], 'Acidic Spray': [{ n: 'Secondary Effect' }],
@@ -271,7 +315,7 @@
   var MOD_LASTS = { 'Impervious': 1, 'Permanent': 1, 'Increased Duration': 1, 'Concentration': 1 };
   // These belong on an attack. On a power that isn't one they do nothing in a fight.
   var MOD_ATTACK = names('Accurate, Alternate Resistance, Area, Grab-Based, Homing, Impervious, Inaccurate, Increased Range, Multiattack, Penetrating, Reach, Reduced Range, Secondary Effect, Selective, Split');
-  var MOVE_LASTS = { 'Speed': 1, 'Super-Speed': 1, 'Flight': 1, 'Swimming': 1, 'Burrowing': 1 }, MOVE_ONCE = { 'Leaping': 1, 'Teleport': 1 };
+  var MOVE_LASTS = { 'Speed': 1, 'Super-Speed': 1, 'Flight': 1, 'Swimming': 1, 'Burrowing': 1, 'Movement': 1 }, MOVE_ONCE = { 'Leaping': 1, 'Teleport': 1 };
   var NEEDS_SWITCH = names('Activation, Attack, Check Required, Concentration, Distracting, Fades, Tiring, Uncontrolled, Unreliable');
   var STOPS = 'With this, fights can’t use the power yet.';
   // a: the advantage on the sheet, when it's there already.
@@ -293,7 +337,7 @@
   // An extra or flaw on one power. Nothing to add when fights can't use the power at all.
   function modNote(pw, m, cat) {
     var n = m.n, isAtk = !!cat && (cat.c === 'attack' || /Attack/.test(cat.tag));
-    if (POWER_IDLE[pw.n] || PARKED[pw.n]) return '';
+    if (POWER_IDLE[pw.n] || PARKED[pw.n] || (pw.n === 'Movement' && !wayFights(pw))) return '';
     var hides = !!hideOf(pw), lasts = !!MOVE_LASTS[pw.n] || !!TOUGH_POWERS[pw.n] || pw.n === 'Enhanced Trait' || hides;
     // Fights have no way to switch extra senses on.
     if (pw.n === 'Senses') return Object.keys(findsOf(pw)).length && (NEEDS_SWITCH[n] || (n === 'Affects Others' && !num(m.v))) ? STOPS : '';
@@ -328,6 +372,7 @@
     (ch.powers || []).forEach(function (p) {
       var label = p.name || p.n;
       if (POWER_IDLE[p.n]) out.push(label);
+      if (p.n === 'Movement') picksOf(p).forEach(function (x) { if (x.now && x.idle) out.push(x.n + ' on ' + label); });
       (p.mods || []).forEach(function (m) { if (modNote(p, m, pIx[p.n])) out.push(m.n + ' on ' + label); });
     });
     return out;
@@ -395,9 +440,9 @@
       if (pw.n === 'Scorpion Stinger' && !pw.weak) issue('todo', 'powers', label + ': choose which ability its poison weakens.');
       if (byPicks(pw.n)) {
         var want = pickRanks(pw);
-        if (!want) issue('todo', 'powers', label + (pw.n === 'Senses' ? ': choose what you can sense.' : ': choose what it hides you from.'));
+        if (!want) issue('todo', 'powers', label + ': ' + pickSays(pw).replace(/^C/, 'c'));
         else if (want !== r) issue('err', 'powers', label + ': what you picked comes to ' + want + (want === 1 ? ' rank' : ' ranks') + ', but it’s down as rank ' + r + '.');
-        if (pw.n === 'Senses' && num((pw.senses || {}).other) > 0 && !String(pw.senseNote || '').trim()) issue('todo', 'powers', label + ': say what the sense that isn’t listed is.');
+        picksOf(pw).forEach(function (x) { if (x.ask && !x.note.trim()) issue('todo', 'powers', label + (x.k === 'other' ? ': say what the sense that isn’t listed is.' : ': fill in “' + x.ask + '” for ' + x.n + '.')); });
       }
       if ((pw.n === 'Enhanced Trait' || pw.n === 'Energy Absorption') && !pw.trait) issue('err', 'powers', label + ': choose which trait it boosts.');
       (pw.mods || []).forEach(function (x) {
@@ -599,7 +644,7 @@
     if (pw.trait) core += ' (' + traitLabel(pw.trait) + ')';
     if (pw.n === 'Scorpion Stinger' && pw.weak) core += ' (weakens ' + traitLabel('ab:' + pw.weak) + ')';
     if (pw.n === 'Concealment' || pw.n === 'Invisibility') { var hid = hideOf(pw); if (hid) core += ' (from ' + hid.steps[hid.steps.length - 1][1] + ')'; }
-    if (pw.n === 'Senses' && pickRanks(pw)) core += ' (' + sensesOf(pw).join(', ') + ')';
+    if (LISTS[pw.n] && pickRanks(pw)) core += ' (' + sensesOf(pw).join(', ') + ')';
     (pw.mods || []).forEach(function (x) {
       var md = index(rules.mods)[x.n]; if (!md) return;
       var mm = modModel(md), cnt = mm.each && num(x.c, 1) > 1 ? ' ' + num(x.c, 1) : '';
@@ -657,7 +702,7 @@
     allMods: allMods, advNote: advNote, powerNote: powerNote, modNote: modNote,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index,
-    hideOf: hideOf, findsOf: findsOf, sensesOf: sensesOf, HIDE_FROM: HIDE_FROM, SENSES: SENSES, byPicks: byPicks, pickRanks: pickRanks, picksOf: picksOf, setPick: setPick, firstPicks: firstPicks, versionName: versionName, pickSays: pickSays, hidFrom: hidFrom,
+    hideOf: hideOf, findsOf: findsOf, sensesOf: sensesOf, HIDE_FROM: HIDE_FROM, LISTS: LISTS, waysAt: waysAt, wayFights: wayFights, setNote: setNote, byPicks: byPicks, pickRanks: pickRanks, picksOf: picksOf, setPick: setPick, firstPicks: firstPicks, versionName: versionName, pickSays: pickSays, hidFrom: hidFrom,
     preciseOf: preciseOf, preciseSets: preciseSets, PRECISE: PRECISE
   };
 })(typeof self !== 'undefined' ? self : globalThis);

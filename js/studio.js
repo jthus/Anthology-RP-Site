@@ -477,13 +477,13 @@ function powerRow(x, i, p) {
   let set = fixed || S.byPicks(x.n)
   return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', set ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (set ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n), S.powerNote(x.n, p))
 }
-// Concealment and Senses are made of what you pick for them, and their rank follows.
+// Concealment, Senses and Movement are made of what you pick for them, and their rank follows.
 const ranksOf = n => n + (n === 1 ? ' rank' : ' ranks'), upper = s => s[0].toUpperCase() + s.slice(1)
 function picks(p, j, pre) {
   if (p.n === 'Concealment') return S.HIDE_FROM.map(k => select(k[1], pre + k[0], [[0, 'Not hidden'], ...k[2].map((l, v) => [v + 1, upper(l[0]) + ' · ' + ranksOf(l[1])])], p[k[0]] || 0)).join('')
-  let list = S.picksOf(p)
-  return '<label>What you can sense<select data-sense="' + j + '"><option value="">Add a sense…</option>' + list.filter(s => !s.now).map(s => '<option value="' + s.k + '">' + esc(s.n + ' · ' + ranksOf(s.ranks)) + '</option>').join('') + '</select></label>' +
-    list.filter(s => s.now).map(s => '<div class=modrow><b>' + esc(s.n) + '</b>' + (s.most > 1 ? knob('sense:' + j + ':' + s.k, s.now, 1, s.most) : '') + btn('Remove', 'removeSense:' + j + ':' + s.k) + '<p>' + esc(s.d) + '</p>' + (s.k === 'other' ? textInput('What it is', pre + 'senseNote') : '') + '</div>').join('')
+  let list = S.picksOf(p), of = S.LISTS[p.n]
+  return '<label>' + of.head + '<select data-pick="' + j + '"><option value="">' + of.add + '…</option>' + list.filter(s => !s.now).map(s => '<option value="' + s.k + '">' + esc(s.n + ' · ' + ranksOf(s.ranks) + (s.idle ? ' · not in fights yet' : '')) + '</option>').join('') + '</select></label>' +
+    list.filter(s => s.now).map(s => '<div class=modrow><b>' + esc(s.n) + '</b>' + (s.most > 1 ? knob('pick:' + j + ':' + s.k, s.now, 1, s.most) : '') + btn('Remove', 'removePick:' + j + ':' + s.k) + '<p>' + esc(s.d) + '</p>' + idle(s.idle) + (s.ask ? textInput(s.ask, pre + s.at) : '') + '</div>').join('')
 }
 // Precise Attack ignores one thing for each rank, and at four ranks everything.
 function preciseSelect(a) {
@@ -943,7 +943,7 @@ document.addEventListener('change', e => {
   if (b.name === 'shows') { ch.story.shows = b.value; save(); return }
   if (b.dataset.num !== undefined) return render()
   if (b.dataset.special !== undefined) { let j = Number(b.dataset.special); ch.spec[j].custom = b.value === '_custom'; linkSpecial(j, ch.spec[j].custom ? '' : b.value); save(); render(); return }
-  if (b.dataset.sense !== undefined) { if (b.value) { S.setPick(ch.powers[b.dataset.sense], b.value, 1); save(); render() } return }
+  if (b.dataset.pick !== undefined) { if (b.value) { S.setPick(ch.powers[b.dataset.pick], b.value, 1); save(); render() } return }
   let hide = k && k.match(/^powers\/(\d+)\/(sight|hear|smell)$/)
   if (hide) { S.setPick(ch.powers[hide[1]], hide[2], +b.value); save(); render(); return }
   if (b.tagName === 'SELECT' && k) { put(k, k.endsWith('/str') ? b.value === 'true' : /\/(tot|pr|v)$/.test(k) ? +b.value : b.value); save(); render(); return }
@@ -997,7 +997,7 @@ document.addEventListener('click', e => {
   if (a === 'add') addPower(i)
   if (a === 'drop') ch.powers.splice(i, 1)
   if (a === 'removeMod') ch.powers[i].mods.splice(j, 1)
-  if (a === 'removeSense') S.setPick(ch.powers[i], j, 0)
+  if (a === 'removePick') S.setPick(ch.powers[i], j, 0)
   if (a === 'spec') ch.spec.push({ n: rules.skills[i].n, r: 2, s: '' })
   if (a === 'addPerson') ch.story.people.push({ name: '', who: '' })
   if (a === 'delPerson') ch.story.people.splice(i, 1)
@@ -1010,7 +1010,7 @@ document.addEventListener('click', e => {
   }
   if (i === 'ab' || i === 'def') ch[i][j] = (ch[i][j] || 0) + delta
   if (i === 'mod') ch.powers[j].mods[k].c = (ch.powers[j].mods[k].c || 1) + delta
-  if (i === 'sense') S.setPick(ch.powers[j], k, (ch.powers[j].senses[k] || 0) + delta)
+  if (i === 'pick') { let p = ch.powers[j]; S.setPick(p, k, (p[S.LISTS[p.n].at][k] || 0) + delta) }
   if (i === 'power') { let p = ch.powers[j], steps = R[p.n]?.steps; p.r = steps ? (delta > 0 ? steps.find(v => v > p.r) : steps.filter(v => v < p.r).pop()) || p.r : p.r + delta }
   if (i === 'skill') { let n = rules.skills[j].n; ch.sk[n] = (ch.sk[n] || 0) + delta; if (!ch.sk[n]) delete ch.sk[n] }
   if (i === 'specRank') { ch.spec[j].r = (ch.spec[j].r || 0) + delta; if (!ch.spec[j].r) { linkSpecial(j, ''); ch.spec.splice(j, 1) } }

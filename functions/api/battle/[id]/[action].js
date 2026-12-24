@@ -112,6 +112,10 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // you.moves lists how the hero can move and how far each way goes this turn; turn.walk_m is the walk (Speed
 // counted in) and turn.fly_m the flight, when they are flying. turn.move_locked is true once a fall that hurt has
 // settled this turn's move: going back to where the turn began no longer takes it back.
+// Climbing comes off the walk. you.climb is the ranks of Wall-crawling they can use this moment (0 to 2), turn.climb_m how far
+// up a wall their whole walk takes them (null without it) and you.on_wall whether the game last said they're on one. The row of
+// a Movement power in you.moves has mode "special" and ways[]: each way to get around it gives, {key, name, rank, rank_now,
+// in_fight}. With in_fight false the fight can't use that one.
 // The fight's view (you.attacks, you.powers) says which attacks are ready, and what each extra and flaw does.
 const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'pull-free', 'talk-down', 'recover', 'heal', 'treat', 'hero-recover', 'on-hand', 'double-move', 'end-turn'];
 

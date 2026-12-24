@@ -8,8 +8,8 @@ import { useOutside } from '../../../../lib/hero-use.js';
 //   treat    {"target":"7656..."}   first aid on a hero who is dying or out cold
 //   skill    {"skill":"<key>"}   one of the bar's skills[]. "easy":true takes their time: the die counts as 10
 //   switch   {"power":"<id>","on":true}   a power that costs something each time. The answer's "on" says whether it works, "rank"
-//            how many ranks of it, "move_m" how far one move takes them if it's movement, and "lasts_s" how long until a Fades
-//            power is spent. "roll":true as for heal. Send "on":false when they stop using one (without a power: all of
+//            how many ranks of it, "move_m" how far one move takes them if it's movement, "climb" (a Movement power only) how
+//            many ranks of Wall-crawling that gives, and "lasts_s" how long until a Fades power is spent. "roll":true as for heal. Send "on":false when they stop using one (without a power: all of
 //            them, for somebody who logs in or out). Until then the bar and the next fight go by the ranks it was switched
 //            on with
 //   mind     {"power":"<id>","target":"7656..."}   Mind Reading on another hero. "roll":true as for heal

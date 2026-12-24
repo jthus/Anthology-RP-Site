@@ -29,15 +29,21 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         may still see them, "outline" or "hazy" (null: plainly). Somebody whose own senses show them
 //                         plainly has no "hidden" on them in their view.
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
-//   POST positions        {"pos":{"<id>":[x,y,z]}}  where people stand now (Unreal cm, +X north, +Y east); any or all
-//                         of them. A hero past their walk or off their turn comes back in {"put_back":{"<id>":[x,y,z]}}
-//                         A hero's reach on their turn is their walk along the ground (height not counted) or, with
-//                         Flight on or a leap or teleport, that power's distance in a straight line.
+//   POST positions        {"pos":{"<id>":[x,y,z]},"climbing":["<id>"]}  where people stand now (Unreal cm, +X north, +Y
+//                         east); any or all of them. climbing (optional): the heroes in pos who are on a wall or a ceiling
+//                         right now. Without both ranks of Wall-crawling that leaves them easier to hit (vulnerable).
+//                         A hero past their walk or off their turn comes back in {"put_back":{"<id>":[x,y,z]}}
+//                         A hero's reach on their turn is their walk along the ground or, with Flight on or a leap or
+//                         teleport, that power's distance in a straight line. Climbing comes off the walk: each metre up
+//                         takes 1 m of it with Wall-crawling 2, 2 m with 1 and 4 m without (turn.climb_m in a player's
+//                         window is how far up the whole walk goes). Height that stairs would give over the same ground, and
+//                         2 m more for a jump, is free, unless they're in climbing. So is coming down.
 //   POST fell             {"id":"<actor id>","m":12.5,"pos":[x,y,z]}  someone dropped m metres and landed (pos optional:
 //                         where). Any time, on anyone's turn. Send it after a "falls" event (a flyer who can't stay
-//                         up) once you've put them on the ground, and for any other real fall. The site works out the
-//                         damage and answers {"ok","fell","m","rank","prone"}; rank 0 means unhurt. Don't send a
-//                         hero's own jump inside their Leaping distance: that isn't a fall.
+//                         up, or a climber whose Wall-crawling stops) once you've put them on the ground, and for any other
+//                         real fall. The site works out the damage and answers {"ok","fell","m","rank","prone"}; rank 0
+//                         means unhurt, as it always is for somebody with Safe fall. Don't send a hero's own jump inside
+//                         their Leaping distance: that isn't a fall.
 //   POST leave            {"steamid"}  a player walked out of the zone
 //   POST abort            {"reason"}   call the fight off (server restart, crash)
 export async function onRequestGet({ request, env, params }) {
@@ -76,7 +82,7 @@ async function roster(env, id) {
       id: a.id, kind: a.kind, npc: a.npc || null, look: a.look || null, name: a.name, minion: !!a.minion,
       down: !!a.down, gone: !!a.gone, cleared: !!a.cleared, pending: !!a.pending, heldBy: a.heldBy || null,
       flying: B.flying(a), prone: !!a.prone, running: !!a.fled, holding: a.holding || null, mood: a.mood || null, hidden: B.lookOf(a),
-      pos: pos[a.id] || null
+      pos: pos[a.id] ? pos[a.id].slice(0, 3) : null, climbing: !!a.onWall
     }))
   });
 }
@@ -93,8 +99,9 @@ export async function onRequestPost({ request, env, params }) {
     if (row.status !== 'running') return json({ ok: true, status: 'ended' });
     // A hero reported past their walk, or moving off their turn, keeps the spot the site had.
     // The reply lists those spots under put_back, so the game can move them there.
-    const had = JSON.parse(row.pos || '{}');
-    const w = B.checkWalk(B.load(row.state), mergePos({}, b.pos), had);
+    const had = JSON.parse(row.pos || '{}'), sent = mergePos({}, b.pos);
+    for (const k of Array.isArray(b.climbing) ? b.climbing.slice(0, 60).map(String) : []) if (Object.hasOwn(sent, k)) sent[k][3] = 1;
+    const w = B.checkWalk(B.load(row.state), sent, had);
     const pos = Object.assign({}, had, w.keep);
     await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), stampAfter(row), id).run();
     return json(Object.keys(w.back).length ? { ok: true, put_back: w.back, why: w.why } : { ok: true });
