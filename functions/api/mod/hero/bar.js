@@ -10,6 +10,10 @@ import { barsOf, MOST } from '../../../../lib/hero-bar.js';
 //     group      1a always on, 1b goes off when they're hit, 2a getting around, 2b body, 2c hidden, 2d talking and sensing far
 //                away, 2e takes on a form, 3 a place or a thing, 4 Healing, 5 Mind Reading
 //     target     none, self, person, place or thing. or_self: a person, or the hero themself.
+//     rank, rank_now   how many ranks the power has, and how many of them there are to use: what Fades has worn off is gone,
+//                and one that's on may have been switched on with fewer (see POST /api/mod/hero/use)
+//     at_10      a power that takes a check: how many ranks they get without rolling. 0: they have to roll. null: no check.
+//                Below rank they may want to roll for more ("roll":true)
 //     reach_m    how close they have to be, or how far one leap or teleport goes. null: as far as they can see.
 //     on         how it starts out (true or false). null: there is no switch, it's used once each time.
 //     ready, why, short   whether it can be used now, and what stops it: a sentence, and the same in 25 letters

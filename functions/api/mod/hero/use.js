@@ -7,9 +7,12 @@ import { useOutside } from '../../../../lib/hero-use.js';
 //            "roll":true rolls the die where a calm 10 would do. "effort":true tries again at once after a miss, with Extra Effort
 //   treat    {"target":"7656..."}   first aid on a hero who is dying or out cold
 //   skill    {"skill":"<key>"}   one of the bar's skills[]. "easy":true takes their time: the die counts as 10
-//   switch   {"power":"<id>","on":true}   a power that costs something each time. The answer's "on" says whether it works, and
-//            "lasts_s" how long until a Fades power is spent. Send "on":false when they stop using one
-//   mind     {"power":"<id>","target":"7656..."}   Mind Reading on another hero
+//   switch   {"power":"<id>","on":true}   a power that costs something each time. The answer's "on" says whether it works, "rank"
+//            how many ranks of it, "move_m" how far one move takes them if it's movement, and "lasts_s" how long until a Fades
+//            power is spent. "roll":true as for heal. Send "on":false when they stop using one (without a power: all of
+//            them, for somebody who logs in or out). Until then the bar and the next fight go by the ranks it was switched
+//            on with
+//   mind     {"power":"<id>","target":"7656..."}   Mind Reading on another hero. "roll":true as for heal
 //   reroll   {"roll":"<roll>"}   the same roll again for Luck or a Hero Point, when an answer offers it. "use":"luck" or "hero" picks
 // Healing somebody on their feet, and reading a mind, is the other player's to allow. Then the answer is only
 //   {"ask":{"steamid","kind","text","note","answers":[...],"seconds","silence"}}
@@ -20,6 +23,9 @@ import { useOutside } from '../../../../lib/hero-use.js';
 // "reroll" says who can still pay to roll again, or null (skill rolls, healing, first aid, switching a power on, Mind Reading):
 //   {"steamid","use":"luck"|"hero","seconds","roll":"<roll>","sure"}. The better die stands, once for each roll. "sure":true means
 //   it can't fail, because the second roll never counts as less than 11. The answer to it has the same shape as the first.
+// A Check Required roll gives one rank of the power for each point it comes to over its number, and says so in its line. switch
+// offers another try when that wasn't all of them: the power is on already, and a better roll gives it more. For that offer,
+// and for a power that didn't go off, "rank_least" is how many ranks a second roll leaves them with at worst.
 // An Unreliable or Check Required power may not go off at all. Then heal, switch and mind say in "stopped" which roll it was:
 //   {"flaw":"unreliable"|"check","roll":{"d20","bonus","total","dc","rerolled"}}. It's null when the power went off. If a reroll
 //   gets it to go off, that answer is what the power did, and it can offer a reroll of its own for the next roll.

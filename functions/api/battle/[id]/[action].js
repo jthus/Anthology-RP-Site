@@ -28,7 +28,8 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              {"power":"m0"}  switch on a movement power from you.moves: Flight, or any with a flaw that has to be
 //              paid (free unless its "activate" field says "move" or "standard"). A leap or teleport like that is on
 //              for this turn only. One try per power per turn.
-//              An Unreliable or Check Required power that lasts is rolled for here: the result's "on" says if it worked.
+//              An Unreliable or Check Required power that lasts is rolled for here: the result's "on" says if it worked, and
+//              "rank" at how many ranks.
 //   deactivate {"power":"m0"}  switch a lasting movement power off (free). Stop flying in the air and you fall.
 //   stand      {}  get up from prone with your move action; {"quick":true} tries Acrobatics against 20 to do it for free
 //              With you.instant_up it is always free and needs no roll.
@@ -68,9 +69,15 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // ("roll" for a check) and show up as the hero's prompt (type "attack", "dying" or "check"): answer with reroll or
 // accept within 20 seconds. Without that field nothing waits. reroll on an attack with several rolls takes "index"
 // (which roll; default the first miss). A check prompt with "sure":true can't fail once it's rerolled.
-// Powers that need a roll before they work: Unreliable takes an 11 or more, Check Required a check (a natural 1 always
-// fails it). When that falls short the prompt has kind "power", the power's name in "attack", its key in "power", and
-// "flaw":"unreliable" or "check". What the power was for waits too, and is in "result" of the answer, just as the action
+// Powers that need a roll before they work: Unreliable takes an 11 or more, Check Required a check. The check decides how much
+// of the power works: one rank for each point it comes to over its number, so matching the number does nothing, and a
+// natural 1 always fails. The "check" line in the log has the ranks in "rank". The Strength in a Strength-based attack isn't
+// part of that. A Split attack shares out what there is, and leaves out the last targets when there isn't enough.
+// When that roll falls short the prompt has kind "power", the power's name in "attack", its key in "power", and "flaw":
+// "unreliable" or "check". rank is how many ranks the power has, rank_now what this roll gives (0: it doesn't work) and
+// rank_least what a reroll would leave them with at worst. "sure":true means that is more than now. They are asked when the
+// power doesn't work but could, or when it works in part and a reroll should make it a rank better or more. "accept" uses
+// what the roll gave. What the power was for waits too, and is in "result" of the answer, just as the action
 // would have given it. That can be {"pending":true} again: the power's other flaw, or the attack roll that comes next.
 // If it doesn't work the action is spent: {"fizzled":true,"flaw"}, or "on":false for a power being switched on.
 // An Unreliable power that stays on is rolled for when it's switched on, and again just before each of the hero's turns. A
