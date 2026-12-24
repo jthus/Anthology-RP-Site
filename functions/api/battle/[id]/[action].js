@@ -89,14 +89,18 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //   look       how to draw them, for themself, their friends and the other player in a duel: "outline" or "hazy"
 //   from       what they're hidden from, in words: ["every kind of sight","ordinary hearing"]
 //   known      the enemies know where they are. why: "seen" (it was switched on in front of them), "ears", "smell", "heat",
-//              "all" (nothing hides from that one) or "attack". by: the name of the enemy who found them
+//              "all" (nothing hides from that one) or "attack". by: the name of the enemy who found them. Known without a why:
+//              nobody has to find them, because nothing keeps them out of sight right now (hazy, only muffled, blending in too
+//              fast) or because it's a duel. Before the fight begins, and until they join one, somebody hidden is not known
 //   until_turn an attack gave them away, or talking somebody down, or pulling a hostage free: the enemies know until the
 //              hero's next turn begins, wherever they go
 //   stealth    what an enemy's Perception has to come to before it hears them. null: known already, or nobody can hear them
-//   quiet_m, quiet_fly_m   on their own turn: how far they can go without hurrying. hurried: they've gone further, which
-//              makes Stealth 5 worse, and Chameleon stops working for as long as they're that far
+//   quiet_m, quiet_fly_m   on their own turn: how far they can go without hurrying, from where the turn began (all of their
+//              move with Hide in Plain Sight). hurried: they've gone further, which makes Stealth 5 worse, and Chameleon stops
+//              working for as long as they're that far
 //   lose_in_m  on their own turn, while they're known about: how much further before the enemies lose them (0: far enough)
-//   away_in    nobody knows where any hero is: how many more rounds like that until they've got away and the fight is over
+//   away_in    nobody knows where any hero is: how many more rounds like that until they've got away and the fight is over.
+//              This round counts too, unless somebody was known about in it
 // In near and radar "hidden" is how this player sees another hero, "outline" or "hazy" (missing: plainly), and in near "found"
 // says whether the enemies know where that hero is. "off_guard" on an enemy: "yes", an attack now catches it unaware (toHit
 // counts that already), or "maybe", it gets one chance to hear them coming (toHit is for when it does).
