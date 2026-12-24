@@ -3,6 +3,8 @@ import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npc
 // The game server starts a fight itself: a crime it made up ("game"), or a PvP challenge both players accepted ("pvp").
 // players: ["7656..."] or [{"steamid":"7656...","pos":[x,y,z],"on":["<power id>"]}]. on: the powers they already have
 // switched on (ids from GET /api/mod/hero/bar), so somebody in the air stays there. npcs: [{"id","npc","kind","name","pos"}].
+// "rerolls":true: the game can offer a hero Luck or a Hero Point on a roll of theirs (see /api/battle/:id/:action). Without it
+// here, nothing waits before a player's first action, and a power that needs a roll can fail on their first turn.
 // A game fight with only bystanders in it is heroes going for them on purpose. It needs "deliberate":true; without it the
 // answer is 409 with "needs":"deliberate", and the game asks whether they're sure.
 export async function onRequestPost({ request, env }) {
@@ -57,7 +59,7 @@ export async function onRequestPost({ request, env }) {
     : null;
   const st = B.newFight({
     id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64),
-    name: String(b.name || (source === 'pvp' ? 'A fight' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey
+    name: String(b.name || (source === 'pvp' ? 'A fight' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, rerolls: b.rerolls === true
   }, context(pos));
   await createBattle(env, st, { scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });
   return json({

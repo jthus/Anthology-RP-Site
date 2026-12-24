@@ -28,6 +28,7 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              {"power":"m0"}  switch on a movement power from you.moves: Flight, or any with a flaw that has to be
 //              paid (free unless its "activate" field says "move" or "standard"). A leap or teleport like that is on
 //              for this turn only. One try per power per turn.
+//              An Unreliable or Check Required power that lasts is rolled for here: the result's "on" says if it worked.
 //   deactivate {"power":"m0"}  switch a lasting movement power off (free). Stop flying in the air and you fall.
 //   stand      {}  get up from prone with your move action; {"quick":true} tries Acrobatics against 20 to do it for free
 //              With you.instant_up it is always free and needs no roll.
@@ -60,11 +61,21 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // hero's own roll fails and they can pay for a reroll, it waits as a "check" prompt of kind "poison". you.weakened
 // lists the abilities it has lowered.
 // Luck (you.luck: left, max, ready, back_at) comes back a day after the first of it was used.
-// Hero Points on your own rolls: send "rerolls":true with every action if the game can show the offer. Then
-// an attack that misses, a Healing, Treatment or quick-stand check that fails, and a dying hero's Fortitude
-// roll that isn't stable come back as {"pending":true,"prompt":"p7","rolls":[...]} and show up as the
-// hero's prompt (type "attack", "dying" or "check"): answer with reroll or accept within 20 seconds. Without
-// that field nothing waits. reroll on an attack with several rolls takes "index" (which roll; default the first miss).
+// Hero Points on your own rolls: send "rerolls":true with every action if the game can show the offer, and with
+// /api/mod/battle/start and /enter, so that rolls before a player's first action can wait as well. Then
+// an attack that misses, a Healing, Treatment or quick-stand check that fails, a dying hero's Fortitude roll that
+// isn't stable, and the roll a power needs before it works come back as {"pending":true,"prompt":"p7","rolls":[...]}
+// ("roll" for a check) and show up as the hero's prompt (type "attack", "dying" or "check"): answer with reroll or
+// accept within 20 seconds. Without that field nothing waits. reroll on an attack with several rolls takes "index"
+// (which roll; default the first miss). A check prompt with "sure":true can't fail once it's rerolled.
+// Powers that need a roll before they work: Unreliable takes an 11 or more, Check Required a check (a natural 1 always
+// fails it). When that falls short the prompt has kind "power", the power's name in "attack", its key in "power", and
+// "flaw":"unreliable" or "check". What the power was for waits too, and is in "result" of the answer, just as the action
+// would have given it. That can be {"pending":true} again: the power's other flaw, or the attack roll that comes next.
+// If it doesn't work the action is spent: {"fizzled":true,"flaw"}, or "on":false for a power being switched on.
+// An Unreliable power that stays on is rolled for when it's switched on, and again just before each of the hero's turns. A
+// question about that comes while turn.id is theirs but turn.you is still false. Their "turn" line follows once it's settled,
+// with flying and fly_m as they are by then, and a "falls" line after it if they were in the air and can't stay there.
 //   double-move {} give up your standard action for a second move (twice your speed this turn)
 //   end-turn   {}
 // Send "round":N (the fight's round when the player chose) with any of these: if that turn already ended, the

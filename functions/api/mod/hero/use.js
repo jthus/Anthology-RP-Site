@@ -17,9 +17,12 @@ import { useOutside } from '../../../../lib/hero-use.js';
 // Otherwise: {"ok":true,"lines":[what happened, ready to show],"you":{...},"target":{...}}, both heroes with the injury and
 // Hero Points they have now. Mind Reading adds for_reader and for_target (a line for each), depth, question (the reader asks
 // one first) and writes (the other player has something to write).
-// Skill rolls, healing, first aid and Mind Reading also say in "reroll" who can still pay to roll again, or null:
-//   {"steamid","use":"luck"|"hero","seconds","roll":"<roll>"}. The better die stands, once for each roll. The answer to it has
-//   the same shape as the first.
+// "reroll" says who can still pay to roll again, or null (skill rolls, healing, first aid, switching a power on, Mind Reading):
+//   {"steamid","use":"luck"|"hero","seconds","roll":"<roll>","sure"}. The better die stands, once for each roll. "sure":true means
+//   it can't fail, because the second roll never counts as less than 11. The answer to it has the same shape as the first.
+// An Unreliable or Check Required power may not go off at all. Then heal, switch and mind say in "stopped" which roll it was:
+//   {"flaw":"unreliable"|"check","roll":{"d20","bonus","total","dc","rerolled"}}. It's null when the power went off. If a reroll
+//   gets it to go off, that answer is what the power did, and it can offer a reroll of its own for the next roll.
 // A hero in a fight can't do any of this here; a fight has its own actions.
 export async function onRequestPost({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;

@@ -3,6 +3,7 @@ import { B, modKey, readJson, json, fail, newId, STEAMID, npcLines, npcActor, pl
 // The game server saw a player walk into a zone.
 // A fight already going on there: they join at the end of the round. A staff encounter armed there: it starts now.
 // on: ids of the powers they already have switched on (see GET /api/mod/hero/bar), so those stay on.
+// "rerolls":true: the game can offer a hero Luck or a Hero Point on a roll of theirs, as in /api/mod/battle/start.
 export async function onRequestPost({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;
   const b = await readJson(request);
@@ -22,6 +23,7 @@ export async function onRequestPost({ request, env }) {
       if (pa.error) return fail(409, pa.error);
       const r = await runBattle(env, running.id, (st, ctx) => {
         if (st.status === 'ended') return { error: 'That fight just ended.', status: 409 };
+        if (b.rerolls === true) st.offers = true;
         B.join(st, pa.actor, ctx);
       });
       if (r.error) return r.error;
@@ -57,7 +59,7 @@ export async function onRequestPost({ request, env }) {
       }
     }
     const pos = b.pos ? mergePos({}, { [sid]: b.pos }) : {};
-    const st = B.newFight({ id: 'b_' + newId(), source: 'staff', zone, name: setup.name, policy, actors, wait: true }, context(pos));
+    const st = B.newFight({ id: 'b_' + newId(), source: 'staff', zone, name: setup.name, policy, actors, wait: true, rerolls: b.rerolls === true }, context(pos));
     await createBattle(env, st, { pos, setupId: setup.id });
     return json({ encounter: { id: st.id, status: st.status, round: st.round, source: 'staff', zone, name: setup.name }, joins: 'now', spawn });
   }
