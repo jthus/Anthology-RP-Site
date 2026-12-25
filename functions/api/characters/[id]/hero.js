@@ -1,5 +1,6 @@
 import { json, fail, requireUser, body, loadChar, isEnded, endedMessage } from '../../../../lib/server.js';
 import { B, activeFightOf } from '../../../../lib/battle-db.js';
+import { staffDid } from '../../../../lib/staff-log.js';
 
 const MAX = B.CFG.heroMax;
 
@@ -42,5 +43,7 @@ export async function onRequestPost({ request, env, params }) {
   await env.DB.prepare(
     `INSERT INTO hero_log (char_id, at, delta, total, why, note, battle_id, by_id) SELECT id, ?, ?, hero_points, 'staff', ?, NULL, ? FROM characters WHERE id = ?`
   ).bind(now, d, note, u.s.sid, row.id).run();
+  const name = row.name || 'Unnamed';
+  await staffDid(env, u.s.sid, d > 0 ? 'gave ' + name + ' a Hero Point' : 'took a Hero Point from ' + name, { why: note, about: row.steamid, item: 'sheet:' + row.id });
   return json({ ok: true, ...(await view(env, row.id)) });
 }

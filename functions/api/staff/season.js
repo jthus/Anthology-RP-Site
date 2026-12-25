@@ -1,5 +1,6 @@
 import { json, fail, requireUser, body, SEASON, RULES } from '../../../lib/server.js';
 import { seasonOf, liftAll, levelOf, CHOICES, EVERY } from '../../../lib/grow-db.js';
+import { staffDid } from '../../../lib/staff-log.js';
 
 async function view(env) {
   const s = await seasonOf(env);
@@ -29,6 +30,7 @@ export async function onRequestPost({ request, env }) {
   if (b.do === 'lift') {
     if (!(s.lift > s.floor)) return fail(409, s.lift > 0 ? 'Everyone has already been lifted to ' + s.lift + ' points.' : 'With level ' + s.top + ' as the top, there’s nothing to lift anyone to.');
     await liftAll(env, s.lift, u.s.sid);
+    await staffDid(env, u.s.sid, 'lifted everyone to at least ' + s.lift + ' points', { item: 'season' });
     return json({ ok: true, ...(await view(env)) });
   }
   const v = {};
@@ -37,5 +39,7 @@ export async function onRequestPost({ request, env }) {
     `INSERT INTO seasons (id, week, top, pass, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET week = excluded.week, top = excluded.top, pass = excluded.pass, updated_at = excluded.updated_at, updated_by = excluded.updated_by`
   ).bind(SEASON, v.week, v.top, v.pass, Date.now(), u.s.sid).run();
+  const now = [v.week !== s.week && v.week + (v.week === 1 ? ' point' : ' points') + ' a week', v.top !== s.top && 'level ' + v.top + ' at the top', v.pass !== s.pass && v.pass + '% for the next character'].filter(Boolean);
+  if (now.length) await staffDid(env, u.s.sid, 'changed the season’s settings: ' + now.join(', '), { item: 'season' });
   return json({ ok: true, ...(await view(env)) });
 }

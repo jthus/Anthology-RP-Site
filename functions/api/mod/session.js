@@ -11,5 +11,6 @@ export async function onRequestPost({ request, env }) {
   const { token, exp } = await makeToken(env, sid, 'game');
   const p = await player(env, sid), o = await env.DB.prepare('SELECT off_at FROM players WHERE steamid = ?').bind(sid).first();
   // off: staff took this account off the server, so the game shouldn't let them in (see off.js for the whole list).
-  return json({ token, expires: exp, steamid: sid, staff: p.staff, off: !!(o && o.off_at) });
+  // owner: the site's owner, the only one who gets the staff list and "Who did what" (functions/api/staff/team.js and log.js).
+  return json({ token, expires: exp, steamid: sid, staff: p.staff, owner: !!p.owner, off: !!(o && o.off_at) });
 }

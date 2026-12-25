@@ -1,6 +1,7 @@
 import { json, fail, requireUser, loadChar, withServerFacts, SHEET, isEnded, charName } from '../../../../lib/server.js';
 import { rulesFor, loadoutOf, gives, fits, SLOTS } from '../../../../lib/gear.js';
 import { activeFightOf } from '../../../../lib/battle-db.js';
+import { staffDid } from '../../../../lib/staff-log.js';
 
 const brief = o => ({ n: o.n, name: o.name, d: o.d, g: o.g, ep: o.ep, carry: o.carry });
 
@@ -75,12 +76,13 @@ export async function onRequestPost({ request, env, params }) {
   const n = String((b && (b.take || b.give)) || ''), it = lo.by[n];
   if (!it) return fail(404, 'They don’t own that.');
   // Keep the hero's own arrangement; if they never made one, keep what was put on for them.
-  const slots = { ...lo.slots }, taken = { ...lo.taken };
+  const slots = { ...lo.slots }, taken = { ...lo.taken }, change = !!b.take !== !!taken[n];
   if (b.take) {
     taken[n] = { at: Date.now(), by: u.s.sid, note: String(b.note || '').trim().slice(0, 120) };
     SLOTS.forEach(s => { if (slots[s.id] === n) slots[s.id] = null; });
   } else delete taken[n];
   const next = { ...was, slots, taken };
   await env.DB.prepare('UPDATE characters SET loadout = ? WHERE id = ?').bind(JSON.stringify(next), row.id).run();
+  if (change) await staffDid(env, u.s.sid, b.take ? 'marked ' + (row.name || 'Unnamed') + '’s ' + it.name + ' as taken' : 'gave ' + (row.name || 'Unnamed') + ' back their ' + it.name, { why: b.take ? b.note : '', about: row.steamid, item: 'sheet:' + row.id });
   return json(await view(env, { ...row, loadout: JSON.stringify(next) }, u));
 }

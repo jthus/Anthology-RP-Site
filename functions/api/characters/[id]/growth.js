@@ -1,6 +1,7 @@
 import { json, fail, requireUser, body, loadChar, isEnded, endedMessage, withServerFacts, check, SHEET, MAX_BYTES } from '../../../../lib/server.js';
 import { rulesFor } from '../../../../lib/gear.js';
 import { GROW, seasonOf, growthView, changeOf, heldBy, adjust, growLine, levelOf } from '../../../../lib/grow-db.js';
+import { staffDid } from '../../../../lib/staff-log.js';
 
 const sheetOf = row => withServerFacts(row, JSON.parse(row.data || '{}'));
 const RACE = 'The sheet changed at the same moment. Look at it again and try once more.';
@@ -54,6 +55,7 @@ export async function onRequestPost({ request, env, params }) {
   if (staff && !u.me.staff) return fail(403, 'Only staff can do this.');
   if (row.status !== 'approved') return fail(409, 'Points are spent here once the sheet is approved. Until then, spend them in the builder.');
   const rules = await rulesFor(env), s = await seasonOf(env), waiting = changeOf(row);
+  const name = row.name || 'Unnamed', did = text => staffDid(env, u.s.sid, text, { why: note, about: row.steamid, item: 'sheet:' + row.id });
 
   if (what === 'seen') {
     await env.DB.prepare('UPDATE characters SET level_seen = ? WHERE id = ?').bind(levelOf(row.earned), row.id).run();
@@ -98,6 +100,7 @@ export async function onRequestPost({ request, env, params }) {
       if (then.pl < now.pl && then.issues.some(i => i.lvl === 'err' && !now.issues.some(j => j.msg === i.msg))) return fail(409, 'That would drop them to level ' + then.pl + ', and their sheet already uses the room level ' + now.pl + ' gave them.');
     }
     if (!await adjust(env, row, d, note.slice(0, 200), u.s.sid, s)) return fail(409, RACE);
+    await did(d > 0 ? 'gave ' + name + ' a power point' : 'took a power point from ' + name);
     return show(env, row.id, rules, s);
   }
 
@@ -107,6 +110,7 @@ export async function onRequestPost({ request, env, params }) {
     if (!note) return fail(400, 'Say why you’re sending it back. The player sees it.');
     const change = Object.assign({}, waiting, { state: 'back', note: note.slice(0, 2000), by: { steamid: u.s.sid, name: u.me.name }, at: Date.now() });
     if (!await save(env, row, sheetOf(row), change, rules)) return fail(409, RACE);
+    await did('sent back a change to ' + (mine ? 'their own sheet (' + name + ')' : name + '’s sheet'));
     return show(env, row.id, rules, s);
   }
   // As on a new sheet: staff can approve their own, but they're asked first, and the record says who did.
@@ -116,5 +120,6 @@ export async function onRequestPost({ request, env, params }) {
   if (done.cost > have.budget - have.spent.total) return fail(409, 'They don’t have the points for it any more.');
   if (!await save(env, row, done.sheet, null, rules)) return fail(409, RACE);
   for (const l of done.lines) await growLine(env, row.id, { delta: -l.cost, total: row.earned || 0, why: 'spent', note: l.t + (note ? '. Staff: ' + note.slice(0, 160) : ''), by: u.s.sid });
+  await did('approved a change to ' + (mine ? 'their own sheet (' + name + ')' : name + '’s sheet'));
   return show(env, row.id, rules, s);
 }

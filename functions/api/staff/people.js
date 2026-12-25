@@ -1,5 +1,6 @@
 import { json, fail, requireUser, body } from '../../../lib/server.js';
 import { catchUp, people, person, cross } from '../../../lib/deeds-db.js';
+import { staffDid } from '../../../lib/staff-log.js';
 
 // Staff: what everybody's character has done (lib/deeds.js says what's on the list). Players don't get to see any of it.
 //   (nothing)          everybody, whoever did something last first. "left": older fights and rolls that still have to be read for
@@ -24,5 +25,8 @@ export async function onRequestPost({ request, env }) {
   const on = b.do === 'strike', why = String(b.why || '').trim().slice(0, 300);
   if (on && !why) return fail(400, 'Say why first.');
   const r = await cross(env, u.s.sid, { id: b.id, on, why, all: b.all === true });
-  return r ? json({ ok: true, ...r }) : fail(404, 'That isn’t on the list any more.');
+  if (!r) return fail(404, 'That isn’t on the list any more.');
+  const { who, changed, ...rest } = r, text = r.deeds[0].text, what = r.deeds.length > 1 ? changed + (changed === 1 ? ' thing' : ' things') + ' from one fight' : '“' + (text.length > 70 ? text.slice(0, 69).trim() + '…' : text) + '”';
+  if (changed) await staffDid(env, u.s.sid, on ? 'crossed out ' + what + ' for ' + who.name : 'put ' + what + ' back for ' + who.name, { why, about: who.steamid, item: 'deeds:' + who.id });
+  return json({ ok: true, ...rest });
 }

@@ -815,13 +815,15 @@ function done(r, msg, then) {
   return true
 }
 function busy(el) { el.disabled = true; el.closest('.sd-acts, .sd-row-acts, .formActs')?.querySelectorAll('button').forEach(z => { z.disabled = true }) }
-function review(decision, own, el) {
+function review(decision, own, el, reopen) {
   const id = sel, nm = full[id] ? (full[id].data.id.hero || full[id].name) : 'It'
   if (decision === 'changes' && !note.trim()) { actErr = 'Say what needs changing first. The player sees this note.'; paintMain(true); $('sdNote')?.focus(); return }
   busy(el)
-  return api('POST', '/api/characters/' + encodeURIComponent(id) + '/review', { decision, note, own }).then(r => {
+  return api('POST', '/api/characters/' + encodeURIComponent(id) + '/review', { decision, note, own, reopen, seen: full[id] && full[id].submitted_at }).then(r => {
     if (r.status === 409 && r.data.own) { ownAsk = id; actErr = ''; return paintMain(true) }
     ownAsk = ''
+    // Somebody else was faster, or the player took it back: show the sheet as it is now, with what happened above it.
+    if (r.status === 409) { loadFull(id, true); load(true) }
     done(r, decision === 'approve' ? nm + ' is approved and ready to play.' : 'Sent back to the player with your note.', () => loadFull(id, true))
   })
 }
@@ -831,7 +833,7 @@ function run(a, x, y, el) {
   if (a === 'approve') return review('approve', false, el)
   if (a === 'approve-own') return review('approve', true, el)
   if (a === 'leave-own') { ownAsk = ''; flash = 'Left for another staff member.'; return paintMain(true) }
-  if (a === 'sendback' || a === 'reopen') return review('changes', false, el)
+  if (a === 'sendback' || a === 'reopen') return review('changes', false, el, a === 'reopen')
   if (a === 'end') {
     const id = sel
     if (x === 'keep' && !note.trim()) { actErr = 'Tell the player why they’re staying. They see this note.'; paintMain(true); $('sdNote')?.focus(); return }

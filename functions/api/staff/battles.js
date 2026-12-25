@@ -1,5 +1,6 @@
 import { requireUser } from '../../../lib/server.js';
 import { B, json, fail, readJson, runBattle, sweepStale, DEFAULT_LINES, mergeBestiary } from '../../../lib/battle-db.js';
+import { staffDid } from '../../../lib/staff-log.js';
 
 // Staff: everything the staff desk shows about fights, encounters and the bestiary.
 export async function onRequestGet({ request, env }) {
@@ -62,12 +63,16 @@ export async function onRequestPost({ request, env }) {
       B.stop(st, 'staff_ended', u.s.sid, ctx);
     });
     if (r.error) return r.error;
+    const f = await env.DB.prepare('SELECT b.id, b.name, z.name AS place FROM battles b LEFT JOIN zones z ON z.id = b.zone WHERE b.id = ?').bind(String(b.id)).first() || {};
+    await staffDid(env, u.s.sid, 'ended ' + (f.name ? 'the fight “' + f.name + '”' : 'a fight') + (f.place ? ' at ' + f.place : ''), { item: 'fight:' + f.id });
     return json({ ok: true });
   }
   if (b.do === 'lives') {
     const res = await env.DB.prepare('UPDATE characters SET fight_death = NULL, injury = ?, injury_at = ? WHERE id = ? AND fight_death IS NOT NULL')
       .bind(JSON.stringify({ out: true }), Date.now(), String(b.charId || '')).run();
     if (!res.meta.changes) return fail(404, 'No death to clear there.');
+    const c = await env.DB.prepare('SELECT name, steamid FROM characters WHERE id = ?').bind(String(b.charId)).first();
+    await staffDid(env, u.s.sid, 'decided that ' + (c.name || 'Unnamed') + ' lives', { about: c.steamid, item: 'sheet:' + b.charId });
     return json({ ok: true });
   }
   return fail(400, 'Unknown request.');

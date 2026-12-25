@@ -1,5 +1,6 @@
 import { requireUser } from '../../../lib/server.js';
 import { json, fail, readJson, cleanLine, STOCK, LOOK_ID } from '../../../lib/battle-db.js';
+import { staffDid } from '../../../lib/staff-log.js';
 
 // Staff: the bestiary. Saving a stock entry keeps a changed copy under its id; a new entry gets an id made from its name.
 export async function onRequestPost({ request, env }) {
@@ -18,7 +19,7 @@ export async function onRequestPost({ request, env }) {
   if (look && !LOOK_ID.test(look)) return fail(400, 'Pick the look from the list.');
 
   const taken = new Set(((await env.DB.prepare('SELECT id FROM npc_types').all()).results || []).map(r => r.id));
-  let id = String(b.id || '');
+  let id = String(b.id || ''); const isNew = !id;
   if (id) {
     if (!taken.has(id) && !STOCK.some(s => s.id === id)) return fail(404, 'That entry isn’t in the bestiary any more.');
   } else {
@@ -31,6 +32,7 @@ export async function onRequestPost({ request, env }) {
     `INSERT INTO npc_types (id, name, kind, line, look, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind, line = excluded.line, look = excluded.look, updated_at = excluded.updated_at, updated_by = excluded.updated_by`
   ).bind(id, name, kind, JSON.stringify(line), look || null, Date.now(), u.s.sid).run();
+  await staffDid(env, u.s.sid, isNew ? 'added ' + name + ' to the bestiary' : 'changed ' + name + ' in the bestiary', { item: 'npc:' + id });
   return json({ ok: true, type: { id, name, kind, group, look, line } });
 }
 
@@ -46,6 +48,7 @@ export async function onRequestDelete({ request, env }) {
     }).map(s => s.name);
     if (used.length) return fail(409, 'It’s in ' + (used.length === 1 ? 'an encounter' : used.length + ' encounters') + ': ' + used.slice(0, 5).join(', ') + '. Take it out there first.');
   }
-  await env.DB.prepare('DELETE FROM npc_types WHERE id = ?').bind(id).run();
+  const old = await env.DB.prepare('DELETE FROM npc_types WHERE id = ? RETURNING name').bind(id).first();
+  if (old) await staffDid(env, u.s.sid, reset ? 'reset ' + STOCK.find(s => s.id === id).name + ' in the bestiary' : 'took ' + old.name + ' out of the bestiary', { item: 'npc:' + id });
   return json({ ok: true, reset });
 }

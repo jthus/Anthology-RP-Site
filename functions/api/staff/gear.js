@@ -1,5 +1,6 @@
 import { json, fail, requireUser, RULES, newId, ACTIVE } from '../../../lib/server.js';
 import { gearList, cleanFx, priceOf, totalOf, GROUPS, CARRY, ownedGear } from '../../../lib/gear.js';
+import { staffDid } from '../../../lib/staff-log.js';
 
 // Who owns what, among characters still in play: item name -> hero names.
 async function owners(env, gear) {
@@ -38,10 +39,12 @@ export async function onRequestPost({ request, env }) {
   if (b.stock) {
     const it = RULES.gear.find(g => g.n === b.stock);
     if (!it) return fail(404, 'That item isn’t on the builder’s list.');
+    const was = await env.DB.prepare('SELECT offered FROM gear_items WHERE id = ?').bind('stock:' + it.n).first(), before = was ? was.offered : 1;
     await env.DB.prepare(
       `INSERT INTO gear_items (id, name, offered, stock, created_by, created_at, updated_at, updated_by) VALUES (?, ?, ?, 1, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET offered = excluded.offered, updated_at = excluded.updated_at, updated_by = excluded.updated_by`
     ).bind('stock:' + it.n, it.n, offered, u.s.sid, now, now, u.s.sid).run();
+    if (before !== offered) await staffDid(env, u.s.sid, offered ? 'put ' + it.n + ' back on sale' : 'took ' + it.n + ' off sale', { item: 'gear:stock:' + it.n });
     return json({ ok: true, item: { n: it.n, stock: true, offered: !!offered } });
   }
   const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -67,6 +70,7 @@ export async function onRequestPost({ request, env }) {
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, grp = excluded.grp, carry = excluded.carry, descr = excluded.descr, fx = excluded.fx, ep = excluded.ep,
        offered = excluded.offered, updated_at = excluded.updated_at, updated_by = excluded.updated_by`
   ).bind(key, name, grp, carry, descr, JSON.stringify(fx), ep, offered, u.s.sid, now, now, u.s.sid).run();
+  await staffDid(env, u.s.sid, (old ? 'changed ' + name + ' on the gear list' : 'added ' + name + ' to the gear list') + (!old || !old.offered === !offered ? '' : offered ? ' and put it on sale' : ' and took it off sale'), { item: 'gear:' + key });
   return json({ ok: true, item: { id: key, n: name, g: grp, carry, ep, fx, stock: false, offered: !!offered } }, old ? 200 : 201);
 }
 
@@ -79,5 +83,6 @@ export async function onRequestDelete({ request, env }) {
   const own = (await owners(env, gear))[it.n] || [];
   if (own.length) return fail(409, (own.length === 1 ? own[0] + ' owns' : own.length + ' heroes own') + ' it. Switch off “Heroes can buy it” instead.');
   await env.DB.prepare('DELETE FROM gear_items WHERE id = ? AND stock = 0').bind(id).run();
+  await staffDid(env, u.s.sid, 'deleted ' + it.n + ' from the gear list', { item: 'gear:' + id });
   return json({ ok: true });
 }

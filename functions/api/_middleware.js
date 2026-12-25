@@ -134,6 +134,14 @@ const SCHEMA = [
   `CREATE UNIQUE INDEX IF NOT EXISTS deeds_mark ON deeds (mark)`,
   `CREATE INDEX IF NOT EXISTS deeds_char ON deeds (char_id, at)`,
   `CREATE INDEX IF NOT EXISTS deeds_battle ON deeds (battle_id) WHERE battle_id IS NOT NULL`,
+  // Who did what (lib/staff-log.js): one line for everything staff change, in the words the owner reads. plays: the character whoever
+  // did it had then. about: the player it was done to. item: what it was, like "post:12". game: the game sent it, tap is its own id for it.
+  `CREATE TABLE IF NOT EXISTS staff_log (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, by_id TEXT, plays TEXT, did TEXT NOT NULL, why TEXT,
+     about TEXT, item TEXT, game INTEGER NOT NULL DEFAULT 0, tap TEXT)`,
+  `CREATE INDEX IF NOT EXISTS staff_log_at ON staff_log (at, id)`,
+  `CREATE INDEX IF NOT EXISTS staff_log_item ON staff_log (item, at) WHERE item IS NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS staff_log_tap ON staff_log (tap) WHERE tap IS NOT NULL`,
   // Single facts worth remembering, like when the game last asked who is off the server.
   `CREATE TABLE IF NOT EXISTS site_facts (id TEXT PRIMARY KEY, at INTEGER, value TEXT)`
 ];
@@ -175,6 +183,9 @@ const ADD_COLUMNS = [
   'ALTER TABLE players ADD COLUMN hush_by TEXT',
   'ALTER TABLE players ADD COLUMN off_at INTEGER',
   'ALTER TABLE players ADD COLUMN off_by TEXT',
+  // When the owner made this account staff (or took that back), and with which account.
+  'ALTER TABLE players ADD COLUMN staff_at INTEGER',
+  'ALTER TABLE players ADD COLUMN staff_by TEXT',
   // Which reading of lib/deeds.js a fight or a roll has been through (0: none yet).
   'ALTER TABLE battles ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE hero_rolls ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0'
