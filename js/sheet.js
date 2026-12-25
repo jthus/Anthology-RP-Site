@@ -439,7 +439,7 @@
     if (POWER_IDLE[n]) return NOFIGHT;
     if (n === 'Scorpion Stinger' && pw && pw.weak === 'int') return 'In a fight, losing Intellect only makes first aid harder.';
     if (n === 'Scorpion Stinger' && pw && pw.weak === 'pre') return 'In a fight, losing Presence changes almost nothing.';
-    if (n === 'Screech' || (n === 'Dazzle' && pw && pw.sense === 'hear')) return 'In a fight, hearing only matters to somebody listening for a hero who’s hiding.';
+    if (n === 'Screech' || (n === 'Dazzle' && pw && pw.sense === 'hear')) return 'In a fight, hearing only matters to somebody listening for someone who’s hiding.';
     if (n === 'Dazzle' && pw && pw.sense === 'smell') return 'In a fight, smell only matters to the few enemies that find people by it.';
     if (n === 'Mire') return 'Fights can’t tell what’s underfoot, so it works anywhere.';
     if (n === 'Possession') return 'In a fight it works like Mind Control: your own body stays where it is.';
@@ -723,13 +723,13 @@
 
     /* the story */
     var st = ch.story || {};
-    // The real name is what the character goes by in the city, so it's required; the hero name is optional.
+    // The real name is what the character goes by in the city, so it's required; the alias is optional.
     var nm = namesOf(ch.id), heroName = String(ch.id.hero == null ? '' : ch.id.hero).trim(), bad;
     [['first', 'first name'], ['last', 'last name']].forEach(function (p) {
       if (!nm[p[0]]) issue('todo', 'who', 'Give your character a ' + p[1] + '.', 'name');
       else if ((bad = nameProblem(nm[p[0]], 2))) issue('err', 'who', 'Their ' + p[1] + ' ' + bad, 'name');
     });
-    if (heroName && (bad = nameProblem(heroName, 2))) issue('err', 'who', 'Their hero name ' + bad, 'name');
+    if (heroName && (bad = nameProblem(heroName, 2))) issue('err', 'who', 'Their alias ' + bad, 'name');
     // The game shows the real name, and its names stop at 32 characters: first name, a space, last name.
     var whole = tidyName(nm.first) + ' ' + tidyName(nm.last);
     if (nm.first && nm.last && whole.length > NAME_MAX) issue('err', 'who', 'Their first and last name come to ' + whole.length + ' characters with the space between. The most is ' + NAME_MAX + '.', 'name');
@@ -782,7 +782,7 @@
   }
 
   /* ---------- names ----------
-     A real name is a first and a last name; the hero name is one box. Letters, spaces, hyphens and apostrophes.
+     A real name is a first and a last name; the alias is one box. Letters, spaces, hyphens and apostrophes.
      Only lazy typing is tidied: all small letters or ALL CAPITALS gets proper capitals. Mixed capitals are left alone. */
   var LETTER = /\p{L}/u, NAME_OK = /^[\p{L}\p{M} '’-]*$/u;
   function tidyName(s) {

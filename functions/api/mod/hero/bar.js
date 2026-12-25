@@ -39,6 +39,6 @@ export async function onRequestGet({ request, env }) {
   const ids = [...new Set((new URL(request.url).searchParams.get('steamids') || '').split(',').map(s => s.trim()).filter(Boolean))];
   if (!ids.length) return fail(400, 'Send ?steamids=7656...,7656...');
   if (!ids.every(x => STEAMID.test(x))) return fail(400, 'Every steamid must be a SteamID64.');
-  if (ids.length > MOST) return fail(400, 'Ask for ' + MOST + ' heroes at most in one call.');
+  if (ids.length > MOST) return fail(400, 'Ask for ' + MOST + ' characters at most in one call.');
   return json({ bars: await barsOf(env, ids) });
 }
