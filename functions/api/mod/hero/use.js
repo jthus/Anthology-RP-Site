@@ -18,7 +18,7 @@ import { fromRolls } from '../../../../lib/deeds-db.js';
 //   breath   {"held":0}   another six seconds under water once their air_s (see the bar) is gone. held: how many of these they've
 //            made already. When it fails they pass out in the water
 //   ashore   {"by":"7656..."}   somebody who passed out in the water is on land. by: the player who pulled them out, if one did
-//   wake     {}   nobody came for somebody in the water, and they wake up at the hospital
+//   wake     {}   somebody who's out cold, in the water or on land, wakes up at the hospital instead of waiting
 //   reroll   {"roll":"<roll>"}   the same roll again for Luck or a Hero Point, when an answer offers it. "use":"luck" or "hero" picks
 // Healing somebody on their feet, and reading a mind, is the other player's to allow. Then the answer is only
 //   {"ask":{"steamid","kind","text","note","answers":[...],"seconds","silence"}}
