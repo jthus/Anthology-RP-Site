@@ -5,6 +5,7 @@ import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npc
 // switched on (ids from GET /api/mod/hero/bar), so somebody in the air stays there. Each goes on with the ranks its check
 // gave it, if it needed one. With one that hides them among those, they start hidden and nobody has noticed them.
 // npcs: [{"id","npc","kind","name","pos"}].
+// "challenger":"7656..." (optional, PvP): who started it. The fight's "start" event keeps it as "actor".
 // "rerolls":true: the game can offer a hero Luck or a Hero Point on a roll of theirs (see /api/battle/:id/:action). Without it
 // here, nothing waits before a player's first action, and a power that needs a roll can fail on their first turn.
 // A game fight with only bystanders in it is heroes going for them on purpose. It needs "deliberate":true; without it the
@@ -59,8 +60,9 @@ export async function onRequestPost({ request, env }) {
   const policy = source === 'game'
     ? { bystanders: ['leave', 'shields', 'ruthless'].includes(want.bystanders) ? want.bystanders : 'shields', stray: want.stray !== false }
     : null;
+  const first = String(b.challenger || '');
   const st = B.newFight({
-    id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64),
+    id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64), by: source === 'pvp' && actors.some(a => a.id === first) ? first : null,
     name: String(b.name || (source === 'pvp' ? 'A fight' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, rerolls: b.rerolls === true
   }, context(pos));
   await createBattle(env, st, { scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });

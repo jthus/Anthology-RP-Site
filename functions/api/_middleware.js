@@ -117,8 +117,8 @@ const SCHEMA = [
   `CREATE UNIQUE INDEX IF NOT EXISTS phone_reports_once ON phone_reports (kind, item, by_who)`,
   `CREATE INDEX IF NOT EXISTS phone_reports_open ON phone_reports (done_at, at)`,
   `CREATE TABLE IF NOT EXISTS phone_words (word TEXT PRIMARY KEY, by_id TEXT, at INTEGER)`,
-  // What heroes did outside a fight (lib/hero-use.js), kept for a day. kind: heal, treat, switch or mind. until: how long it
-  // holds them back (a healing that failed, a mind that threw them out).
+  // What somebody did outside a fight (lib/hero-use.js), kept for good. kind: heal, treat, skill, switch or mind. until: how
+  // long it holds them back (a healing that failed, a mind that threw them out).
   `CREATE TABLE IF NOT EXISTS hero_rolls (
      id TEXT PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL, char_id TEXT NOT NULL, target_id TEXT, until INTEGER, data TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS hero_rolls_char ON hero_rolls (char_id, until)`,
