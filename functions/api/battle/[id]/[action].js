@@ -82,9 +82,10 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // you.conditions: what the hero is under, {id, attack, name, by, by_name, step, steps, says, conditions, sense, worsens,
 //   rounds_left, roll}. says has the words ("Stunned", "Nearly blind"). roll {name,bonus,dc} comes at the end of each of their
 //   turns; a third step has none and wears off by itself in rounds_left. you.helpless: hitting them takes no roll ("routine").
-// turn.lost: they lose this turn (Stunned, or following orders in a duel), and it passes by itself. With a Hero Point in hand a
-//   prompt of type "stunned" comes first: reroll spends it and the turn is theirs, accept lets the turn go. turn.stuck: the name
-//   of what holds them where they are (walk_m 0; leaps and teleports are refused too).
+// turn.lost: they lose this turn (Stunned, or following orders in a duel), and it passes by itself, within the same call. So it
+//   only shows here while somebody else's roll holds the turn up; the "lost_turn" event always says it. With a Hero Point in hand
+//   a prompt of type "stunned" comes first: reroll spends it and the turn is theirs, accept lets the turn go. turn.stuck: the
+//   name of what holds them where they are (walk_m 0; leaps and teleports are refused too).
 // near[] and radar[]: conditions, the keys of what's on somebody ("stunned", "immobile"; a sense and how far gone it is: "sight 3");
 //   helpless; turned, the hero an enemy is doing the bidding of. near[].out {why, rounds_left}: down without being hurt, why
 //   "asleep", "incapacitated", "paralyzed", "unaware" or "controlled". Attacks can't aim at them. aid {wake, treat_dc, heal_dc}:
