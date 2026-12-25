@@ -21,6 +21,9 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         Going there to look is an ordinary "move". "left" {actor,why:"hidden"} is a hero who got away
 //                         unseen. "attack", "miss" and "dive" (whoever a blast caught) say "off_guard":true when it came
 //                         from somebody they hadn't found.
+//                         "hurt", "down", "dying" and "dead" say whose hit it was in "by" and with what in "attack". Neither
+//                         is there when it was a fall or they wore themselves out. A "dead" after failed rolls names whoever
+//                         left them dying.
 //                         Attacks that leave a condition instead of an injury (what each one is: /api/battle/:id/:action):
 //                         "afflict" {actor,target,attack,ok,degrees,conditions,sense} the roll against it, ok true when it did
 //                         nothing. conditions are the keys the step comes to ("stunned", "immobile"...), or the sense it
