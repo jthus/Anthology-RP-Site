@@ -123,6 +123,17 @@ const SCHEMA = [
      id TEXT PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL, char_id TEXT NOT NULL, target_id TEXT, until INTEGER, data TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS hero_rolls_char ON hero_rolls (char_id, until)`,
   `CREATE INDEX IF NOT EXISTS hero_rolls_at ON hero_rolls (at)`,
+  // What people did, for staff to look up (lib/deeds.js reads it off a fight or a roll). n: how many people or times. to_id: the
+  // other player's character it was done to. seen: bystanders around, if anybody knows. off: the fight was called off, so it never
+  // counts. mark: the same for the same deed, so reading a fight again changes its rows and adds none. v: which reading it's from.
+  // struck_*: crossed out by staff, who, when and why. notes: every time that changed, as a list of {at, by, on, why}.
+  `CREATE TABLE IF NOT EXISTS deeds (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1,
+     to_id TEXT, battle_id TEXT, seen INTEGER, hidden INTEGER NOT NULL DEFAULT 0, off INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL,
+     mark TEXT NOT NULL, v INTEGER NOT NULL DEFAULT 0, struck_at INTEGER, struck_by TEXT, struck_why TEXT, notes TEXT)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS deeds_mark ON deeds (mark)`,
+  `CREATE INDEX IF NOT EXISTS deeds_char ON deeds (char_id, at)`,
+  `CREATE INDEX IF NOT EXISTS deeds_battle ON deeds (battle_id) WHERE battle_id IS NOT NULL`,
   // Single facts worth remembering, like when the game last asked who is off the server.
   `CREATE TABLE IF NOT EXISTS site_facts (id TEXT PRIMARY KEY, at INTEGER, value TEXT)`
 ];
@@ -163,12 +174,18 @@ const ADD_COLUMNS = [
   'ALTER TABLE players ADD COLUMN hush_at INTEGER',
   'ALTER TABLE players ADD COLUMN hush_by TEXT',
   'ALTER TABLE players ADD COLUMN off_at INTEGER',
-  'ALTER TABLE players ADD COLUMN off_by TEXT'
+  'ALTER TABLE players ADD COLUMN off_by TEXT',
+  // Which reading of lib/deeds.js a fight or a roll has been through (0: none yet).
+  'ALTER TABLE battles ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE hero_rolls ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
   // The game asks for this list every minute or so.
-  'CREATE INDEX IF NOT EXISTS players_off ON players(off_at) WHERE off_at IS NOT NULL'
+  'CREATE INDEX IF NOT EXISTS players_off ON players(off_at) WHERE off_at IS NOT NULL',
+  // What still has to be read for the deeds.
+  'CREATE INDEX IF NOT EXISTS battles_deeds ON battles (status, deeds)',
+  'CREATE INDEX IF NOT EXISTS hero_rolls_deeds ON hero_rolls (kind, deeds)'
 ];
 let ready = null;
 

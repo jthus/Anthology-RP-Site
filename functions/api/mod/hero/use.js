@@ -1,5 +1,6 @@
 import { modKey, readJson, fail } from '../../../../lib/battle-db.js';
 import { useOutside } from '../../../../lib/hero-use.js';
+import { fromRolls } from '../../../../lib/deeds-db.js';
 
 // Something a hero does when no fight is on, and the site rolls or takes off what it costs (settles 1 in the bar, skills and
 // first aid): POST {"steamid":"7656...","do":...}
@@ -30,9 +31,12 @@ import { useOutside } from '../../../../lib/hero-use.js';
 //   {"flaw":"unreliable"|"check","roll":{"d20","bonus","total","dc","rerolled"}}. It's null when the power went off. If a reroll
 //   gets it to go off, that answer is what the power did, and it can offer a reroll of its own for the next roll.
 // A hero in a fight can't do any of this here; a fight has its own actions.
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   const bad = modKey(request, env); if (bad) return bad;
   const b = await readJson(request);
   if (!b || typeof b !== 'object') return fail(400, 'Send JSON.');
-  return useOutside(env, b);
+  const r = await useOutside(env, b);
+  // The game has its answer already when this goes on the list staff can look up. What goes wrong here is caught up on later.
+  if (r.status === 200 && ['heal', 'treat', 'mind', 'reroll'].includes(b.do)) waitUntil(fromRolls(env).catch(e => console.error('Nothing written down about a roll', e)));
+  return r;
 }

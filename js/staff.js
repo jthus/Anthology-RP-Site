@@ -1,14 +1,14 @@
 /* Anthology RP: the staff desk.
    Sheets to approve or send back, fights on the server, encounters staff build for a game zone, and the bestiary they pick enemies from.
-   The Phone tab lives in staff-phone.js.
-   The address says what's open: #sheets/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #bestiary/ID, #gear/ID, #phone/PAGE. */
+   The Phone tab lives in staff-phone.js, the People tab in staff-people.js.
+   The address says what's open: #sheets/ID, #people/ID, #fights/f:ID (a fight), #fights/d:ID (a death), #encounters/ID, #bestiary/ID, #gear/ID, #phone/PAGE. */
 (() => {
 'use strict'
 const $ = id => document.getElementById(id)
 const esc = x => String(x ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const sgn = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 const S = window.ANTH_SHEET
-const TABS = [['sheets', 'Sheets'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary'], ['gear', 'Gear'], ['season', 'Season'], ['phone', 'Phone']]
+const TABS = [['sheets', 'Sheets'], ['people', 'People'], ['fights', 'Fights'], ['encounters', 'Encounters'], ['bestiary', 'Bestiary'], ['gear', 'Gear'], ['season', 'Season'], ['phone', 'Phone']]
 const HEAD = { sheets: ['Sheets', 'Waiting on you'], fights: ['Fights', 'On the server'], encounters: ['Encounters', 'Ready to run'], bestiary: ['Enemies &amp; bystanders', 'Bestiary'], gear: ['What heroes can own', 'Gear'], season: ['This season', 'Mutants'] }
 // The bestiary's groups: key, name, heading, tag colour, and what the group means in a fight.
 const GROUPS = [
@@ -133,6 +133,10 @@ const phone = window.STAFF_PHONE({
   address: h => { try { history.replaceState(null, '', '#' + h) } catch {} route() },
   waiting: n => { if (me && me.desk && me.desk.phone !== n) { me.desk.phone = n; paintBand() } }
 })
+// What every character has done. It draws the list and the panel itself.
+const people = window.STAFF_PEOPLE({
+  api, esc, tag, grp, row, ownerName, staffName, gate: r => gateFor(r), address: h => { try { history.replaceState(null, '', '#' + h) } catch {} route() }
+})
 function pick(s) { try { history.replaceState(null, '', '#' + tab + (s ? '/' + s : '')) } catch {} sel = s }
 window.addEventListener('hashchange', () => {
   const there = phone.on()
@@ -215,7 +219,7 @@ function paintAcct() {
     : ''
 }
 function gate(title, text, signin) {
-  phone.leave()
+  phone.leave(); people.leave()
   $('band').innerHTML = '<b>Staff desk</b>'
   shown = ''
   $('desk').innerHTML = '<div class=sd-gate><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>' +
@@ -229,9 +233,11 @@ function paintBand() {
 function paint(force) {
   if (!me || !me.staff) return
   paintBand()
+  if (tab !== 'people') people.leave()
   if (tab === 'phone') return phone.enter($('desk'), sel)
   phone.leave()
   if (!$('queue')) { $('desk').innerHTML = '<section class=sd-q id=queue></section><section class=sd-main id=main></section>'; shown = '' }
+  if (tab === 'people') { shown = ''; return people.enter($('queue'), $('main'), sel) }
   paintQueue()
   paintMain(force)
 }
@@ -290,7 +296,7 @@ function zoneName(id) { const z = fights && fights.zones.find(x => x.id === id);
 
 // The main panel repaints only when what it shows has changed, so a refresh never wipes a note being typed.
 function paintMain(force) {
-  if (tab === 'phone') return
+  if (tab === 'phone' || tab === 'people') return
   const parts = [tab, sel, flash, actErr, ownAsk, sure, sheetErr, fightErr]
   if (tab === 'sheets') { const c = chars && chars.find(x => x.id === sel), f = full[sel]; parts.push(JSON.stringify([chars && chars.map(x => x.id + x.status + (x.retire_requested_at || '') + (x.change_asked_at || '')).join(), c, f && (f.status + f.updated_at + f.reviewed_at + (f.retire_requested_at || '')), !!rules, heroes[sel], growth[sel]])) }
   else if (tab === 'fights') parts.push(JSON.stringify(fights && [fights.running, fights.deaths, fights.ended]))
@@ -341,7 +347,8 @@ function sheetPanel() {
   if (hasChange(c) && !openAsk(c) && gr && gr.change && gr.change.state === 'waiting') return split(changePanel(f, c, d, gr, nm), growthSide(f, gr))
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + head[0] + '<span>' + esc(head[1]) + '</span></div>' +
     '<div class=sd-name>' + esc(nm) + '</div><div class=sd-who>' + esc(who) + '</div>' +
-    (d.gear.length ? '<p class=sd-gearlink><a href="/loadout?c=' + encodeURIComponent(f.id) + '">Gear and loadout &rarr;</a></p>' : '') + '</div>' +
+    (d.gear.length ? '<p class=sd-gearlink><a href="/loadout?c=' + encodeURIComponent(f.id) + '">Gear and loadout &rarr;</a></p>' : '') +
+    (s === 'approved' || isEnded(f) ? '<p class=sd-gearlink><a href="#people/' + esc(f.id) + '">What they did &rarr;</a></p>' : '') + '</div>' +
     '<div class=sd-tiles>' +
       tile('Budget', (f.roll ? 'Gamble' : 'Safe') + ' · ' + cs.budget + ' PP') +
       tile('Spent', cs.spent.total + ' of ' + cs.budget) +
@@ -973,8 +980,8 @@ fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).catch(() =>
     if (document.hidden || !me.staff) return
     ticks++
     if (tab === 'phone') phone.tick(); else if (ticks % 3 === 0) phone.peek()
-    if ((tab !== 'sheets' && tab !== 'phone') || ticks % 3 === 0) loadFights()
-    if (ticks % 3 === 0) { loadSheets(); if (tab === 'season') loadSeason() }
+    if (!['sheets', 'phone', 'people'].includes(tab) || ticks % 3 === 0) loadFights()
+    if (ticks % 3 === 0) { loadSheets(); people.tick(); if (tab === 'season') loadSeason() }
   }, 10000)
 })
 })()
