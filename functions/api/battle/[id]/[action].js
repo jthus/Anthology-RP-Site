@@ -19,10 +19,14 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              "targets":[ids], and nothing has happened: ask whether they're sure, then send the same attack with it.
 //              The attack or miss line says "deliberate":true too. A hurt bystander's down line always says who did it
 //              ("by") and with what ("attack"), and "deliberate":true when it was on purpose. A stray shot isn't.
+//              In a fight between players it's the same for somebody the hero isn't against (near[].opponent false), most
+//              likely a friend who came in to help: 409 "You're not fighting <name>. Attack them anyway?". With
+//              "deliberate":true it goes ahead, and from then on the two of them are against each other.
 //   area       {"attack":"a2","center":"thug_1"} or {"at":[east_m,north_m]}; add "confirm":true to fire (without it you get a preview)
 //              A blast that catches bystanders and no enemy still standing is meant for them: the preview has
 //              "needs":"deliberate", and firing it takes "deliberate":true like an attack on one. With an enemy in it
-//              (or the other player, in a fight between players), whoever else it catches is an accident.
+//              whoever else it catches is an accident. In a fight between players that goes by who the hero is against:
+//              a blast that catches only others asks the same question, and one that catches both makes no new enemies.
 //              A blast is a ball, so height counts. For a spot higher or lower than the hero stands, send
 //              {"at":[east_m,north_m,up_m]} (up_m below zero is down); with two numbers it's centred at the hero's height.
 //   activate   {"power":"a3"} or {"power":"d0"}  switch on a power with Activation (a move action or the standard action,
@@ -90,6 +94,12 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //   helpless; turned, the hero an enemy is doing the bidding of. near[].out {why, rounds_left}: down without being hurt, why
 //   "asleep", "incapacitated", "paralyzed", "unaware" or "controlled". Attacks can't aim at them. aid {wake, treat_dc, heal_dc}:
 //   what would help them, on other heroes in near and on bystanders in radar. bystanders.out: those not hurt, only out like that.
+// A fight between players. Everybody it starts with is against everybody else. Somebody who joins later (POST
+// /api/mod/battle/:id/join) is only against the one they attacked, and an attack on somebody new adds those two. near[].opponent
+//   says whether this hero and that one are against each other; it's missing in other fights. The fight is over when no two people
+//   still standing are against each other: end.winners has everybody left standing, and end.winner is only there for one.
+// order[] is everybody's place in the turn order with their initiative total in "init". Whoever comes in later, hero or enemy, is
+//   in it from the very next answer on, with a "joined" line in the log: {actor, initiative, acts, against}.
 // Luck (you.luck: left, max, ready, back_at) comes back a day after the first of it was used.
 // Hero Points on your own rolls: send "rerolls":true with every action if the game can show the offer, and with
 // /api/mod/battle/start and /enter, so that rolls before a player's first action can wait as well. Then

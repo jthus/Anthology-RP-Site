@@ -1,10 +1,18 @@
-import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, runBattle, loadBattle, mergePos, changeMark, stampAfter, fightLog } from '../../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, runBattle, loadBattle, comeIn, stillIn, activeFightOf, sweepStale, mergePos, changeMark, stampAfter, fightLog } from '../../../../../lib/battle-db.js';
 
 // The game server's calls about one fight:
 //   GET  events?since=N   what happened since event N (play it out in the world). "rev" in the answer goes up
 //                         whenever anything a player's window shows may have changed: an event, a turn, a roll
 //                         asked for or answered, a position, a staff change, the end. Only time passing doesn't
 //                         move it (the turn's and a roll's ends_in_s count down by themselves).
+//                         "joined" {actor,initiative,acts,against} is anybody who comes in once the fight is on, hero or
+//                         enemy. They are in the turn order from then on. acts: "this_round", or "next_round" when their
+//                         number has passed. against: who they went for, in a fight between players. Before the first
+//                         turn it's "joining" {actor}, and everybody rolls together when the fight begins.
+//                         "leaving" {actor} is somebody who walks out, "left" {actor} when the round is over and they're
+//                         gone, "staying" {actor} when they came back before that.
+//                         "against" {actor,target}: a fighter goes for somebody they weren't fighting until now. In a fight
+//                         between players "end" has everybody left standing in "winners"; winner is only there for one.
 //                         Enemies and bystanders on the move: "move" {actor,to} is a walk to that spot, up to 9 m for one
 //                         move and 18 m for two. "left" {actor,why:"ran"} is an enemy who ran off: take them out of the
 //                         world, they're beaten. "cleared" {actor,target,why:"ran"} is a bystander who got away by themselves.
@@ -61,6 +69,12 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         real fall. The site works out the damage and answers {"ok","fell","m","rank","prone"}; rank 0
 //                         means unhurt, as it always is for somebody with Safe fall. Don't send a hero's own jump inside
 //                         their Leaping distance: that isn't a fall.
+//   POST join             {"steamid","against":"<steamid>","pos":[x,y,z],"on":[],"rerolls":true}  a fight between players that's
+//                         going on: somebody from outside attacked one of them. Don't carry the attack out. This rolls their
+//                         initiative and puts them in, fighting the one they went for and nobody else yet. The answer is the
+//                         one /api/mod/battle/enter gives: {"encounter","joins"}, joins "this_round", "next_round" or
+//                         "already". pos, on and rerolls are as in that call. 409 with the reason in "error" when they
+//                         can't: words for the player.
 //   POST leave            {"steamid"}  a player walked out of the zone
 //   POST abort            {"reason"}   call the fight off (server restart, crash)
 export async function onRequestGet({ request, env, params }) {
@@ -83,7 +97,7 @@ export async function onRequestGet({ request, env, params }) {
     id: st.id, rev: changeMark(r), seq: events.length ? events[events.length - 1].seq : Math.max(since, 0), last: st.seq,
     status: st.status === 'ended' ? 'ended' : st.status, round: st.round,
     turn: st.turn && st.turn.begun ? { actor: st.turn.id } : null,
-    events, end: st.end ? { result: st.end.result, tally: st.end.tally, winner: st.end.winner } : null
+    events, end: st.end ? { result: st.end.result, tally: st.end.tally, winner: st.end.winner, winners: st.end.winners } : null
   });
 }
 
@@ -164,6 +178,22 @@ export async function onRequestPost({ request, env, params }) {
     });
     if (r.error) return r.error;
     return json(Object.assign({ ok: true }, out));
+  }
+
+  if (params.action === 'join') {
+    const sid = String(b.steamid || ''), against = String(b.against || '');
+    if (!STEAMID.test(sid)) return fail(400, 'steamid must be a SteamID64');
+    if (!STEAMID.test(against) || against === sid) return fail(400, 'against must be the SteamID64 of the player they attacked');
+    // A fight the game server walked away from would otherwise keep them "in a fight".
+    await sweepStale(env);
+    const mine = await activeFightOf(env, sid);
+    if (mine) return mine.id === id ? stillIn(env, mine, sid) : fail(409, 'You’re already in another fight.');
+    return comeIn(env, id, sid, b, st => {
+      const x = st.actors[against];
+      if (st.source !== 'pvp') return 'They’re in a fight that isn’t between players. You can’t attack them now.';
+      if (!x || x.gone) return 'They’re not in that fight any more.';
+      if (x.down) return x.name + ' is already down.';
+    }, against);
   }
 
   if (params.action === 'leave') {

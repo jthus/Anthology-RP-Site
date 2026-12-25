@@ -1,7 +1,11 @@
-import { B, modKey, readJson, json, fail, newId, STEAMID, npcLines, npcActor, playerActor, createBattle, runBattle, activeFightOf, switchedOn, mergePos, context, summary, sweepStale } from '../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, newId, STEAMID, npcLines, npcActor, playerActor, createBattle, comeIn, stillIn, activeFightOf, switchedOn, mergePos, context, summary, sweepStale } from '../../../../lib/battle-db.js';
 
 // The game server saw a player walk into a zone.
-// A fight already going on there: they join at the end of the round. A staff encounter armed there: it starts now.
+// A fight already going on there: they roll initiative and are in it at once, and "joins" says when their first turn comes,
+// "this_round" or "next_round". A staff encounter armed there: it starts now ("joins":"now", with who to spawn in "spawn").
+// Still in a fight: "already". Somebody who walked out of this zone and is back before the round is over stays in it.
+// Send where they stand in pos, and hold them there: they can be hit from now on, and until their turn they stay put.
+// Fights between players don't count here. Somebody gets into one with POST /api/mod/battle/:id/join.
 // on: ids of the powers they already have switched on (see GET /api/mod/hero/bar), so those stay on. One that hides them brings
 // them in unnoticed.
 // "rerolls":true: the game can offer a hero Luck or a Hero Point on a roll of theirs, as in /api/mod/battle/start.
@@ -14,26 +18,12 @@ export async function onRequestPost({ request, env }) {
   await sweepStale(env);
 
   const mine = await activeFightOf(env, sid);
-  if (mine) return json({ encounter: summary(mine), joins: 'already' });
+  if (mine) return mine.zone === zone ? stillIn(env, mine, sid) : json({ encounter: summary(mine), joins: 'already' });
 
   for (let tries = 0; tries < 3; tries++) {
     // 1. A fight already running in this zone (not PvP).
     const running = await env.DB.prepare(`SELECT * FROM battles WHERE status = 'running' AND zone = ? AND source IN ('staff', 'game') ORDER BY created_at DESC LIMIT 1`).bind(zone).first();
-    if (running) {
-      const pa = await playerActor(env, sid, { on });
-      if (pa.error) return fail(409, pa.error);
-      const r = await runBattle(env, running.id, (st, ctx) => {
-        if (st.status === 'ended') return { error: 'That fight just ended.', status: 409 };
-        if (b.rerolls === true) st.offers = true;
-        B.join(st, pa.actor, ctx);
-      });
-      if (r.error) return r.error;
-      await env.DB.batch([
-        env.DB.prepare('INSERT INTO battle_players (battle_id, steamid, char_id, joined_at) VALUES (?, ?, ?, ?) ON CONFLICT(battle_id, steamid) DO UPDATE SET done = 0').bind(running.id, sid, pa.actor.charId, Date.now()),
-        ...(b.pos ? [env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(mergePos(JSON.parse(running.pos || '{}'), { [sid]: b.pos })), Date.now(), running.id)] : [])
-      ]);
-      return json({ encounter: summary(running), joins: 'end_of_round' });
-    }
+    if (running) return comeIn(env, running.id, sid, b);
 
     // 2. An encounter staff armed for this zone.
     const setup = await env.DB.prepare('SELECT * FROM battle_setups WHERE zone = ? AND armed = 1 ORDER BY updated_at DESC LIMIT 1').bind(zone).first();
