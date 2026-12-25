@@ -6,6 +6,8 @@ import { barsOf, MOST } from '../../../../lib/hero-bar.js';
 //   hero, injury, heroPoints, luck, attacks[], moves[], powers[], heals[], treatment   the same shapes as "you" in a fight's view
 //   climb       the ranks of Wall-crawling they have right now, without switching anything on. 0: none, they climb with a roll.
 //               1: they climb without one, at half their walking speed. 2: at full speed. Also there while they're down
+//   air_s       how many seconds they can hold their breath under water, down or not. null: they never need to. Once it's gone,
+//               send "breath" to POST /api/mod/hero/use every six seconds
 //   everyday[]  every power that isn't an attack, in the order to show them:
 //     key        the same key as in moves[], powers[] or heals[] if it is in one of those. It follows the order on the sheet,
 //                so it can change when the sheet does. id is the power's own and never changes.
@@ -30,7 +32,8 @@ import { barsOf, MOST } from '../../../../lib/hero-bar.js';
 //     in_fight   empty when fights use it, otherwise the sentence to show during one
 //   skills[]    {key, name, bonus}: only the ones this hero may roll
 // A hero who can't do anything right now has "why" (a sentence to show) instead, with "down": true and their injury when
-// they are out cold, dying or dead.
+// they are out cold, dying or dead. Then "in_water" says that they passed out in the water, and "wakes_s" how many seconds until
+// they come round by themselves. null: they won't (in the water, dying or dead), or it's a fight that counts.
 export async function onRequestGet({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;
   const ids = [...new Set((new URL(request.url).searchParams.get('steamids') || '').split(',').map(s => s.trim()).filter(Boolean))];

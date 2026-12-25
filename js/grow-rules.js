@@ -75,7 +75,7 @@
     var m = S.powerModel(x), out = { id: '', n: x.n, name: text(p.name, 32), look: text(p.look, 300), r: 1, mods: [] }, d = ranksOf(x.n);
     if (!fixedPrice(m.kind)) {
       out.r = int(p.r, 1, rankMax(x.n));
-      if (d && d.steps && d.steps.indexOf(out.r) < 0) no(x.n + ' doesn’t come at that rank.');
+      if (d && d.steps && !S.byPicks(x.n) && d.steps.indexOf(out.r) < 0) no(x.n + ' doesn’t come at that rank.');
     }
     if (m.prMax && !m.byStr) out.pr = int(p.pr, m.prMin, m.prMax);
     if (m.totals && m.totals.length > 1) out.tot = m.totals.indexOf(num(p.tot)) >= 0 ? num(p.tot) : m.totals[0];
@@ -161,7 +161,7 @@
     if (o.t === 'pow') {
       a = powerBy(ch, o.id); if (!a) no('That power isn’t on your sheet.');
       x = find(rules.powers, a.n); if (!x || fixedPrice(S.powerModel(x).kind)) no(labelOf(a) + ' has a set price, not ranks.');
-      if (S.byPicks(a.n)) no(({ Senses: 'To add a sense', Movement: 'To add another way to move' }[a.n] || 'To hide from more') + ', choose “An extra” below.');
+      if (S.byPicks(a.n)) no((S.LISTS[a.n] ? S.LISTS[a.n].more : 'To hide from more') + ', choose “An extra” below.');
       was = num(a.r, 1);
       for (i = int(o.n, 1, 20); i > 0; i--) { r = nextRank(a.n, num(a.r, 1)); if (!r) no(labelOf(a) + ' can’t go any higher.'); a.r = r; }
       return labelOf(a) + ', rank ' + was + ' to ' + a.r;

@@ -169,12 +169,49 @@
     ['dimension', 'Dimension travel', 1, 3, 'Step into one other dimension and back. Take it twice for a whole group of them, three times for any. Staff decide what’s there.', { 1: 'Which one', 2: 'Which group' }],
     ['time', 'Time travel', 1, 3, 'Travel between now and one other time. Take it twice for all of the past or all of the future, three times for any time. Staff decide when it works.', { 1: 'Which time', 2: 'The past or the future' }]
   ];
-  // What fights make of them: 1 they play it, 0 they can't yet. The rest never matter in one.
-  var WAY_FIGHTS = { wall: 1, fall: 1, slither: 1, swing: 0, water: 0, sure: 0, permeate: 0, adapt: 0 };
-  // The powers made of picks off a list. of: the list. at: where a sheet keeps them. head and add: what the builders call it.
+  // What an Immunity can be against, the same way. The prices are the rulebook's.
+  var IMMUNE = [
+    ['drown', 'Drowning', 1, 1, 'Breathe under water as if it were air.'],
+    ['breathe', 'Suffocation', 2, 1, 'You never need to breathe, under water or anywhere else. An attack that takes people’s air does nothing to you.'],
+    ['cold', 'Cold weather', 1, 1, 'Freezing places don’t bother you. An attack made of ice still hurts.'],
+    ['heat', 'Hot weather', 1, 1, 'Burning hot places don’t bother you. An attack made of fire still hurts.'],
+    ['pressure', 'High pressure', 1, 1, 'The weight of the deep sea doesn’t bother you.'],
+    ['radiation', 'Radiation', 1, 1, 'Places full of radiation don’t make you sick. An attack made of it still hurts.'],
+    ['vacuum', 'Vacuum', 1, 1, 'Empty space doesn’t harm you. It has no air, though.'],
+    ['poison', 'Poison', 1, 1, 'Poison does nothing to you.'],
+    ['disease', 'Disease', 1, 1, 'You never get sick.'],
+    ['hunger', 'Hunger and thirst', 1, 1, 'You never need to eat or drink.'],
+    ['sleep', 'Sleep', 1, 1, 'You never need to sleep. A power can still put you to sleep.'],
+    ['aging', 'Aging', 1, 1, 'You don’t get any older.'],
+    ['life', 'Life support', 10, 1, 'All of these in one: suffocation, cold, heat, high pressure, radiation, vacuum, poison, disease, hunger and thirst.'],
+    ['fall', 'Falling', 5, 1, 'No fall hurts you, from any height.'],
+    ['damage', 'One kind of damage', 5, 4, 'Damage of one kind does nothing to you, like fire, electricity or bullets. Take it again for another kind.', 'Which kinds of damage'],
+    ['crit', 'Critical hits', 2, 1, 'A critical hit on you is only an ordinary hit.'],
+    ['held', 'Being held', 5, 1, 'Nobody can grab you, tie you up or snare you.'],
+    ['senses', 'Attacks on your senses', 5, 1, 'Nothing can blind or deafen you.'],
+    ['tired', 'Being tired out', 5, 1, 'No power can wear you out.'],
+    ['emotion', 'Emotion powers', 5, 1, 'No power can make you feel something, like fear or love.'],
+    ['changed', 'Being transformed', 5, 1, 'No power can turn you into something else.'],
+    ['talk', 'Being talked round', 5, 1, 'Lies, threats and sweet talk don’t work on you.'],
+    ['rare', 'Something rare', 1, 5, 'Nothing about one rare thing can harm you, like the powers of your own family. Take it again for another.', 'What it is'],
+    ['uncommon', 'Something uncommon', 2, 5, 'Nothing about one uncommon thing can harm you, like chemicals or gravity. Take it again for another.', 'What it is'],
+    ['common', 'Something common', 10, 3, 'Nothing about one common thing can harm you, like cold or electricity, whatever somebody does with it. Take it again for another.', 'What it is'],
+    ['vast', 'Something very common', 20, 2, 'Nothing about one very common thing can harm you, like every kind of energy or every blunt hit. Take it again for another.', 'What it is'],
+    ['fort', 'Everything Fortitude resists', 30, 1, 'Nothing you’d roll Fortitude against does anything to you.'],
+    ['will', 'Everything Will resists', 30, 1, 'Nothing you’d roll Will against does anything to you.']
+  ];
+  // What the game plays of those: fall (falls), air (running out of it under water), and in fights choke (an attack that takes
+  // it), poison, crit, held (whatever they'd have to break out of), senses and fort (whatever that resists).
+  var PROOF = { drown: ['air'], breathe: ['air', 'choke'], poison: ['poison'], life: ['air', 'choke', 'poison'], fall: ['fall'], crit: ['crit'], held: ['held'], senses: ['senses'], fort: ['fort', 'air'] };
+  // The powers made of picks off a list. of: the list. at: where a sheet keeps them, and notes: what the player wrote down for
+  // them. head, tab and add: what the builders call it. none, more and miss: nothing picked yet, how growth adds one, and no
+  // such thing on the list. fights: 1 a fight plays it, 0 it can't yet. The rest never matter in one.
   var LISTS = {
-    'Senses': { of: SENSES, at: 'senses', head: 'What you can sense', add: 'Add a sense', none: 'Choose what you can sense.' },
-    'Movement': { of: WAYS, at: 'ways', head: 'How you get around', add: 'Add a way to move', none: 'Choose how you get around.' }
+    'Senses': { of: SENSES, at: 'senses', head: 'What you can sense', tab: 'Senses', add: 'Add a sense', none: 'Choose what you can sense.', more: 'To add a sense', miss: 'There’s no sense called that.' },
+    'Movement': { of: WAYS, at: 'ways', notes: 'wayNotes', head: 'How you get around', tab: 'Ways to move', add: 'Add a way to move', none: 'Choose how you get around.', more: 'To add another way to move', miss: 'There’s no way to move called that.',
+      fights: { wall: 1, fall: 1, slither: 1, swing: 0, water: 0, sure: 0, permeate: 0, adapt: 0 } },
+    'Immunity': { of: IMMUNE, at: 'immune', notes: 'immuneNotes', head: 'What can’t hurt you', tab: 'Immunities', add: 'Add an immunity', none: 'Choose what can’t hurt you.', more: 'To add another immunity', miss: 'There’s no immunity called that.',
+      fights: { fall: 1, breathe: 1, life: 1, poison: 1, crit: 1, held: 1, senses: 1, fort: 1, damage: 0, tired: 0, emotion: 0, changed: 0, talk: 0, rare: 0, uncommon: 0, common: 0, vast: 0, will: 0 } }
   };
   // Powers whose rank is what the player picked for them.
   function byPicks(n) { return n === 'Concealment' || !!LISTS[n]; }
@@ -185,9 +222,9 @@
     var list = LISTS[pw.n]; return sum(list.of.map(function (s) { return s[2] * levelOf((pw[list.at] || {})[s[0]], s[3]); }));
   }
   // What a player writes down for one pick: where the sheet keeps it, as a path, and the words.
-  function noteAt(pw, k) { return pw.n === 'Senses' ? 'senseNote' : 'wayNotes/' + k; }
-  function noteOf(pw, k) { return String((pw.n === 'Senses' ? k === 'other' && pw.senseNote : (pw.wayNotes || {})[k]) || ''); }
-  function setNote(pw, k, text) { if (pw.n === 'Senses') pw.senseNote = text; else { pw.wayNotes = Object.assign({}, pw.wayNotes); pw.wayNotes[k] = text; } }
+  function noteAt(pw, k) { return pw.n === 'Senses' ? 'senseNote' : LISTS[pw.n].notes + '/' + k; }
+  function noteOf(pw, k) { return String((pw.n === 'Senses' ? k === 'other' && pw.senseNote : (pw[LISTS[pw.n].notes] || {})[k]) || ''); }
+  function setNote(pw, k, text) { var at = LISTS[pw.n].notes; if (!at) pw.senseNote = text; else { pw[at] = Object.assign({}, pw[at]); pw[at][k] = text; } }
   // Those picks for the builders: [{k, n, d, now, most, says, next, ranks}]. now: how many times it's taken, or how far it goes.
   // says: what it gives now. next and ranks: what one more would give and cost, 0 ranks when there's no more. From a list also
   // each (ranks a time), ask (what to write down for it, at what it's at now), asks (the same after one more), at and note
@@ -201,7 +238,7 @@
     return list.of.map(function (s) {
       var v = levelOf((pw[list.at] || {})[s[0]], s[3]);
       return { k: s[0], n: s[1], d: s[4], now: v, most: s[3], says: v ? s[1] : '', next: v < s[3] ? s[1] : '', ranks: v < s[3] ? s[2] : 0,
-        each: s[2], ask: asked(s, v), asks: v < s[3] ? asked(s, v + 1) : '', at: noteAt(pw, s[0]), note: noteOf(pw, s[0]), idle: pw.n === 'Movement' && WAY_FIGHTS[s[0]] === 0 ? NOFIGHT : '' };
+        each: s[2], ask: asked(s, v), asks: v < s[3] ? asked(s, v + 1) : '', at: noteAt(pw, s[0]), note: noteOf(pw, s[0]), idle: (list.fights || {})[s[0]] === 0 ? NOFIGHT : '' };
     });
   }
   // Set one of them. The power's rank follows.
@@ -212,14 +249,14 @@
     else {
       pw[list.at] = Object.assign({}, pw[list.at]); if (v) pw[list.at][k] = v; else delete pw[list.at][k];
       if (pw.n === 'Senses') { if (k === 'other' && !v) delete pw.senseNote; }
-      else { pw.wayNotes = Object.assign({}, pw.wayNotes); if (!picksOf(pw).filter(function (y) { return y.k === k; })[0].ask) delete pw.wayNotes[k]; }
+      else { pw[list.notes] = Object.assign({}, pw[list.notes]); if (!picksOf(pw).filter(function (y) { return y.k === k; })[0].ask) delete pw[list.notes][k]; }
     }
     pw.r = Math.max(1, pickRanks(pw));
   }
   // One line on what those picks come to.
   function pickSays(pw) {
     if (!pickRanks(pw)) return pw.n === 'Concealment' ? 'Choose what it hides you from.' : LISTS[pw.n].none;
-    if (pw.n === 'Movement') { var w = sensesOf(pw).join(', '); return w[0].toUpperCase() + w.slice(1) + '.'; }
+    if (pw.n === 'Movement' || pw.n === 'Immunity') { var w = sensesOf(pw).join(', '); return w[0].toUpperCase() + w.slice(1) + '.'; }
     if (pw.n !== 'Concealment') return pickRanks(pw) + (pickRanks(pw) === 1 ? ' rank' : ' ranks') + ' of extra senses.';
     var s = hideOf(pw).steps; return 'Hides you from ' + s[s.length - 1][1] + '.';
   }
@@ -230,8 +267,16 @@
     if (pw.n === 'Movement') picksOf(pw).forEach(function (x) { var v = Math.min(x.now, Math.max(0, left)); left -= x.now; if (v > 0) out[x.k] = v; });
     return out;
   }
-  // Does a fight play any of them?
-  function wayFights(pw) { return Object.keys(waysAt(pw)).some(function (k) { return WAY_FIGHTS[k] === 1; }); }
+  // Does a fight play any of the picks on a power?
+  function wayFights(pw) { var plays = (LISTS[pw.n] || {}).fights; return !!plays && picksOf(pw).some(function (x) { return x.now && plays[x.k] === 1; }); }
+  // What an Immunity keeps from its owner that the game plays: {fall, air, ...} (see PROOF). It has to be on all the time, so
+  // one with a flaw that means switching it on, or that's only for others, keeps nothing from them yet.
+  function heldBack(m) { return !!NEEDS_SWITCH[m.n] || (m.n === 'Affects Others' && !num(m.v)); }
+  function proofOf(pw) {
+    var out = {};
+    if (pw.n === 'Immunity' && !(pw.mods || []).some(heldBack)) picksOf(pw).forEach(function (x) { if (x.now) (PROOF[x.k] || []).forEach(function (k) { out[k] = true; }); });
+    return out;
+  }
   // What a version of a power is called in a list: its price, and for a hiding power what that price hides them from.
   function versionName(n, tot) { var h = hideOf({ n: n, tot: tot }); return tot + ' PP' + (h ? ', from ' + h.steps[h.steps.length - 1][1] : ''); }
   // How a new one starts, before the player picks: Concealment hides from ordinary sight.
@@ -259,11 +304,11 @@
     });
     return steps.length ? { steps: steps } : null;
   }
-  // The senses or the ways to get around a power gives, in words.
+  // What was picked off a power's list, in words: the senses, the ways to get around or the immunities it gives.
   function sensesOf(pw) {
     return picksOf(pw).filter(function (x) { return x.now; }).map(function (x) {
       var note = x.note.trim();
-      return x.k === 'other' ? note || 'something else' : x.n.toLowerCase().replace('x-ray', 'X-ray') + (x.now > 1 ? ' ' + x.now : '') + (x.ask && note ? ' (' + note + ')' : '');
+      return x.k === 'other' ? note || 'something else' : (/^X-/.test(x.n) ? x.n : x.n[0].toLowerCase() + x.n.slice(1)) + (x.now > 1 ? ' ' + x.now : '') + (x.ask && note ? ' (' + note + ')' : '');
     });
   }
   // The senses that show their owner somebody hidden, in a fight against another player.
@@ -309,14 +354,14 @@
     'Dazzle': { ask: ['sense', 'resist'], steps: SAPPED, more: 'cumulative' },
     'Snare': { first: 'Dodge', later: 'break', steps: BOUND, more: 'cumulative' },
     'Sleep': { first: 'Fortitude', steps: [['fatigued'], ['exhausted'], ['asleep']] },
-    'Suffocation': { first: 'Fortitude', steps: CHOKED, more: 'progressive' },
+    'Suffocation': { first: 'Fortitude', steps: CHOKED, more: 'progressive', air: true },
     'Mind Control': { first: 'Will', steps: RULED, more: 'cumulative' },
     'Paralyzing Bite': { first: 'Fortitude', steps: [['hindered'], ['immobile'], ['paralyzed']], more: 'cumulative' },
     'Entangle': { first: 'Dodge', later: 'break', steps: BOUND, more: 'cumulative' },
     'Mire': { first: 'Dodge', later: 'break', steps: BOUND, more: 'cumulative' },
     'Lull': { first: 'Will', steps: CHOKED },
     'Screech': { first: 'Fortitude', steps: SAPPED, sense: 'hear', more: 'cumulative' },
-    'Suffocating Spit': { first: 'Dodge', later: 'Fortitude', steps: CHOKED, more: 'progressive' },
+    'Suffocating Spit': { first: 'Dodge', later: 'Fortitude', steps: CHOKED, more: 'progressive', air: true },
     'Possession': { first: 'Will', steps: RULED, more: 'cumulative' }
   };
   // Gear of the same kinds: pepper spray goes for the eyes, and a shock dazes, then stuns, then knocks out.
@@ -339,12 +384,12 @@
       return { k: k, n: a.n, options: [['', a.none]].concat(a.of), value: v, todo: v ? '' : a.todo };
     });
   }
-  // What an attack leaves behind: {first, later, steps, more, sense}, the defenses by name. Null for one that injures, and for one
+  // What an attack leaves behind: {first, later, steps, more, sense, air (it takes theirs)}, the defenses by name. Null for one that injures, and for one
   // whose player hasn't picked everything yet. Alternate Resistance only changes the first roll.
   function holdsOf(pw) {
     var h = HOLDS[pw.n]; if (!h || asksOf(pw).some(function (a) { return a.todo; })) return null;
     var alt = (pw.mods || []).filter(function (m) { return m.n === 'Alternate Resistance' && m.def; })[0], own = h.first || pw.resist;
-    return { first: alt ? alt.def : own, later: h.later || own, steps: h.steps || [[pw.step1], [pw.step2], [pw.step3]], more: h.more || null, sense: h.sense || pw.sense || null };
+    return { first: alt ? alt.def : own, later: h.later || own, steps: h.steps || [[pw.step1], [pw.step2], [pw.step3]], more: h.more || null, sense: h.sense || pw.sense || null, air: !!h.air };
   }
   // One step in words: "Immobile and Defenseless", or "Nearly blind".
   function stepSays(h, i) { return h.sense ? DULLED[h.sense][i] : listed(h.steps[i].map(function (c) { return CONDS[c][0]; })); }
@@ -358,7 +403,7 @@
   function names(s) { var o = {}; s.split(', ').forEach(function (n) { o[n] = 1; }); return o; }
   var NOFIGHT = 'Fights can’t use this yet.';
   var ADV_IDLE = names('Agile Feint, Assessment, Beginner\'s Luck, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
-  var POWER_IDLE = names('Alternate Form, Appendage Grab, Cold Aura, Create, Damage Berserker, Damage Berserker Plus, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Immunity, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Luck Control, Matter Deflection, Mimic, Move Object, Nullify, Phantom Army of Limbs, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Shapeshift, Shrinking, Superior Deflection, Telekinesis, Tongue Snare, Transform, Variable, Weaken');
+  var POWER_IDLE = names('Alternate Form, Appendage Grab, Cold Aura, Create, Damage Berserker, Damage Berserker Plus, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Luck Control, Matter Deflection, Mimic, Move Object, Nullify, Phantom Army of Limbs, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Shapeshift, Shrinking, Superior Deflection, Telekinesis, Tongue Snare, Transform, Variable, Weaken');
   // Extras that come inside a ready-made power (its "Built from" line and price). c: how many, or 'r' for its rank.
   var BUILT_IN = {
     'Acidic Secretions': [{ n: 'Secondary Effect' }], 'Acidic Spit': [{ n: 'Secondary Effect' }], 'Acidic Spray': [{ n: 'Secondary Effect' }],
@@ -381,7 +426,7 @@
   var MOD_ATTACK = names('Accurate, Alternate Resistance, Area, Grab-Based, Homing, Impervious, Inaccurate, Increased Range, Multiattack, Penetrating, Reach, Reduced Range, Secondary Effect, Selective, Split');
   var MOVE_LASTS = { 'Speed': 1, 'Super-Speed': 1, 'Flight': 1, 'Swimming': 1, 'Burrowing': 1, 'Movement': 1 }, MOVE_ONCE = { 'Leaping': 1, 'Teleport': 1 };
   var NEEDS_SWITCH = names('Activation, Attack, Check Required, Concentration, Distracting, Fades, Tiring, Uncontrolled, Unreliable');
-  var STOPS = 'With this, fights can’t use the power yet.';
+  var STOPS = 'With this, fights can’t use the power yet.', STOPS_IT = 'With this, the game can’t use the power yet.';
   // a: the advantage on the sheet, when it's there already.
   function advNote(n, a) {
     if (ADV_IDLE[n]) return NOFIGHT;
@@ -407,8 +452,9 @@
     var n = m.n, isAtk = !!cat && (cat.c === 'attack' || /Attack/.test(cat.tag));
     if (POWER_IDLE[pw.n] || PARKED[pw.n] || (pw.n === 'Movement' && !wayFights(pw))) return '';
     var hides = !!hideOf(pw), lasts = !!MOVE_LASTS[pw.n] || !!TOUGH_POWERS[pw.n] || pw.n === 'Enhanced Trait' || hides;
-    // Fights have no way to switch extra senses on.
-    if (pw.n === 'Senses') return Object.keys(findsOf(pw)).length && (NEEDS_SWITCH[n] || (n === 'Affects Others' && !num(m.v))) ? STOPS : '';
+    // Fights have no way to switch extra senses on, and falls and water none for an immunity.
+    if (pw.n === 'Senses') return Object.keys(findsOf(pw)).length && heldBack(m) ? STOPS : '';
+    if (pw.n === 'Immunity') return !Object.keys(proofOf(Object.assign({}, pw, { mods: [] }))).length ? '' : heldBack(m) ? STOPS_IT : MOD_IDLE[n] ? 'Fights don’t apply this yet.' : '';
     if (!isAtk && !lasts && !MOVE_ONCE[pw.n] && pw.n !== 'Healing' && pw.n !== 'Regeneration') return '';
     if (n === 'Secondary Effect' && BUILT_IN[pw.n]) { if (BUILT_IN[pw.n][0].n === n) return 'This power already has it.'; }
     if (n === 'Uncontrolled' && !TOUGH_POWERS[pw.n] && pw.n !== 'Enhanced Trait') return STOPS;
@@ -441,7 +487,7 @@
     (ch.powers || []).forEach(function (p) {
       var label = p.name || p.n;
       if (POWER_IDLE[p.n]) out.push(label);
-      if (p.n === 'Movement') picksOf(p).forEach(function (x) { if (x.now && x.idle) out.push(x.n + ' on ' + label); });
+      if (LISTS[p.n]) picksOf(p).forEach(function (x) { if (x.now && x.idle) out.push(x.n + ' on ' + label); });
       (p.mods || []).forEach(function (m) { if (modNote(p, m, pIx[p.n])) out.push(m.n + ' on ' + label); });
     });
     return out;
@@ -776,7 +822,7 @@
     allMods: allMods, advNote: advNote, powerNote: powerNote, modNote: modNote,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index,
-    hideOf: hideOf, findsOf: findsOf, sensesOf: sensesOf, HIDE_FROM: HIDE_FROM, LISTS: LISTS, waysAt: waysAt, wayFights: wayFights, setNote: setNote, byPicks: byPicks, pickRanks: pickRanks, picksOf: picksOf, setPick: setPick, firstPicks: firstPicks, versionName: versionName, pickSays: pickSays, hidFrom: hidFrom,
+    hideOf: hideOf, findsOf: findsOf, sensesOf: sensesOf, HIDE_FROM: HIDE_FROM, LISTS: LISTS, waysAt: waysAt, wayFights: wayFights, proofOf: proofOf, setNote: setNote, byPicks: byPicks, pickRanks: pickRanks, picksOf: picksOf, setPick: setPick, firstPicks: firstPicks, versionName: versionName, pickSays: pickSays, hidFrom: hidFrom,
     preciseOf: preciseOf, preciseSets: preciseSets, PRECISE: PRECISE,
     asksOf: asksOf, holdsOf: holdsOf, holdSays: holdSays, stepSays: stepSays, CONDS: CONDS, DULLED: DULLED
   };

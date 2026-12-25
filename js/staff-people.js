@@ -100,7 +100,7 @@ function side() {
 }
 // One block for each fight, and one for each day outside fights.
 function timeline() {
-  if (!one.deeds.length) return '<p class=pl-none>' + (one.counts.all ? 'Nothing here.' : 'Nothing yet. What they do in a fight lands here when it’s over. So does healing somebody or reading a mind outside one.') + '</p>'
+  if (!one.deeds.length) return '<p class=pl-none>' + (one.counts.all ? 'Nothing here.' : 'Nothing yet. What they do in a fight lands here when it’s over. So does healing somebody, reading a mind, a fall that hurt or passing out in the water.') + '</p>'
   const blocks = []
   one.deeds.forEach(d => { const key = d.fight || day(d.at), last = blocks[blocks.length - 1]; if (last && last.key === key) last.deeds.push(d); else blocks.push({ key, fight: d.fight, at: d.at, deeds: [d] }) })
   return blocks.map(b => b.fight ? fightBlock(b, one.fights[b.fight] || {}) : block(day(b.at), '', 'Outside a fight', '', 'The game doesn’t say where this was, or who saw it.', b.deeds.map(d => deed(d, clock(d.at))))).join('') +

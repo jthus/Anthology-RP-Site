@@ -134,7 +134,7 @@ function pickList(t) {
   }
   return rules.powers.filter(p => !S.PARKED[p.n] && hit(p)).map(p => item(p.n, p.cost, p.d, 'draft:' + p.n, null, '', S.powerNote(p.n), 'Choose')).join('')
 }
-// One more sense for Senses, one more way to move for Movement, or one more thing for Concealment to hide you from.
+// One more pick off its list for Senses, Movement or Immunity, or one more thing for Concealment to hide you from.
 const upper = s => s[0].toUpperCase() + s.slice(1), ranksOf = n => n + (n === 1 ? ' rank' : ' ranks')
 const pickOp = k => ({ t: 'pick', id: target, k: k.k, n: 1, ...(k.asks ? { note: (form['pick:' + k.k] || '').trim() } : {}) })
 function picksHtml(p, hit) {
@@ -145,7 +145,7 @@ function picksHtml(p, hit) {
     const op = pickOp(k); if (k.asks && !op.note) op.note = '?'
     return item(k.title, ranksOf(k.ranks), k.d || (k.now ? 'Now: ' + k.says + '.' : ''), 'take:pick:' + k.k, attempt([op]), k.asks ? input(k.asks, 'pick:' + k.k, form['pick:' + k.k], 60) : '', k.idle)
   }).join('')
-  return h ? '<h3 class=gr-sub>' + ({ Senses: 'Senses', Movement: 'Ways to move' }[p.n] || 'What it hides you from') + '</h3>' + h + '<h3 class=gr-sub>Extras</h3>' : ''
+  return h ? '<h3 class=gr-sub>' + (S.LISTS[p.n] ? S.LISTS[p.n].tab : 'What it hides you from') + '</h3>' + h + '<h3 class=gr-sub>Extras</h3>' : ''
 }
 function extraOp(m, mm) {
   const k = m.n + ':', o = { t: 'extra', id: target, n: m.n, v: Number(form[k + 'v'] || mm.opts[0]), c: 1 }

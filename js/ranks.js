@@ -39,7 +39,7 @@
       'Energy Absorption': function (r) { return ['When that kind of attack hits you, one trait goes up by its rank or ' + r + ', whichever is lower, then fades a point a turn.', 'Costs what the boosted trait normally costs.']; },
       'Protection': function (r) { return ['+' + r + ' Toughness, always on.', DEF]; },
       'Force Field': function (r) { return ['+' + r + ' Toughness while it\'s up.', DEF]; },
-      'Immunity': { steps: [1, 2, 5, 10, 20, 30], f: function (r) {
+      'Immunity': { max: 120, steps: [1, 2, 5, 10, 20, 30], f: function (r) {     // (a sheet adds up what was picked, so it can be any number)
         var t = { 1: 'One small thing, like disease, poison, aging or one kind of harsh weather.', 2: 'Critical hits, or never needing to breathe.', 5: 'One kind of harm, like fire or bullets, or all emotion effects.', 10: 'A whole family, like everything cold or everything fire, or never needing food, air or sleep.', 20: 'A very common kind of harm, like all blunt force or all energy.', 30: 'Everything resisted by Fortitude, or everything resisted by Will.' };
         return [t[r], 'Ranks can also be split across several smaller immunities.']; } },
       'Regeneration': function (r) { return [r >= 10 ? 'Shake off an injury every round, worst first.' : 'Shake off ' + s(r, 'injury', 'injuries') + ' a minute, worst first.']; },

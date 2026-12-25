@@ -472,12 +472,12 @@ function powerRow(x, i, p) {
   if (atk) extra += '<div class=combatLine>' + bill(atk.noRoll ? 'No attack roll' : sign(atk.bonus) + ' to hit', atk.dc ? atk.resist + ' DC ' + atk.dc : 'Effect rank ' + atk.effRank) + '</div>'
   if (atk && !atk.noRoll) extra += specSelect(pre + 'spec', p.spec, atk.ranged ? 'Ranged Combat' : 'Close Combat')
   extra += '<div class="pair">' + textInput('Power name (optional)', pre + 'name') + textInput('What it looks like', pre + 'look') + '</div>'
-  extra += '<label>Extras & flaws<select data-mod="' + j + '"><option value="">Add a modifier…</option>' + rules.mods.map((v, k) => obj(p.mods, v.n) || fixed && S.modModel(v).per === 'rank' ? '' : '<option value="' + k + '">' + esc(v.n + ' · ' + v.cost + (/^Fights don|fights can/.test(S.modNote(p, { n: v.n, v: 1 }, x)) ? ' · not in fights yet' : '')) + '</option>').join('') + '</select></label>'
+  extra += '<label>Extras & flaws<select data-mod="' + j + '"><option value="">Add a modifier…</option>' + rules.mods.map((v, k) => obj(p.mods, v.n) || fixed && S.modModel(v).per === 'rank' ? '' : '<option value="' + k + '">' + esc(v.n + ' · ' + v.cost + (/^Fights don|(fights|game) can/.test(S.modNote(p, { n: v.n, v: 1 }, x)) ? ' · not in fights yet' : '')) + '</option>').join('') + '</select></label>'
   p.mods.forEach((a, k) => { let md = obj(rules.mods, a.n); if (!md) return; let mm = S.modModel(md); extra += '<div class=modrow><b>' + esc(md.n + ' · ' + md.cost) + '</b>' + (mm.opts.length > 1 ? select('Magnitude', pre + 'mods/' + k + '/v', mm.opts, a.v) : '') + (mm.each ? knob('mod:' + j + ':' + k, a.c || 1, 1) : '') + modPick(a, pre + 'mods/' + k + '/') + btn('Remove', 'removeMod:' + j + ':' + k) + '<p>' + esc(md.d) + '</p>' + idle(S.modNote(p, a, x)) + '</div>' })
   let set = fixed || S.byPicks(x.n)
   return row(p.name ? p.name + ' (' + x.n + ')' : x.n, x.d, x.cost + ' · ' + (c ? c.cost : 0) + ' PP', set ? btn('Remove', 'drop:' + j) : knob('power:' + j, p.r, 1, max), true, extra + (set ? '' : btn('Remove power', 'drop:' + j)), symbolFor(x.n), S.powerNote(x.n, p))
 }
-// Concealment, Senses and Movement are made of what you pick for them, and their rank follows.
+// Concealment, Senses, Movement and Immunity are made of what you pick for them, and their rank follows.
 const ranksOf = n => n + (n === 1 ? ' rank' : ' ranks'), upper = s => s[0].toUpperCase() + s.slice(1)
 function picks(p, j, pre) {
   if (p.n === 'Concealment') return S.HIDE_FROM.map(k => select(k[1], pre + k[0], [[0, 'Not hidden'], ...k[2].map((l, v) => [v + 1, upper(l[0]) + ' · ' + ranksOf(l[1])])], p[k[0]] || 0)).join('')
