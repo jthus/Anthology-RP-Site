@@ -121,7 +121,7 @@ function person() {
 }
 const about = () => '<div class=ct-cols>' + input('name', 'Name', 40) + input('handle', 'Username', 20) + input('does', 'What do they do?', 100) + input('home', 'Which part of the city?', 30) + area('who', 'Who are they?', 400, 4) + area('story', 'What happened to them?', 700, 10) + area('believes', 'What do they believe in?', 400, 4) +
   set('What do they think of mutants?', chips(STANCE, mine.d.mutants, 'mutants'), mine.d.turned && mine.d.turnedWhy ? 'They changed their mind: ' + esc(mine.d.turnedWhy) : '') + set('Do they say so?', chips(LOUD, mine.d.loud, 'loud')) + set('Human or mutant?', chips(KINDS, mine.d.kind, 'kind'), by(KINDS, mine.d.kind)[2]) + input('age', 'How old are they?', 3, ' inputmode=numeric') + area('never', 'What would they never do?', 240, 2) +
-  area('secret', 'What does only staff know?', 240, 2, 'Never sent to the AI, so nobody can trick it out of them.') + '</div>'
+  area('secret', 'What does only staff know?', 600, 3, 'Never sent to the AI, so nobody can trick it out of them.') + '</div>'
 function writes() {
   const says = mine.d.says || [], t = ask && ask.key === 'try' ? ask : null
   return '<div class=ct-cols>' + area('writes', 'How do they write?', 300, 4) + '<div class=ct-two><p class=ct-q>Posts that sound like them</p>' + Array.from({ length: Math.min(6, Math.max(2, says.length + 1)) }, (_, i) => '<textarea data-f="say' + i + '" aria-label="A post that sounds like them, number ' + (i + 1) + '" rows=2 maxlength=240>' + esc(says[i] || '') + '</textarea>').join('') + '</div>' + knob('Posts a day, at most', mine.d.perday, 'perday', 'Fewer posts', 'More posts') + set('When are they up?', chips(HOURS, mine.d.hours, 'hours')) + '</div>' +
