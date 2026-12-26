@@ -142,6 +142,36 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS staff_log_at ON staff_log (at, id)`,
   `CREATE INDEX IF NOT EXISTS staff_log_item ON staff_log (item, at) WHERE item IS NOT NULL`,
   `CREATE UNIQUE INDEX IF NOT EXISTS staff_log_tap ON staff_log (tap) WHERE tap IS NOT NULL`,
+  // The city's own people (lib/city-db.js). data: the sheet staff wrote, with their weeks so far and the next one. mind: what they
+  // remember and which topics they've used. resting: they don't post for now.
+  `CREATE TABLE IF NOT EXISTS city_people (
+     id TEXT PRIMARY KEY, data TEXT NOT NULL, mind TEXT, resting INTEGER NOT NULL DEFAULT 0, made_at INTEGER, changed_at INTEGER, changed_by TEXT)`,
+  // What two of them are to each other: one row for both (a is before b), so neither can know the other alone.
+  `CREATE TABLE IF NOT EXISTS city_ties (a TEXT NOT NULL, b TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (a, b))`,
+  // The city's calendar. how: ways it can go. went: how it did. private: only whoever it's about knows.
+  `CREATE TABLE IF NOT EXISTS city_dates (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, what TEXT NOT NULL, who TEXT, going TEXT, how TEXT, private INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0,
+     went TEXT, by_id TEXT, made_at INTEGER, off_at INTEGER, off_by TEXT)`,
+  `CREATE INDEX IF NOT EXISTS city_dates_at ON city_dates (at)`,
+  // Lines staff marked "sounds real" (ok) or "sounds off". They go along as examples.
+  `CREATE TABLE IF NOT EXISTS city_marks (post_id INTEGER PRIMARY KEY, ok INTEGER NOT NULL, why TEXT, text TEXT NOT NULL, up TEXT, by_id TEXT, at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS city_marks_at ON city_marks (at)`,
+  // What a player's character has become to one of them: days they talked, how many were kind or rude, and about what.
+  `CREATE TABLE IF NOT EXISTS city_bonds (who TEXT NOT NULL, char_id TEXT NOT NULL, data TEXT NOT NULL, at INTEGER, PRIMARY KEY (who, char_id))`,
+  `CREATE INDEX IF NOT EXISTS city_bonds_char ON city_bonds (char_id)`,
+  // Posts that tried to give the AI orders. how: stopped (it never got there) or noticed (the AI saw through it).
+  `CREATE TABLE IF NOT EXISTS city_tricks (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, char_id TEXT, steamid TEXT, who TEXT, post_id INTEGER, how TEXT)`,
+  `CREATE INDEX IF NOT EXISTS city_tricks_steam ON city_tricks (steamid, at)`,
+  // A player wrote to one of them. When it's due, everything they wrote since gets one answer.
+  `CREATE TABLE IF NOT EXISTS city_waits (steamid TEXT NOT NULL, who TEXT NOT NULL, char_id TEXT NOT NULL, due INTEGER NOT NULL, PRIMARY KEY (steamid, who))`,
+  `CREATE INDEX IF NOT EXISTS city_waits_due ON city_waits (due)`,
+  // Every question to the AI, and what it cost. key: the same one isn't asked twice. ask: the question, until it's answered.
+  `CREATE TABLE IF NOT EXISTS city_jobs (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, key TEXT NOT NULL, state TEXT NOT NULL, at INTEGER NOT NULL, ask TEXT, data TEXT, out TEXT, resp TEXT, sent_at INTEGER, done_at INTEGER,
+     tries INTEGER NOT NULL DEFAULT 0, dollars REAL NOT NULL DEFAULT 0, who TEXT, steamid TEXT, by_id TEXT, error TEXT)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS city_jobs_key ON city_jobs (key)`,
+  `CREATE INDEX IF NOT EXISTS city_jobs_state ON city_jobs (state)`,
+  `CREATE INDEX IF NOT EXISTS city_jobs_at ON city_jobs (at)`,
   // Single facts worth remembering, like when the game last asked who is off the server.
   `CREATE TABLE IF NOT EXISTS site_facts (id TEXT PRIMARY KEY, at INTEGER, value TEXT)`
 ];
@@ -188,13 +218,16 @@ const ADD_COLUMNS = [
   'ALTER TABLE players ADD COLUMN staff_by TEXT',
   // Which reading of lib/deeds.js a fight or a roll has been through (0: none yet).
   'ALTER TABLE battles ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0',
-  'ALTER TABLE hero_rolls ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0'
+  'ALTER TABLE hero_rolls ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0',
+  // Which post a reply answers. Replies hang off the post at the top (parent), however deep the conversation goes.
+  'ALTER TABLE posts ADD COLUMN re INTEGER'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
   // The game asks for this list every minute or so.
   'CREATE INDEX IF NOT EXISTS players_off ON players(off_at) WHERE off_at IS NOT NULL',
   // What still has to be read for the deeds.
+  'CREATE INDEX IF NOT EXISTS posts_re ON posts (re) WHERE re IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS battles_deeds ON battles (status, deeds)',
   'CREATE INDEX IF NOT EXISTS hero_rolls_deeds ON hero_rolls (kind, deeds)'
 ];

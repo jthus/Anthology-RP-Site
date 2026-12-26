@@ -1,0 +1,95 @@
+/* The staff desk's City tab: the city's people on the left; on the right whoever or whatever is open. */
+.ct-top{display:flex;flex-direction:column;gap:14px;padding:22px 26px 18px}
+.ct-h{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.deskPage .ct-h h1{margin:0;width:auto;font:italic 400 clamp(38px,2.7vw,52px)/1 var(--anton);text-transform:uppercase;color:var(--pink);text-shadow:none;transform:none}
+.ct-acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.deskPage .ct-hint{display:block;margin:8px 0 0;font:16px/1.45 'Segoe UI',Arial,sans-serif;letter-spacing:0;text-transform:none;color:#b8bfc9}
+.deskPage .ct-top .ct-hint{margin:0}
+.sd-row.ct-row{grid-template-columns:auto minmax(0,1fr) auto;padding:9px 26px}
+.ct-row>span:last-child{font:14px/1.3 'Segoe UI',Arial,sans-serif;color:#a9b0ba;white-space:nowrap}
+.deskPage .ct-row small{font:15px/1.3 'Segoe UI',Arial,sans-serif;letter-spacing:0;text-transform:none}
+.ct-face{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;font:700 18px/1 'Segoe UI',Arial,sans-serif}
+.ct-face.big{width:clamp(64px,5vw,96px);height:clamp(64px,5vw,96px);font-size:clamp(28px,2.2vw,42px)}
+
+.ct-main{gap:20px;color:#f3eee2;font:17px/1.5 'Segoe UI',Arial,sans-serif}
+.ct-main>*{flex:none}
+.deskPage .ct-main p{margin:0;font:inherit;color:inherit;letter-spacing:0;text-transform:none}
+.deskPage .ct-main p.ct-hint{margin-top:8px;font-size:16px;line-height:1.45;color:#b8bfc9}
+.deskPage .ct-main small{font:15px/1.4 'Segoe UI',Arial,sans-serif;letter-spacing:0;text-transform:none;color:#a9b0ba}
+.deskPage .ct-main h2{margin:0;width:auto;font:400 clamp(38px,3vw,58px)/1.05 var(--anton);text-transform:none;letter-spacing:.01em;color:#f3eee2;text-shadow:none;transform:none;overflow-wrap:anywhere}
+.deskPage .ct-main .btn[aria-busy],.ct-chip[aria-busy],.ct-knob button[aria-busy]{opacity:.55}
+.ct-head{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
+.ct-head>div:nth-child(2){flex:1 1 300px;min-width:0}
+.ct-back{display:none!important}
+.ct-bar:empty{display:none}
+.ct-bar .ferr{margin:0}
+.ct-save{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--ink)}
+.ct-save>div:last-child{display:flex;gap:14px}
+.ct-main>.ct-bar{position:sticky;top:0;z-index:2}
+.ct-tabs{display:flex;flex-wrap:wrap;gap:4px 28px;border-bottom:1px solid #ffffff26}
+.deskPage .ct-tabs button{margin:0;padding:12px 0 10px;border:0;border-bottom:4px solid transparent;background:none;color:#c9ced6;font:600 17px/1.3 'Segoe UI',Arial,sans-serif;cursor:pointer}
+.deskPage .ct-tabs button:hover{color:#fff}
+.deskPage .ct-tabs button[aria-pressed=true]{border-color:var(--pink);color:var(--pink)}
+.ct-body{display:flex;flex-direction:column;gap:24px}
+.ct-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:24px 36px;align-items:start}
+.deskPage .ct-main fieldset{min-width:0;margin:0;padding:0;border:0}
+.deskPage .ct-main .ct-q{display:block;margin:0 0 8px;padding:0;font:700 18px/1.35 'Segoe UI',Arial,sans-serif;letter-spacing:0;text-transform:none;color:#f3eee2}
+.deskPage .ct-main label.ct-field,.ct-field{display:block;margin:0;font:inherit;letter-spacing:0;text-transform:none}
+.deskPage .ct-main input:not([type=file]),.deskPage .ct-main textarea,.deskPage .ct-main select{display:block;box-sizing:border-box;width:100%;min-height:46px;margin:0;padding:10px 13px;border:1px solid #ffffff33;border-bottom:3px solid var(--pink);border-radius:0;background:#070b10;color:#f3eee2;font:17px/1.45 'Segoe UI',Arial,sans-serif;resize:vertical;color-scheme:dark}
+.deskPage .ct-main ::placeholder{color:#a9b0ba;opacity:1}
+.ct-main :is(input,textarea,select,button,a):focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.ct-two{display:flex;flex-direction:column;gap:12px}
+.ct-chips{display:flex;flex-wrap:wrap;gap:8px}
+.deskPage .ct-chip{min-height:44px;margin:0;padding:8px 14px;border:2px solid #ffffff40;background:none;color:#f3eee2;font:17px/1.3 'Segoe UI',Arial,sans-serif;text-align:left;cursor:pointer}
+.deskPage .ct-chip:hover{border-color:var(--pink)}
+.deskPage .ct-chip[aria-pressed=true]{border-color:var(--pink);background:var(--pink);color:var(--ink);font-weight:600}
+.ct-knob{display:flex;align-items:center;gap:8px}
+.deskPage .ct-knob button{width:46px;height:46px;margin:0;padding:0;border:2px solid #ffffff4d;background:none;color:#f3eee2;font:700 24px/1 'Segoe UI',Arial,sans-serif;cursor:pointer}
+.deskPage .ct-knob button:hover{border-color:var(--pink)}
+.ct-knob output{min-width:54px;text-align:center;font:30px/1 var(--anton);color:var(--pink)}
+.ct-part{padding-top:20px;border-top:1px solid #ffffff1f}
+.ct-part li{padding:10px 0;border-top:1px solid #ffffff1f}
+.ct-part ul{margin:0;padding:0;list-style:none}
+.deskPage .ct-main p.ct-says{max-width:48rem;margin-top:14px;padding:14px 18px;background:var(--ink)}
+.ct-pair{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:center;padding:14px 0;border-top:1px solid #ffffff1f;overflow-wrap:anywhere}
+.ct-memo,.ct-date{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-top:16px}
+.ct-memo input{flex:1 1 280px;width:auto!important}
+.ct-date>label:first-child{flex:1 1 230px}.ct-date>label:nth-child(2){flex:3 1 320px}
+.ct-idea{max-width:760px}
+form.ct-field .btn{margin-top:12px}
+.ct-file input{position:absolute;width:1px;height:1px;opacity:0}
+.ct-file:focus-within{outline:3px solid #fff;outline-offset:3px}
+
+.ct-wide{overflow-x:auto}
+.ct-know{width:100%;min-width:900px;border-collapse:collapse;table-layout:fixed}
+.ct-know th{padding:8px 14px 8px 0;text-align:left;font:700 16px/1.35 'Segoe UI',Arial,sans-serif;letter-spacing:0;text-transform:none;color:#f3eee2;vertical-align:bottom}
+.ct-know th:nth-child(1){width:14%}.ct-know th:nth-child(2){width:15%}.ct-know th:nth-child(3),.ct-know th:nth-child(4){width:20%}.ct-know th:nth-child(6){width:112px}
+.ct-know td{padding:14px 14px 14px 0;border:0;border-top:1px solid #ffffff1f;vertical-align:top}
+.deskPage .ct-know :is(textarea,select){padding:8px 10px;border-bottom-width:1px;border-bottom-color:#ffffff33;font-size:16px}
+.deskPage .ct-know textarea{field-sizing:content;min-height:calc(2lh + 18px);resize:none}
+.deskPage .ct-know select{margin-bottom:6px}
+.deskPage .ct-know a,.deskPage .ct-by a{font:400 20px/1.2 var(--anton);letter-spacing:.01em;text-transform:none;color:#f3eee2}
+.deskPage .ct-know a:hover,.deskPage .ct-by a:hover{color:var(--pink)}
+.deskPage .ct-by :is(a,b){font:700 17px/1.4 'Segoe UI',Arial,sans-serif}
+
+.ct-post{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;padding:16px 0;border-top:1px solid #ffffff1f;align-items:start;overflow-wrap:anywhere}
+.ct-body>.ct-post+.ct-post{margin-top:-24px}
+.deskPage .ct-main .ct-up{color:#b8bfc9;font-size:16px}
+.ct-judge{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;width:350px}
+.ct-talk{grid-column:2/-1;margin-top:8px;padding-left:18px;border-left:3px solid #ffffff2e}
+.ct-talk>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:8px 0}
+
+@media(max-width:1100px){
+  .ct-room[data-open] .sd-q{display:none}
+  .ct-room:not([data-open]) .sd-main{display:none}
+  .deskPage .ct-back{display:inline-flex!important;align-self:flex-start}
+  .ct-post{grid-template-columns:auto minmax(0,1fr)}
+  .ct-post>.ct-judge{grid-column:2;justify-content:flex-start;width:auto}
+  .ct-talk{grid-column:1/-1}.ct-talk>div{grid-template-columns:minmax(0,1fr)}.ct-talk .ct-judge{justify-content:flex-start;width:auto}
+}
+/* The table of whom they know becomes one block for each. */
+@media(max-width:900px){
+  .ct-know{min-width:0}.ct-know thead{display:none}.ct-know :is(tbody,tr,td){display:block}
+  .ct-know tr{padding:14px 0;border-top:1px solid #ffffff1f}.ct-know td{padding:6px 0;border:0}.ct-know td.none{display:none}
+  .ct-know td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;margin-bottom:4px;font-weight:700}
+}

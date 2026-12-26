@@ -1,10 +1,13 @@
 import { modKey, json } from '../../../lib/battle-db.js';
+import { beat } from '../../../lib/city-db.js';
 
 // Who staff took off the server. The game asks when it starts and every minute or so after, and doesn't let these accounts in
 // (or sends them out, if they're already playing). The staff desk shows staff when the game last asked.
 // Reply: {"off": ["7656...", ...]}, or one SteamID a line with ?fmt=lines.
-export async function onRequestGet({ request, env }) {
-  const bad = modKey(request, env); if (bad) return bad;
+// (The city's people go on with their day on this call too, since the site has no clock of its own.)
+export async function onRequestGet(ctx) {
+  const { request, env } = ctx, bad = modKey(request, env); if (bad) return bad;
+  beat(ctx);
   const now = Date.now(), [list] = await env.DB.batch([
     env.DB.prepare('SELECT steamid FROM players WHERE off_at IS NOT NULL ORDER BY off_at DESC LIMIT 2000'),
     // Written at most once every ten minutes.
