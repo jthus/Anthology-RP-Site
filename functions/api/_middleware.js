@@ -187,7 +187,12 @@ const SCHEMA = [
   `CREATE UNIQUE INDEX IF NOT EXISTS discord_links_steam ON discord_links (steamid) WHERE state = 'yes'`,
   `CREATE INDEX IF NOT EXISTS discord_links_asked ON discord_links (steamid, id) WHERE state = 'asked'`,
   `CREATE INDEX IF NOT EXISTS discord_links_who ON discord_links (discord, id)`,
-  `CREATE INDEX IF NOT EXISTS discord_links_state ON discord_links (state, id)`
+  `CREATE INDEX IF NOT EXISTS discord_links_state ON discord_links (state, id)`,
+  // Who came in through Smudge's questions (lib/discord-door.js).
+  `CREATE TABLE IF NOT EXISTS discord_people (
+     discord TEXT PRIMARY KEY, name TEXT NOT NULL, tag TEXT NOT NULL, first_at INTEGER NOT NULL, draft TEXT, adult INTEGER, rules_at INTEGER, call_name TEXT, found TEXT,
+     passed_at INTEGER, minor_at INTEGER, ticket_id TEXT, ticket_at INTEGER, reminded_at INTEGER, removed_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS discord_people_minor ON discord_people (minor_at) WHERE minor_at IS NOT NULL`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',

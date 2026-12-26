@@ -9,7 +9,7 @@ const ENDINGS = ['stopped', 'lost', 'left', 'duel', 'stepped', 'preyed', 'all'] 
 let room = null                              // the list and the panel, while the tab is open
 let all = null, left = 0, find = '', err = ''            // everybody, how many older fights and rolls are still to be read, the search
 let id = '', one = null, show = '', oneErr = ''          // who's open, and the kind the list is narrowed to
-let links = null, sure = 0, linkErr = '', nums = null       // whose Discord is whose (#people/discord), and the one about to be unlinked
+let links = null, minors = [], door = null, sure = 0, linkErr = '', nums = null       // whose Discord is whose (#people/discord), and the one about to be unlinked
 let ask = null, busy = false                 // the one being crossed out: {id, why, all, err}
 let turn = 0, readT                          // only the newest question about a person counts
 
@@ -44,10 +44,11 @@ function loadAll() {
 function loadLinks() {
   return api('GET', '/api/staff/discord').then(r => {
     if (!gate(r) || !room) return
-    if (r.ok) { links = r.data.links; linkErr = '' } else linkErr = r.data.error || OFFLINE
-    paintMain()
+    gotLinks(r); paintMain()
   }).catch(() => { linkErr = OFFLINE; paintMain() })
 }
+const gotLinks = r => { if (r.ok) { links = r.data.links; minors = r.data.minors; door = r.data.door; linkErr = '' } else linkErr = r.data.error || OFFLINE }
+const askLinks = body => api('POST', '/api/staff/discord', body).then(r => { if (gate(r)) { sure = 0; gotLinks(r); paintMain(); loadAll() } }).catch(() => { linkErr = OFFLINE; paintMain() })
 function loadOne(more) {
   if (id === 'discord') return loadLinks()
   if (!id) return
@@ -109,12 +110,15 @@ function paintLinks(m) {
   m._on = ''
   const f = s => links.filter(x => x.state === s), name = x => x.name === x.tag ? '@' + x.tag : x.name + ' (@' + x.tag + ')'
   const said = { yes: 'Linked', asked: 'Asked', no: 'Said no' }
-  const li = x => '<li><p><b>' + esc(name(x)) + '</b><small>' + esc([x.steam ? 'Steam ' + x.steam : '', x.sid, x.plays ? 'plays ' + x.plays : ''].filter(Boolean).join(' · ')) + '</small></p><span>' + esc(said[x.state] + ' ' + day(x.at).replace(/^[TY]/, c => c.toLowerCase()) + (x.noes > 1 ? ', ' + x.noes + ' times No' : '')) + '</span>' +
+  const li = x => '<li><p><b>' + esc(name(x)) + '</b><small>' + esc([x.steam ? 'Steam ' + x.steam : '', x.sid, x.plays ? 'plays ' + x.plays : ''].filter(Boolean).join(' · ')) + '</small>' + (x.call ? '<small>' + esc('Call them ' + x.call + (x.found ? '. Found us: ' + x.found : '')) + '</small>' : '') + '</p><span>' + esc(said[x.state] + ' ' + day(x.at).replace(/^[TY]/, c => c.toLowerCase()) + (x.noes > 1 ? ', ' + x.noes + ' times No' : '')) + '</span>' +
     (x.state === 'no' ? '' : sure === x.id ? '<span class=pl-sure>' + link(x.state === 'yes' ? 'Yes, unlink' : 'Yes, drop it', 'unlink', x.id) + link('Never mind', 'keep', x.id) + '</span>' : link(x.state === 'yes' ? 'Unlink' : 'Drop it', 'sure', x.id)) + '</li>'
-  const part = (title, about, l) => l.length ? '<section><h3>' + title + ' <b>' + l.length + '</b></h3><p>' + about + '</p><ul>' + l.map(li).join('') + '</ul></section>' : ''
+  const young = x => '<li><p><b>' + esc(name(x)) + '</b></p><span>' + esc('Answered ' + day(x.at).replace(/^[TY]/, c => c.toLowerCase())) + '</span>' + link('Let them answer again', 'again', x.discord) + '</li>'
+  const rule = !door ? '' : '<p class=pl-door><b>' + (door.on ? 'The 3-day rule is on.' : 'The 3-day rule is off.') + '</b> ' + (door.on ? 'Smudge reminds newcomers after a day and takes them out after three if they haven’t connected their Steam.' : 'Nobody is taken out for not connecting their Steam.') + (door.key ? '' : ' Smudge’s key isn’t on the website yet, so nobody gets the role by themselves either.') +
+    (door.owner && (door.on || door.key) ? ' ' + link(door.on ? 'Turn it off' : 'Turn it on', 'door', door.on ? 'off' : 'on') : '') + '</p>'
+  const part = (title, about, l) => l.length ? '<section><h3>' + title + ' <b>' + l.length + '</b></h3><p>' + about + '</p><ul>' + l.map(x => x.state ? li(x) : young(x)).join('') + '</ul></section>' : ''
   put(m, '<div class=sd-kicker><span>Only staff can see this</span></div><div class=pl-title><h2>Discord links</h2></div>' + (linkErr ? '<div class=ferr>' + esc(linkErr) + '</div>' : '') +
-    (!links ? linkErr ? '' : '<p class=sd-wait>Loading…</p>' : '<div class=pl-links>' + (links.length ? part('Said no', 'Asked in the game, they said this Discord isn’t theirs. It can be a slip, and they can try again.', f('no')) +
-      part('Waiting', 'They gave this Steam ID on Discord. The game asks the next time that account joins.', f('asked')) + part('Linked', 'They pressed Yes in the game.', f('yes')) : '<p class=pl-none>Nobody yet. People press “Link my Steam” on Discord, and the game asks them if that Discord is theirs.</p>') + '</div>'))
+    (!links ? linkErr ? '' : '<p class=sd-wait>Loading…</p>' : '<div class=pl-links>' + rule + (links.length || minors.length ? part('Under 18', 'They gave an age under 18, so Smudge didn’t let them in.', minors) + part('Said no', 'Asked in the game, they said this Discord isn’t theirs. It can be a slip, and they can try again.', f('no')) +
+      part('Waiting', 'They gave this Steam ID on Discord. The game asks the next time that account joins.', f('asked')) + part('Linked', 'They pressed Yes in the game.', f('yes')) : '<p class=pl-none>Nobody yet. People press “Connect your Steam” on Discord and answer Smudge’s questions. Later the game asks them if that Discord is theirs.</p>') + '</div>'))
 }
 function side() {
   const c = one.counts, item = (key, label, n) => '<button type=button data-pl=show data-id="' + key + '" aria-pressed=' + (show === key) + '><span>' + esc(label) + '</span><b>' + n + '</b></button>'
@@ -148,11 +152,9 @@ function deed(d, time) {
 const PRESS = {
   sure: x => { sure = Number(x); paintMain(); $('[data-pl=keep]')?.focus({ preventScroll: true }) },
   keep: x => { sure = 0; paintMain(); $('[data-pl=sure][data-id="' + x + '"]')?.focus({ preventScroll: true }) },
-  unlink: x => api('POST', '/api/staff/discord', { do: 'unlink', id: Number(x) }).then(r => {
-    if (!gate(r)) return
-    sure = 0; if (r.ok) { links = r.data.links; linkErr = '' } else linkErr = r.data.error || OFFLINE
-    paintMain(); loadAll()
-  }).catch(() => { linkErr = OFFLINE; paintMain() }),
+  unlink: x => askLinks({ do: 'unlink', id: Number(x) }),
+  again: x => askLinks({ do: 'again', discord: x }),
+  door: x => askLinks({ do: 'door', on: x === 'on' }),
   show: x => { show = x; ask = null; return loadOne() },
   more: () => loadOne(true),
   ask: x => { ask = { id: Number(x), why: '', all: false, err: '' }; paintMain(); $('.pl-why')?.focus({ preventScroll: true }) },

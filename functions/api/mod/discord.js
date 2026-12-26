@@ -1,5 +1,6 @@
 import { modKey, json, fail, STEAMID, testSite } from '../../../lib/battle-db.js';
-import { questions, questionFor, answer, tellStaff, testQuestion } from '../../../lib/discord.js';
+import { questions, questionFor, answer, testQuestion } from '../../../lib/discord.js';
+import { tellStaff } from '../../../lib/discord-bot.js';
 
 // "Is this your Discord?" Somebody on Discord gave this player's Steam ID, and only the game knows who is really playing on it.
 //   GET                     {"asks": [{steamid, id, name, tag}]}: every question that waits. (POST /api/mod/session has a player's own

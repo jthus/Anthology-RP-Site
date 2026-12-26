@@ -93,3 +93,5 @@
 .pl-links li>.pl-link{grid-column:3;justify-self:end}
 .pl-links .pl-sure{grid-column:3;justify-self:end;display:flex;gap:18px}
 @media(max-width:760px){.pl-links li{grid-template-columns:minmax(0,1fr) auto}.pl-links li p{grid-column:1/-1}.pl-links li>.pl-link,.pl-links .pl-sure{grid-column:2}}
+.pl-door{margin:0 0 22px;max-width:86ch;font:16px/1.5 'Segoe UI',Arial,sans-serif;color:#c9ced6}
+.pl-door b{color:#f3eee2}
