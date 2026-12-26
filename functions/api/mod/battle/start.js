@@ -1,6 +1,7 @@
 import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, switchedOn, mergePos, context, sweepStale } from '../../../../lib/battle-db.js';
 
-// The game server starts a fight itself: a crime it made up ("game"), or a PvP challenge both players accepted ("pvp").
+// The game server starts a fight itself: a crime it made up ("game"), a PvP challenge both players accepted ("pvp"), or a scene in
+// the street that turned into one ("street").
 // players: ["7656..."] or [{"steamid":"7656...","pos":[x,y,z],"on":["<power id>"]}]. on: the powers they already have
 // switched on (ids from GET /api/mod/hero/bar), so somebody in the air stays there. Each goes on with the ranks its check
 // gave it, if it needed one. With one that hides them among those, they start hidden and nobody has noticed them.
@@ -10,20 +11,37 @@ import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npc
 // here, nothing waits before a player's first action, and a power that needs a roll can fail on their first turn.
 // A game fight with only bystanders in it is heroes going for them on purpose. It needs "deliberate":true; without it the
 // answer is 409 with "needs":"deliberate", and the game asks whether they're sure.
+// "street": two men have stopped a cook, and somebody used a power on one of them. That first use isn't carried out: it starts this.
+//   players: only the ones who went for somebody, each with "target": the id of whoever it was, or a list of ids.
+//   npcs: the men are enemies, the cook is a bystander. "group" says who belongs together, and any group at all puts somebody in the
+//   scene: the cook needs one of his own to have a turn. A bystander without a group is only somebody nearby.
+//   Going for a man is going for his whole group. A bystander or another player as target needs "deliberate":true, for the whole call or
+//   on that player; without it the answer is the same 409, with the ids in "targets".
+//   Nobody takes hostages in it, so policy only has "stray". Who is against whom is "against" in every view, and how it ended for
+//   each player is "people" in the end (see GET events). A scene that ends without a fight goes to POST /api/mod/scene.
 export async function onRequestPost({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;
   const b = await readJson(request);
   if (!b) return fail(400, 'Send JSON.');
   const source = b.source;
-  if (source !== 'game' && source !== 'pvp') return fail(400, 'source must be "game" or "pvp". Staff fights start through /api/mod/battle/enter.');
+  if (source !== 'game' && source !== 'pvp' && source !== 'street') return fail(400, 'source must be "game", "pvp" or "street". Staff fights start through /api/mod/battle/enter.');
   const people = (Array.isArray(b.players) ? b.players : []).slice(0, 12)
-    .map(p => typeof p === 'object' && p ? { sid: String(p.steamid || ''), pos: p.pos, on: switchedOn(p.on) } : { sid: String(p), pos: null, on: [] });
+    .map(p => typeof p === 'object' && p ? { sid: String(p.steamid || ''), pos: p.pos, on: switchedOn(p.on), sure: p.deliberate === true, went: [...new Set([].concat(p.target ?? []).map(String))].slice(0, 20) } : { sid: String(p), pos: null, on: [], went: [] });
   const npcs = (Array.isArray(b.npcs) ? b.npcs : []).slice(0, 60).filter(n => n && typeof n === 'object');
   if (source === 'pvp' && npcs.length) return fail(400, 'A PvP fight has no NPCs or bystanders.');
   if (source === 'pvp' && people.length < 2) return fail(400, 'A PvP fight needs at least two players.');
   if (source === 'game' && !npcs.length) return fail(400, 'A crime needs at least one enemy.');
   const prey = source === 'game' && npcs.every(n => n.kind === 'bystander');
   if (prey && b.deliberate !== true) return fail(409, 'Only bystanders are here. Attack them anyway?', { needs: 'deliberate', targets: npcs.map(n => String(n.id || '')).filter(Boolean) });
+  const street = source === 'street';
+  if (street) {
+    if (!npcs.length) return fail(400, 'A street scene needs the people in it: npcs.');
+    const kind = new Map(npcs.map(n => [String(n.id || '').trim(), n.kind === 'bystander' ? 'bystander' : 'enemy'])); people.forEach(p => { if (!kind.has(p.sid)) kind.set(p.sid, 'player'); });
+    const lost = people.find(p => !p.went.length || p.went.some(t => !kind.has(t) || t === p.sid));
+    if (!people.length || lost) return fail(400, 'Each player needs "target": the id of whoever they went for in this scene.' + (lost ? ' ' + lost.sid + ' has ' + (lost.went.length ? lost.went.join(', ').slice(0, 200) : 'none') + '.' : ''));
+    const soft = [...new Set(people.filter(p => !p.sure && b.deliberate !== true).flatMap(p => p.went.filter(t => kind.get(t) !== 'enemy')))];
+    if (soft.length) return fail(409, 'They aren’t fighting you. Attack them anyway?', { needs: 'deliberate', targets: soft });
+  }
   // A fight the game server walked away from (crash, restart) would otherwise keep its players "in a fight".
   await sweepStale(env);
 
@@ -49,7 +67,7 @@ export async function onRequestPost({ request, env }) {
     const id = String(n.id || '').trim();
     if (!SAFE_ID.test(id) || seen.has(id)) { warnings.push('Skipped an NPC whose id is missing, repeated or not letters, numbers and _ . : -: "' + id.slice(0, 40) + '".'); continue; }
     seen.add(id);
-    const a = npcActor({ id, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '' }, lines);
+    const a = npcActor({ id, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '', group: street ? n.group : '' }, lines);
     if (a.noLine) warnings.push('No bestiary entry with the id "' + (n.npc || '?') + '", so it uses the default line. GET /api/mod/bestiary lists the ids.');
     actors.push(a);
     if (n.pos) pos[id] = n.pos;
@@ -57,18 +75,22 @@ export async function onRequestPost({ request, env }) {
   pos = mergePos({}, pos);
 
   const want = b.policy || {};
-  const policy = source === 'game'
+  const policy = source !== 'pvp'
     ? { bystanders: ['leave', 'shields', 'ruthless'].includes(want.bystanders) ? want.bystanders : 'shields', stray: want.stray !== false }
     : null;
+  const targets = street ? Object.fromEntries(people.filter(p => actors.some(a => a.id === p.sid)).map(p => [p.sid, p.went])) : null;
+  // Whoever they went for can't be in it, so there's nobody they're against.
+  for (let out; street && (out = Object.keys(targets).filter(sid => !(targets[sid] = targets[sid].filter(t => actors.some(a => a.id === t))).length)).length;) out.forEach(sid => { delete targets[sid]; actors.splice(actors.findIndex(a => a.id === sid), 1); skipped.push({ steamid: sid, reason: 'Nobody they went for can be in this fight.' }); });
+  if (street && !Object.keys(targets).length) return fail(409, 'Nobody they went for can be in this fight.', { skipped, warnings });
   const first = String(b.challenger || '');
   const st = B.newFight({
     id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64), by: source === 'pvp' && actors.some(a => a.id === first) ? first : null,
-    name: String(b.name || (source === 'pvp' ? 'A fight' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, rerolls: b.rerolls === true
+    name: String(b.name || (source === 'pvp' ? 'A fight' : street ? 'A fight in the street' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, targets, rerolls: b.rerolls === true
   }, context(pos));
   await createBattle(env, st, { scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });
   return json({
     encounter: { id: st.id, status: st.status, round: st.round, source },
-    actors: Object.values(st.actors).map(a => ({ id: a.id, kind: a.kind, name: a.name })),
+    actors: Object.values(st.actors).map(a => ({ id: a.id, kind: a.kind, name: a.name, group: a.group })),
     skipped, warnings
   });
 }

@@ -131,6 +131,8 @@ const SCHEMA = [
      id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1,
      to_id TEXT, battle_id TEXT, seen INTEGER, hidden INTEGER NOT NULL DEFAULT 0, off INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL,
      mark TEXT NOT NULL, v INTEGER NOT NULL DEFAULT 0, struck_at INTEGER, struck_by TEXT, struck_why TEXT, notes TEXT)`,
+  // Scenes in the street that were over without a fight, as the game told it (functions/api/mod/scene.js).
+  `CREATE TABLE IF NOT EXISTS scenes (id TEXT PRIMARY KEY, at INTEGER NOT NULL, zone TEXT, name TEXT, data TEXT NOT NULL)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS deeds_mark ON deeds (mark)`,
   `CREATE INDEX IF NOT EXISTS deeds_char ON deeds (char_id, at)`,
   `CREATE INDEX IF NOT EXISTS deeds_battle ON deeds (battle_id) WHERE battle_id IS NOT NULL`,
@@ -222,7 +224,9 @@ const ADD_COLUMNS = [
   'ALTER TABLE battles ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE hero_rolls ADD COLUMN deeds INTEGER NOT NULL DEFAULT 0',
   // Which post a reply answers. Replies hang off the post at the top (parent), however deep the conversation goes.
-  'ALTER TABLE posts ADD COLUMN re INTEGER'
+  'ALTER TABLE posts ADD COLUMN re INTEGER',
+  // The part of town a story is from. place is the spot itself, or the part of town again when the spot has no name yet.
+  'ALTER TABLE posts ADD COLUMN district TEXT'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [

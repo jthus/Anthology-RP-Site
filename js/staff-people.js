@@ -4,7 +4,7 @@
 (() => {
 'use strict'
 window.STAFF_PEOPLE = ({ api, gate, address, esc, tag, grp, row, ownerName, staffName }) => {
-const ENDINGS = ['stopped', 'lost', 'left', 'duel']      // how a whole fight went: who was around says nothing about those
+const ENDINGS = ['stopped', 'lost', 'left', 'duel', 'stepped', 'preyed', 'all']      // how a whole fight went: who was around says nothing about those
 
 let room = null                              // the list and the panel, while the tab is open
 let all = null, left = 0, find = '', err = ''            // everybody, how many older fights and rolls are still to be read, the search
@@ -103,7 +103,7 @@ function timeline() {
   if (!one.deeds.length) return '<p class=pl-none>' + (one.counts.all ? 'Nothing here.' : 'Nothing yet. What they do in a fight lands here when it’s over. So does healing somebody, reading a mind, a fall that hurt or passing out in the water.') + '</p>'
   const blocks = []
   one.deeds.forEach(d => { const key = d.fight || day(d.at), last = blocks[blocks.length - 1]; if (last && last.key === key) last.deeds.push(d); else blocks.push({ key, fight: d.fight, at: d.at, deeds: [d] }) })
-  return blocks.map(b => b.fight ? fightBlock(b, one.fights[b.fight] || {}) : block(day(b.at), '', 'Outside a fight', '', 'The game doesn’t say where this was, or who saw it.', b.deeds.map(d => deed(d, clock(d.at))))).join('') +
+  return blocks.map(b => b.fight ? fightBlock(b, one.fights[b.fight] || {}) : block(day(b.at), '', 'Outside a fight', '', 'Only a scene in the street says where it was and who was around.', b.deeds.map(d => deed(d, clock(d.at))))).join('') +
     (one.next ? '<button type=button class="btn pl-more" data-pl=more>Show older</button>' : '')
 }
 const block = (when, time, title, tags, about, rows) => '<section class=pl-block><div class=pl-when><b>' + when + '</b>' + time + '</div><div class=pl-what><h3>' + title + tags + '</h3><p>' + about + '</p><ul>' + rows.join('') + '</ul></div></section>'

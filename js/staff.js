@@ -47,8 +47,8 @@ const NOTICES = {
   heat: ['Heat vision', 'It sees them plainly, unless their power hides them from every kind of sight.'],
   all: ['Sees everything', 'Nothing hides from it.']
 }
-const RESULT = { stopped: 'Heroes won', escaped: 'Heroes left', heroes_down: 'Heroes fell', pvp: 'PvP settled', bystanders: 'Bystanders attacked', aborted: 'Called off', staff_ended: 'Ended by staff' }
-const SOURCE = { game: 'Game crime', staff: 'Staff', pvp: 'PvP' }
+const RESULT = { stopped: 'Heroes won', escaped: 'Heroes left', heroes_down: 'Heroes fell', pvp: 'PvP settled', bystanders: 'Bystanders attacked', street: 'Street scene over', aborted: 'Called off', staff_ended: 'Ended by staff' }
+const SOURCE = { game: 'Game crime', staff: 'Staff', pvp: 'PvP', street: 'Street scene' }
 const RANGES = [['close', 'Close'], ['ranged', 'Ranged'], ['area', 'Area'], ['perception', 'Perception']]
 const TONE = { Dead: 'r', Dying: 'r', Down: 'r', Staggered: 'y', Held: 'y', Leaving: 'y', 'Got clear': 'g', Joining: 'b', Hidden: 'b' }
 
@@ -506,7 +506,7 @@ function fightPanel() {
   }
   const f = fights.running.find(x => x.id === id)
   if (!f) return empty('That fight is over', 'It’s under Ended on the left now.')
-  const pol = f.policy ? (f.source === 'pvp' ? 'PvP: no bystanders' : 'Bystanders: ' + POLICY[f.policy.bystanders][0] + (f.policy.stray ? ' · stray shots on' : ' · stray shots off')) : ''
+  const pol = f.policy ? (f.source === 'pvp' ? 'PvP: no bystanders' : f.source === 'street' ? 'Everybody has their own list of who they’re against' + (f.policy.stray ? ' · stray shots on' : ' · stray shots off') : 'Bystanders: ' + POLICY[f.policy.bystanders][0] + (f.policy.stray ? ' · stray shots on' : ' · stray shots off')) : ''
   const col = (title, list) => '<div class=sd-tile><div class=sd-lab>' + title + '</div><div class=sd-who-list>' +
     (list.length ? list.map(a => '<span>' + esc(a.name) + '</span>' + (a.acting ? tag('Acting', 'p') : tag(a.state === 'Up' ? (a.kind === 'bystander' ? 'In the area' : 'Unhurt') : a.state, TONE[a.state.split(',')[0]] || (/^(Asleep|Incapacitated|Paralyzed|Unaware|Controlled)/.test(a.state) ? 'r' : /^(Bruised|Dazed|Stunned|Entranced|Compelled|Hindered|Immobile|Vulnerable|Defenseless|Impaired|Disabled|Fatigued|Exhausted|Dazzled|Nearly|Half|Blind|Deaf|Nose)/.test(a.state) ? 'y' : '')))).join('') : '<span class=sd-none>None</span><span></span>') + '</div></div>'
   const heroes = f.actors.filter(a => a.kind === 'player'), foes = f.actors.filter(a => a.kind === 'enemy'), bys = f.actors.filter(a => a.kind === 'bystander')
@@ -515,7 +515,7 @@ function fightPanel() {
     '<div class=sd-name>' + esc(f.name || 'A fight') + '</div><div class=sd-who>' + esc(pol) + '</div></div>' +
     '<div class="sd-tiles two">' + tile('Turn', esc(f.turn || 'Nobody yet')) + tile('Time left', f.turn_ends_s === null ? '–' : f.turn_ends_s + ' s') +
     tile('Waiting on', esc(f.waitingOn.length ? f.waitingOn.join(', ') + ': Toughness roll' : 'Nobody'), 'wide') + '</div></div>'
-  h += '<div class="sd-stats three">' + col(f.source === 'pvp' ? 'Fighters' : 'Heroes', heroes) + (f.source === 'pvp' ? '' : col('Enemies', foes) + col('Bystanders', bys)) + '</div>'
+  h += '<div class="sd-stats three">' + col(f.source === 'pvp' ? 'Fighters' : f.source === 'street' ? 'Players' : 'Heroes', heroes) + (f.source === 'pvp' ? '' : col('Enemies', foes) + col('Bystanders', bys)) + '</div>'
   if (f.noLine.length) h += '<p class=sd-hint>The game named ' + f.noLine.map(esc).join(', ') + ', which isn’t in the bestiary, so they fight with the default line.</p>'
   h += '<div class="sd-tile sd-log"><div class=sd-lab>Last moves</div>' + (f.log.length ? '<ol>' + f.log.slice().reverse().map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>' : '<p>Nothing yet.</p>') + '</div>'
   return h + '<div class=sd-acts>' + msgs() + '<div class=sd-row-acts>' + sureBtn('End the fight', 'stop:' + f.id) +

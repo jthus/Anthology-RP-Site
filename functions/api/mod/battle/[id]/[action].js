@@ -11,7 +11,13 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         turn it's "joining" {actor}, and everybody rolls together when the fight begins.
 //                         "leaving" {actor} is somebody who walks out, "left" {actor} when the round is over and they're
 //                         gone, "staying" {actor} when they came back before that.
-//                         "against" {actor,target}: a fighter goes for somebody they weren't fighting until now. In a fight
+//                         "against" {actor,target,why}: a fighter goes for somebody they weren't fighting until now. In a street
+//                         scene the men do too: why is "hit" (something of the target's caught them), "friend" (the target went
+//                         for one of theirs) or "turned" (they mind what the target did to the cook). A player's own has no why.
+//                         "waits" {actor,why:"watching"} is one of the men who stays out of it. A street scene ends with
+//                         result "street" and "people", in this event and in "end": {"<steamid>":{"went","how"}}. went: "men",
+//                         "bystander", "both" or (only another) "player". how: "won", "down", "left", or "over" when it just
+//                         stopped, because the cook got away for one. In a fight
 //                         between players "end" has everybody left standing in "winners"; winner is only there for one.
 //                         Enemies and bystanders on the move: "move" {actor,to} is a walk to that spot, up to 9 m for one
 //                         move and 18 m for two. "left" {actor,why:"ran"} is an enemy who ran off: take them out of the
@@ -69,12 +75,14 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         real fall. The site works out the damage and answers {"ok","fell","m","rank","prone"}; rank 0
 //                         means unhurt, as it always is for somebody with Safe fall. Don't send a hero's own jump inside
 //                         their Leaping distance: that isn't a fall.
+//                         "group": who belongs together in a street scene (see start).
 //   POST join             {"steamid","against":"<steamid>","pos":[x,y,z],"on":[],"rerolls":true}  a fight between players that's
 //                         going on: somebody from outside attacked one of them. Don't carry the attack out. This rolls their
 //                         initiative and puts them in, fighting the one they went for and nobody else yet. The answer is the
 //                         one /api/mod/battle/enter gives: {"encounter","joins"}, joins "this_round", "next_round" or
 //                         "already". pos, on and rerolls are as in that call. 409 with the reason in "error" when they
-//                         can't: words for the player.
+//                         can't: words for the player. In a street scene against can be anybody in it, so an NPC's id too. For
+//                         the cook or a player it needs "deliberate":true, or it's 409 with "needs":"deliberate".
 //   POST leave            {"steamid"}  a player walked out of the zone
 //   POST abort            {"reason"}   call the fight off (server restart, crash)
 export async function onRequestGet({ request, env, params }) {
@@ -97,7 +105,7 @@ export async function onRequestGet({ request, env, params }) {
     id: st.id, rev: changeMark(r), seq: events.length ? events[events.length - 1].seq : Math.max(since, 0), last: st.seq,
     status: st.status === 'ended' ? 'ended' : st.status, round: st.round,
     turn: st.turn && st.turn.begun ? { actor: st.turn.id } : null,
-    events, end: st.end ? { result: st.end.result, tally: st.end.tally, winner: st.end.winner, winners: st.end.winners } : null
+    events, end: st.end ? { result: st.end.result, tally: st.end.tally, winner: st.end.winner, winners: st.end.winners, people: st.end.people } : null
   });
 }
 
@@ -110,7 +118,7 @@ async function roster(env, id) {
   return json({
     id: st.id, status: st.status, round: st.round,
     actors: Object.values(st.actors).map(a => ({
-      id: a.id, kind: a.kind, npc: a.npc || null, look: a.look || null, name: a.name, minion: !!a.minion,
+      id: a.id, kind: a.kind, npc: a.npc || null, look: a.look || null, name: a.name, minion: !!a.minion, group: a.group,
       down: !!a.down, gone: !!a.gone, cleared: !!a.cleared, pending: !!a.pending, heldBy: a.heldBy || null,
       flying: B.flying(a), prone: !!a.prone, running: !!a.fled, holding: a.holding || null, mood: a.mood || null, hidden: B.lookOf(a),
       conditions: B.condKeys(a), out: B.outOf(a), turned: a.kind === 'enemy' && B.turnedBy(a) || null,
@@ -154,7 +162,7 @@ export async function onRequestPost({ request, env, params }) {
       for (const n of npcs) {
         const nid = String(n.id);
         if (st.actors[nid]) continue;
-        B.addNpc(st, npcActor({ id: nid, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '' }, lines), ctx);
+        B.addNpc(st, npcActor({ id: nid, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '', group: st.source === 'street' ? n.group : '' }, lines), ctx);
         added.push(nid);
       }
       if (st.status === 'waiting') B.begin(st, ctx);   // everyone is in place: first turn
@@ -183,16 +191,17 @@ export async function onRequestPost({ request, env, params }) {
   if (params.action === 'join') {
     const sid = String(b.steamid || ''), against = String(b.against || '');
     if (!STEAMID.test(sid)) return fail(400, 'steamid must be a SteamID64');
-    if (!STEAMID.test(against) || against === sid) return fail(400, 'against must be the SteamID64 of the player they attacked');
+    if (!SAFE_ID.test(against) || against === sid) return fail(400, 'against must be the SteamID64 of the player they attacked, or in a street scene the id of anybody in it');
     // A fight the game server walked away from would otherwise keep them "in a fight".
     await sweepStale(env);
     const mine = await activeFightOf(env, sid);
     if (mine) return mine.id === id ? stillIn(env, mine, sid) : fail(409, 'You’re already in another fight.');
     return comeIn(env, id, sid, b, st => {
       const x = st.actors[against];
-      if (st.source !== 'pvp') return 'They’re in a fight that isn’t between players. You can’t attack them now.';
+      if (st.source !== 'pvp' && st.source !== 'street') return 'They’re in a fight that isn’t between players. You can’t attack them now.';
       if (!x || x.gone) return 'They’re not in that fight any more.';
       if (x.down) return x.name + ' is already down.';
+      if (st.source === 'street' && x.kind !== 'enemy' && b.deliberate !== true) return { error: x.name + ' isn’t fighting you. Attack them anyway?', needs: 'deliberate', targets: [x.id] };
     }, against);
   }
 
