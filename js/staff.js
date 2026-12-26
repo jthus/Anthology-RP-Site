@@ -506,7 +506,7 @@ function fightPanel() {
   }
   const f = fights.running.find(x => x.id === id)
   if (!f) return empty('That fight is over', 'It’s under Ended on the left now.')
-  const pol = f.policy ? (f.source === 'pvp' ? 'PvP: no bystanders' : f.source === 'street' ? 'Everybody has their own list of who they’re against' + (f.policy.stray ? ' · stray shots on' : ' · stray shots off') : 'Bystanders: ' + POLICY[f.policy.bystanders][0] + (f.policy.stray ? ' · stray shots on' : ' · stray shots off')) : ''
+  const pol = f.policy ? (f.source === 'pvp' ? 'PvP: no bystanders' : f.source === 'street' ? 'Everybody has their own list of who they’re against · ' + (f.policy.bystanders === 'shields' ? 'hostages possible' : 'no hostages') + (f.policy.stray ? ' · stray shots on' : ' · stray shots off') : 'Bystanders: ' + POLICY[f.policy.bystanders][0] + (f.policy.stray ? ' · stray shots on' : ' · stray shots off')) : ''
   const col = (title, list) => '<div class=sd-tile><div class=sd-lab>' + title + '</div><div class=sd-who-list>' +
     (list.length ? list.map(a => '<span>' + esc(a.name) + '</span>' + (a.acting ? tag('Acting', 'p') : tag(a.state === 'Up' ? (a.kind === 'bystander' ? 'In the area' : 'Unhurt') : a.state, TONE[a.state.split(',')[0]] || (/^(Asleep|Incapacitated|Paralyzed|Unaware|Controlled)/.test(a.state) ? 'r' : /^(Bruised|Dazed|Stunned|Entranced|Compelled|Hindered|Immobile|Vulnerable|Defenseless|Impaired|Disabled|Fatigued|Exhausted|Dazzled|Nearly|Half|Blind|Deaf|Nose)/.test(a.state) ? 'y' : '')))).join('') : '<span class=sd-none>None</span><span></span>') + '</div></div>'
   const heroes = f.actors.filter(a => a.kind === 'player'), foes = f.actors.filter(a => a.kind === 'enemy'), bys = f.actors.filter(a => a.kind === 'bystander')

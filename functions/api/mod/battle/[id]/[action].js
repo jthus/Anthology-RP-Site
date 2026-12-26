@@ -1,4 +1,4 @@
-import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, runBattle, loadBattle, comeIn, stillIn, activeFightOf, sweepStale, mergePos, changeMark, stampAfter, fightLog } from '../../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, grabsOf, runBattle, loadBattle, comeIn, stillIn, activeFightOf, sweepStale, mergePos, changeMark, stampAfter, fightLog } from '../../../../../lib/battle-db.js';
 
 // The game server's calls about one fight:
 //   GET  events?since=N   what happened since event N (play it out in the world). "rev" in the answer goes up
@@ -25,6 +25,8 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         "crowd" {run,freeze,fight} lists the bystanders who just reacted that way, once a round.
 //                         "nerve" {actor,ok}: ok false starts them running. "target" {actor,target,why} is who an enemy
 //                         turns on. "grab" and "release" {actor,target}: a hostage is taken or let go; the holder stays put.
+//                         Every grab gets one release. "why" is there when nobody let go: "down", the hostage is out of
+//                         it, or "end", right before the fight's end. Those two come without a text.
 //                         "pull_free" and "talk_down" {actor,target,ok} are a hero's try at getting one back.
 //                         Heroes nobody can see (you.hiding in /api/battle/:id/:action says what it means for them):
 //                         "hidden" {actor} the enemies have lost this hero, or never noticed them come in.
@@ -75,7 +77,7 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         real fall. The site works out the damage and answers {"ok","fell","m","rank","prone"}; rank 0
 //                         means unhurt, as it always is for somebody with Safe fall. Don't send a hero's own jump inside
 //                         their Leaping distance: that isn't a fall.
-//                         "group": who belongs together in a street scene (see start).
+//                         "group": who belongs together in a street scene, "hostage": whether it takes one (see start).
 //   POST join             {"steamid","against":"<steamid>","pos":[x,y,z],"on":[],"rerolls":true}  a fight between players that's
 //                         going on: somebody from outside attacked one of them. Don't carry the attack out. This rolls their
 //                         initiative and puts them in, fighting the one they went for and nobody else yet. The answer is the
@@ -162,7 +164,9 @@ export async function onRequestPost({ request, env, params }) {
       for (const n of npcs) {
         const nid = String(n.id);
         if (st.actors[nid]) continue;
-        B.addNpc(st, npcActor({ id: nid, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '', group: st.source === 'street' ? n.group : '' }, lines), ctx);
+        const a = npcActor({ id: nid, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '', group: st.source === 'street' ? n.group : '' }, lines), grabs = grabsOf(n, a, st.source === 'street', request);
+        if (grabs !== undefined) a.grabs = grabs;
+        B.addNpc(st, a, ctx);
         added.push(nid);
       }
       if (st.status === 'waiting') B.begin(st, ctx);   // everyone is in place: first turn

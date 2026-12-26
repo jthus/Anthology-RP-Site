@@ -1,4 +1,4 @@
-import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, switchedOn, mergePos, context, sweepStale } from '../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, switchedOn, grabsOf, testSite, mergePos, context, sweepStale } from '../../../../lib/battle-db.js';
 
 // The game server starts a fight itself: a crime it made up ("game"), a PvP challenge both players accepted ("pvp"), or a scene in
 // the street that turned into one ("street").
@@ -11,14 +11,21 @@ import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npc
 // here, nothing waits before a player's first action, and a power that needs a roll can fail on their first turn.
 // A game fight with only bystanders in it is heroes going for them on purpose. It needs "deliberate":true; without it the
 // answer is 409 with "needs":"deliberate", and the game asks whether they're sure.
+// "hostage" on an enemy (optional): false, it never takes a hostage; true, it does once it's hurt or half its side is out, even if its
+// type doesn't. "first", on the preview only (elsewhere it does nothing and "warnings" says so): it grabs a bystander on its first turn.
+// Put the bystander within 2 m of it, so they're still in reach when they run first. policy.bystanders "leave" rules it all out.
 // "street": two men have stopped a cook, and somebody used a power on one of them. That first use isn't carried out: it starts this.
 //   players: only the ones who went for somebody, each with "target": the id of whoever it was, or a list of ids.
 //   npcs: the men are enemies, the cook is a bystander. "group" says who belongs together, and any group at all puts somebody in the
 //   scene: the cook needs one of his own to have a turn. A bystander without a group is only somebody nearby.
 //   Going for a man is going for his whole group. A bystander or another player as target needs "deliberate":true, for the whole call or
 //   on that player; without it the answer is the same 409, with the ids in "targets".
-//   Nobody takes hostages in it, so policy only has "stray". Who is against whom is "against" in every view, and how it ended for
-//   each player is "people" in the end (see GET events). A scene that ends without a fight goes to POST /api/mod/scene.
+//   The men take hostages like anybody of a type that does, unless "hostage" says no: once a fight each, when they're hurt or half of
+//   them are out, a bystander within one move. Police, soldiers, dogs and machines don't. Nobody grabs a bystander when everybody
+//   they're fighting is after that bystander too, and they let go of one when it comes to that. Pulling a hostage out of somebody's
+//   hands is going for that somebody; talking to them isn't.
+//   Who is against whom is "against" in every view, and how it ended for each player is "people" in the end (see GET events). A scene
+//   that ends without a fight goes to POST /api/mod/scene.
 export async function onRequestPost({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;
   const b = await readJson(request);
@@ -68,6 +75,8 @@ export async function onRequestPost({ request, env }) {
     if (!SAFE_ID.test(id) || seen.has(id)) { warnings.push('Skipped an NPC whose id is missing, repeated or not letters, numbers and _ . : -: "' + id.slice(0, 40) + '".'); continue; }
     seen.add(id);
     const a = npcActor({ id, npc: String(n.npc || ''), kind: n.kind, name: n.name ? String(n.name).slice(0, 60) : '', group: street ? n.group : '' }, lines);
+    const grabs = grabsOf(n, a, street, request); if (grabs !== undefined) a.grabs = grabs;
+    if (n.hostage === 'first' && !testSite(request)) warnings.push('"hostage":"first" only works on the preview.');
     if (a.noLine) warnings.push('No bestiary entry with the id "' + (n.npc || '?') + '", so it uses the default line. GET /api/mod/bestiary lists the ids.');
     actors.push(a);
     if (n.pos) pos[id] = n.pos;
