@@ -156,6 +156,8 @@ const SCHEMA = [
   // Lines staff marked "sounds real" (ok) or "sounds off". They go along as examples.
   `CREATE TABLE IF NOT EXISTS city_marks (post_id INTEGER PRIMARY KEY, ok INTEGER NOT NULL, why TEXT, text TEXT NOT NULL, up TEXT, by_id TEXT, at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS city_marks_at ON city_marks (at)`,
+  // What really happened behind something one of them posted. Only the AI gets it, when somebody asks. It has its own table so no phone screen can ever show it.
+  `CREATE TABLE IF NOT EXISTS city_behind (who TEXT NOT NULL, tap TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (who, tap))`,
   // What a player's character has become to one of them: days they talked, how many were kind or rude, and about what.
   `CREATE TABLE IF NOT EXISTS city_bonds (who TEXT NOT NULL, char_id TEXT NOT NULL, data TEXT NOT NULL, at INTEGER, PRIMARY KEY (who, char_id))`,
   `CREATE INDEX IF NOT EXISTS city_bonds_char ON city_bonds (char_id)`,
