@@ -66,6 +66,9 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         east); any or all of them. climbing (optional): the heroes in pos who are on a wall or a ceiling
 //                         right now. Without both ranks of Wall-crawling that leaves them easier to hit (vulnerable).
 //                         A hero past their walk or off their turn comes back in {"put_back":{"<id>":[x,y,z]}}
+//                         An NPC's place is taken as it is, any time. Send it when a "move" or a "left" with why "ran" ended
+//                         somewhere else in the game (a wall in the way): the site walks everybody in a straight line and
+//                         doesn't know the walls. From then on distances, reach and blasts go by the place you sent.
 //                         A hero's reach on their turn is their walk along the ground or, with Flight on or a leap or
 //                         teleport, that power's distance in a straight line. Climbing comes off the walk: each metre up
 //                         takes 1 m of it with Wall-crawling 2, 2 m with 1 and 4 m without (turn.climb_m in a player's
@@ -129,6 +132,9 @@ async function roster(env, id) {
   });
 }
 
+// Only the places that were sent are written, so two calls at the same moment, or an enemy's own walk, don't undo each other.
+const savePlaces = (env, row, sent) => env.DB.prepare("UPDATE battles SET pos = json_patch(COALESCE(pos, '{}'), ?), pos_at = MAX(COALESCE(pos_at, 0) + 1, ?) WHERE id = ?").bind(JSON.stringify(sent), stampAfter(row), row.id).run();
+
 export async function onRequestPost({ request, env, params }) {
   const bad = modKey(request, env); if (bad) return bad;
   const b = await readJson(request);
@@ -144,8 +150,7 @@ export async function onRequestPost({ request, env, params }) {
     const had = JSON.parse(row.pos || '{}'), sent = mergePos({}, b.pos);
     for (const k of Array.isArray(b.climbing) ? b.climbing.slice(0, 60).map(String) : []) if (Object.hasOwn(sent, k)) sent[k][3] = 1;
     const w = B.checkWalk(B.load(row.state), sent, had);
-    const pos = Object.assign({}, had, w.keep);
-    await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), stampAfter(row), id).run();
+    await savePlaces(env, row, w.keep);
     return json(Object.keys(w.back).length ? { ok: true, put_back: w.back, why: w.why } : { ok: true });
   }
 
@@ -156,8 +161,7 @@ export async function onRequestPost({ request, env, params }) {
     for (const n of npcs) if (n.pos) posIn[String(n.id)] = n.pos;
     const row = await loadBattle(env, id);
     if (!row) return fail(404, 'No fight here.');
-    const pos = mergePos(JSON.parse(row.pos || '{}'), posIn);
-    await env.DB.prepare('UPDATE battles SET pos = ?, pos_at = ? WHERE id = ?').bind(JSON.stringify(pos), stampAfter(row), id).run();
+    await savePlaces(env, row, mergePos({}, posIn));
     const added = [];
     const r = await runBattle(env, id, (st, ctx) => {
       if (st.status === 'ended') return { error: 'That fight is over.', status: 409 };
