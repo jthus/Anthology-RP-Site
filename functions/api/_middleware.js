@@ -177,7 +177,17 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS city_jobs_state ON city_jobs (state)`,
   `CREATE INDEX IF NOT EXISTS city_jobs_at ON city_jobs (at)`,
   // Single facts worth remembering, like when the game last asked who is off the server.
-  `CREATE TABLE IF NOT EXISTS site_facts (id TEXT PRIMARY KEY, at INTEGER, value TEXT)`
+  `CREATE TABLE IF NOT EXISTS site_facts (id TEXT PRIMARY KEY, at INTEGER, value TEXT)`,
+  // Whose Discord is whose, one row per try (lib/discord.js). One link and one waiting question for each Discord, one link for each Steam account.
+  `CREATE TABLE IF NOT EXISTS discord_links (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, discord TEXT NOT NULL, name TEXT NOT NULL, tag TEXT NOT NULL, steamid TEXT NOT NULL, steam TEXT,
+     state TEXT NOT NULL, at INTEGER NOT NULL, answered_at INTEGER, over_at INTEGER, over_by TEXT)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS discord_links_linked ON discord_links (discord) WHERE state = 'yes'`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS discord_links_waits ON discord_links (discord) WHERE state = 'asked'`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS discord_links_steam ON discord_links (steamid) WHERE state = 'yes'`,
+  `CREATE INDEX IF NOT EXISTS discord_links_asked ON discord_links (steamid, id) WHERE state = 'asked'`,
+  `CREATE INDEX IF NOT EXISTS discord_links_who ON discord_links (discord, id)`,
+  `CREATE INDEX IF NOT EXISTS discord_links_state ON discord_links (state, id)`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',

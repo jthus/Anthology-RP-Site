@@ -1,7 +1,8 @@
 import { json, fail, requireUser, shape } from '../../../lib/server.js';
 
 const OPEN = "c.status NOT IN ('retired', 'dead')";
-const NAMES = `SELECT c.*, p.name AS owner_name, r.name AS reviewer_name, e.name AS ender_name FROM characters c
+const NAMES = `SELECT c.*, p.name AS owner_name, r.name AS reviewer_name, e.name AS ender_name,
+  (SELECT tag FROM discord_links WHERE steamid = c.steamid AND state = 'yes') AS owner_discord FROM characters c
   LEFT JOIN players p ON p.steamid = c.steamid LEFT JOIN players r ON r.steamid = c.reviewed_by LEFT JOIN players e ON e.steamid = c.ended_by`;
 
 // Staff: characters, newest first, filtered by status. "retire" lists open retirement requests;

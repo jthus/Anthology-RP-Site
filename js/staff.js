@@ -344,7 +344,7 @@ function sheetPanel() {
     : [tag('Draft'), 'Not sent to staff yet']
   // Names follow a rule newer than some sheets: a hero already approved, retired or dead keeps the name they have.
   const problems = cs.issues.filter(i => (i.lvl === 'err' || i.lvl === 'todo') && !((i.key === 'name' || i.key === 'parked') && ['approved', 'retired', 'dead'].includes(s)))
-  const who = [d.id.hero && d.id.name ? d.id.name : '', 'played by ' + (isMine(f) ? 'you' : ownerName(c))].filter(Boolean).join(' · ')
+  const who = [d.id.hero && d.id.name ? d.id.name : '', 'played by ' + (isMine(f) ? 'you' : ownerName(c)), c.owner && c.owner.discord ? 'Discord @' + c.owner.discord : ''].filter(Boolean).join(' · ')
   const gr = s === 'approved' ? growth[f.id] : null
   if (s === 'approved' && !gr) loadGrowth(f.id)
   // A change to an approved sheet takes the panel over; the sheet itself is a click away.

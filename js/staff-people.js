@@ -9,6 +9,7 @@ const ENDINGS = ['stopped', 'lost', 'left', 'duel', 'stepped', 'preyed', 'all'] 
 let room = null                              // the list and the panel, while the tab is open
 let all = null, left = 0, find = '', err = ''            // everybody, how many older fights and rolls are still to be read, the search
 let id = '', one = null, show = '', oneErr = ''          // who's open, and the kind the list is narrowed to
+let links = null, sure = 0, linkErr = '', nums = null       // whose Discord is whose (#people/discord), and the one about to be unlinked
 let ask = null, busy = false                 // the one being crossed out: {id, why, all, err}
 let turn = 0, readT                          // only the newest question about a person counts
 
@@ -32,7 +33,7 @@ function loadAll() {
   return get('').then(r => {
     if (!gate(r) || !room) return
     if (!r.ok) { err = r.data.error || OFFLINE; return paintList() }
-    err = ''; all = r.data.people; left = r.data.left
+    err = ''; all = r.data.people; left = r.data.left; nums = r.data.discord
     // Whoever is open is brought up to date too. Somebody reading further down, or writing why, isn't disturbed.
     if (!id && all.length) open(all[0].id); else if (!ask && (!one || one.pages === 1 || oneErr)) loadOne()
     paintList()
@@ -40,7 +41,15 @@ function loadAll() {
     clearTimeout(readT); if (left) readT = setTimeout(() => room && loadAll(), 400)
   }).catch(() => { err = OFFLINE; paintList() })
 }
+function loadLinks() {
+  return api('GET', '/api/staff/discord').then(r => {
+    if (!gate(r) || !room) return
+    if (r.ok) { links = r.data.links; linkErr = '' } else linkErr = r.data.error || OFFLINE
+    paintMain()
+  }).catch(() => { linkErr = OFFLINE; paintMain() })
+}
 function loadOne(more) {
+  if (id === 'discord') return loadLinks()
   if (!id) return
   const mine = ++turn, pages = more ? ++one.pages : 1
   return get('?' + new URLSearchParams({ id, ...(show ? { show } : {}), ...(more ? { from: one.next } : {}) })).then(r => {
@@ -53,7 +62,7 @@ function loadOne(more) {
 }
 function open(x) {
   if (x === id && one) return
-  id = x; one = null; show = ''; ask = null; oneErr = ''
+  id = x; one = null; show = ''; ask = null; oneErr = ''; sure = 0; turn++
   if (location.hash !== '#people/' + id) address('people/' + id)
   if (room) { room.main.scrollTop = 0; paintList(); paintMain() }
   loadOne()
@@ -75,23 +84,37 @@ function paintList() {
   if (!room) return
   put($('.pl-older'), left ? 'Reading older fights: ' + left + ' to go' : '')
   if (!all) return put($('.pl-all'), '<p class=sd-wait>' + esc(err || 'Loading…') + '</p>')
-  const f = find.trim().toLowerCase(), hit = all.filter(x => (x.name + ' ' + (x.owner || '')).toLowerCase().includes(f)), part = (title, l, last) => l.length || !f ? grp(title, l.length, last) + l.map(line).join('') : ''
-  put($('.pl-all'), (err ? '<p class=sd-wait>' + esc(err) + '</p>' : '') + (hit.length || !f ? part('In play', hit.filter(x => !past(x))) + part('Past characters', hit.filter(past), true) : '<p class=sd-wait>Nobody by that name</p>'))
+  const f = find.trim().toLowerCase(), hit = all.filter(x => (x.name + ' ' + (x.owner || '') + ' ' + (x.discord ? '@' + x.discord : '')).toLowerCase().includes(f)), part = (title, l, last) => l.length || !f ? grp(title, l.length, last) + l.map(line).join('') : ''
+  put($('.pl-all'), (err ? '<p class=sd-wait>' + esc(err) + '</p>' : '') + (f ? '' : discordRow()) + (hit.length || !f ? part('In play', hit.filter(x => !past(x))) + part('Past characters', hit.filter(past), true) : '<p class=sd-wait>Nobody by that name</p>'))
 }
+const discordRow = () => row('#people/discord', id === 'discord', 'Discord links', esc(nums ? nums.yes + ' linked · ' + nums.asked + ' waiting' : 'Whose Discord is whose'), nums && nums.no ? tag(nums.no + ' said no', 'y') : '')
 const line = x => row('#people/' + x.id, x.id === id, x.name || 'Unnamed', esc(owner(x) + ' · ' + (x.last ? 'last ' + day(x.last) : 'nothing yet')), x.status === 'dead' ? tag('Dead', 'r') : x.status === 'retired' ? tag('Retired') : '')
 
 /* ---------- one person ---------- */
 function paintMain() {
   if (!room) return
   const m = room.main, p = one && one.person
+  if (id === 'discord') return paintLinks(m)
   if (!one) { m._on = ''; return put(m, oneErr ? '<p class=sd-wait>' + esc(oneErr) + '</p>' : id || !all ? '<p class=sd-wait>Loading…</p>' : '<div class=sd-empty><h2>Nobody yet</h2><p>Once a character is approved, everything they do is listed here.</p></div>') }
   if (m._on !== id) { m._on = id; m._was = null; m.innerHTML = '<div class=pl-head></div><div class=pl-split><div class=pl-time></div><aside class=pl-side aria-label="So far"></aside></div>' }
-  put($('.pl-head'), '<div class=sd-kicker><span>Played by ' + esc(owner(p)) + '</span>' + (p.status === 'dead' ? tag('Dead', 'r') : p.status === 'retired' ? tag('Retired') : '') + '</div><div class=pl-title><h2>' + esc(p.name || 'Unnamed') + '</h2><a href="#sheets/' + esc(p.id) + '">Read their sheet &rarr;</a></div>')
+  put($('.pl-head'), '<div class=sd-kicker><span>Played by ' + esc(owner(p) + (p.discord ? ' · Discord @' + p.discord : '')) + '</span>' + (p.status === 'dead' ? tag('Dead', 'r') : p.status === 'retired' ? tag('Retired') : '') + '</div><div class=pl-title><h2>' + esc(p.name || 'Unnamed') + '</h2><a href="#sheets/' + esc(p.id) + '">Read their sheet &rarr;</a></div>')
   // (What somebody is typing stays, and so does the place they're typing at.)
   const t = document.activeElement, at = t && t.matches('.pl-why') ? t.selectionStart : null
   put($('.pl-side'), side()); put($('.pl-time'), (oneErr ? '<div class=ferr>' + esc(oneErr) + '</div>' : '') + timeline())
   const i = $('.pl-why'); if (i && i.value !== ask.why) i.value = ask.why
   if (i && at !== null && document.activeElement !== i) { i.focus({ preventScroll: true }); i.setSelectionRange(at, at) }
+}
+// Whose Discord is whose: said No first, since those may need a look, then the ones that wait, then everybody linked.
+function paintLinks(m) {
+  m._on = ''
+  const f = s => links.filter(x => x.state === s), name = x => x.name === x.tag ? '@' + x.tag : x.name + ' (@' + x.tag + ')'
+  const said = { yes: 'Linked', asked: 'Asked', no: 'Said no' }
+  const li = x => '<li><p><b>' + esc(name(x)) + '</b><small>' + esc([x.steam ? 'Steam ' + x.steam : '', x.sid, x.plays ? 'plays ' + x.plays : ''].filter(Boolean).join(' · ')) + '</small></p><span>' + esc(said[x.state] + ' ' + day(x.at).replace(/^[TY]/, c => c.toLowerCase()) + (x.noes > 1 ? ', ' + x.noes + ' times No' : '')) + '</span>' +
+    (x.state === 'no' ? '' : sure === x.id ? '<span class=pl-sure>' + link(x.state === 'yes' ? 'Yes, unlink' : 'Yes, drop it', 'unlink', x.id) + link('Never mind', 'keep', x.id) + '</span>' : link(x.state === 'yes' ? 'Unlink' : 'Drop it', 'sure', x.id)) + '</li>'
+  const part = (title, about, l) => l.length ? '<section><h3>' + title + ' <b>' + l.length + '</b></h3><p>' + about + '</p><ul>' + l.map(li).join('') + '</ul></section>' : ''
+  put(m, '<div class=sd-kicker><span>Only staff can see this</span></div><div class=pl-title><h2>Discord links</h2></div>' + (linkErr ? '<div class=ferr>' + esc(linkErr) + '</div>' : '') +
+    (!links ? linkErr ? '' : '<p class=sd-wait>Loading…</p>' : '<div class=pl-links>' + (links.length ? part('Said no', 'Asked in the game, they said this Discord isn’t theirs. It can be a slip, and they can try again.', f('no')) +
+      part('Waiting', 'They gave this Steam ID on Discord. The game asks the next time that account joins.', f('asked')) + part('Linked', 'They pressed Yes in the game.', f('yes')) : '<p class=pl-none>Nobody yet. People press “Link my Steam” on Discord, and the game asks them if that Discord is theirs.</p>') + '</div>'))
 }
 function side() {
   const c = one.counts, item = (key, label, n) => '<button type=button data-pl=show data-id="' + key + '" aria-pressed=' + (show === key) + '><span>' + esc(label) + '</span><b>' + n + '</b></button>'
@@ -123,6 +146,13 @@ function deed(d, time) {
 
 /* ---------- pressing things ---------- */
 const PRESS = {
+  sure: x => { sure = Number(x); paintMain(); $('[data-pl=keep]')?.focus({ preventScroll: true }) },
+  keep: x => { sure = 0; paintMain(); $('[data-pl=sure][data-id="' + x + '"]')?.focus({ preventScroll: true }) },
+  unlink: x => api('POST', '/api/staff/discord', { do: 'unlink', id: Number(x) }).then(r => {
+    if (!gate(r)) return
+    sure = 0; if (r.ok) { links = r.data.links; linkErr = '' } else linkErr = r.data.error || OFFLINE
+    paintMain(); loadAll()
+  }).catch(() => { linkErr = OFFLINE; paintMain() }),
   show: x => { show = x; ask = null; return loadOne() },
   more: () => loadOne(true),
   ask: x => { ask = { id: Number(x), why: '', all: false, err: '' }; paintMain(); $('.pl-why')?.focus({ preventScroll: true }) },

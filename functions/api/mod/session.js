@@ -1,4 +1,5 @@
 import { json, fail, makeToken, needSecret, sameText, upsertPlayer, player, STEAMID } from '../../../lib/server.js';
+import { questionFor } from '../../../lib/discord.js';
 
 // The game server vouches for a player and gets a short session for them (see the mod guide).
 export async function onRequestPost({ request, env }) {
@@ -12,5 +13,6 @@ export async function onRequestPost({ request, env }) {
   const p = await player(env, sid), o = await env.DB.prepare('SELECT off_at FROM players WHERE steamid = ?').bind(sid).first();
   // off: staff took this account off the server, so the game shouldn't let them in (see off.js for the whole list).
   // owner: the site's owner, the only one who gets the staff list and "Who did what" (functions/api/staff/team.js and log.js).
-  return json({ token, expires: exp, steamid: sid, staff: p.staff, owner: !!p.owner, off: !!(o && o.off_at) });
+  // discord: {id, name, tag} when somebody on Discord gave this Steam ID, so the game asks "Is this your Discord?" (see discord.js), or null.
+  return json({ token, expires: exp, steamid: sid, staff: p.staff, owner: !!p.owner, off: !!(o && o.off_at), discord: await questionFor(env, sid) });
 }
