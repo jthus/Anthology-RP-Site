@@ -16,9 +16,12 @@ var can = function (t) { return window.MediaSource && MediaSource.isTypeSupporte
 var plays = 'H.264 ' + can('video/mp4; codecs="avc1.42E01E"') + ', VP9 ' + can('video/webm; codecs="vp9"') + ', AV1 ' + can('video/mp4; codecs="av01.0.05M.08"') + ', AAC ' + can('audio/mp4; codecs="mp4a.40.2"') + ', Opus ' + can('audio/webm; codecs="opus"');
 var chrome_ = (/Chrom\w*\/[\d.]+/.exec(navigator.userAgent) || ['not Chrome'])[0];
 function due() { return at ? (Date.now() - at) / 1000 : null; }
+// YouTube picks the quality by how big the player is, so a small page is what keeps it low.
+var LINES = { tiny: '144p', small: '240p', medium: '360p', large: '480p', hd720: '720p', hd1080: '1080p', hd1440: '1440p', hd2160: '4K' };
+function size() { var b = document.getElementById('tv'), z = player && player.getPlaybackQuality ? player.getPlaybackQuality() : ''; return b.clientWidth + '×' + b.clientHeight + ', ' + (LINES[z] || z || 'no quality yet'); }
 function tell() {
   var here = player && player.getCurrentTime ? player.getCurrentTime() : 0, d = due();
-  say.textContent = (error || state) + ' · at ' + here.toFixed(1) + ' s' + (d === null ? '' : ', should be ' + d.toFixed(1) + ' s') + (first ? ' · first picture after ' + (first / 1000).toFixed(1) + ' s' : '') + ' · jumps ' + jumps + '\n' + chrome_ + ' · ' + plays;
+  say.textContent = (error || state) + ' · at ' + here.toFixed(1) + ' s' + (d === null ? '' : ', should be ' + d.toFixed(1) + ' s') + (first ? ' · first picture after ' + (first / 1000).toFixed(1) + ' s' : '') + ' · ' + size() + ' · jumps ' + jumps + '\n' + chrome_ + ' · ' + plays;
   document.title = 'TV test: ' + (error || state);
 }
 // Back to the right place when it's off by more than a second and a half. Not in the first seconds, and not after the end.
