@@ -4,7 +4,8 @@ import { linesOf } from '../../../../lib/phone.js';
 
 // The phone in the game. GET ?steamid=...&screen=feed reads one screen; POST {"steamid", "do", ..., "show": {"screen"}}
 // makes one tap and answers with the screen after it. ?fmt=lines answers in plain lines (see lib/phone.js), anything else
-// is JSON. The game server only, with the mod key: there is no way to a phone from the website.
+// is JSON. murmur=1 (in a POST: inside "show") says the game has the screens for accounts on Murmur (lib/murmur-db.js).
+// The game server only, with the mod key: there is no way to a phone from the website.
 
 function answer(fmt, v) {
   const { status = 200, ...rest } = v, code = v.error && !v.screen ? status : 200;

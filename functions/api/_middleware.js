@@ -63,6 +63,12 @@ const SCHEMA = [
   `CREATE UNIQUE INDEX IF NOT EXISTS phones_number ON phones (number)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS phones_handle ON phones (handle)`,
   `CREATE INDEX IF NOT EXISTS phones_steam ON phones (steamid)`,
+  // An account on Murmur (lib/murmur-db.js): one for each character, with an id of its own ("m:...") that is `who` on everything it does there.
+  // name is the username, and empty until they've picked one. Every username anybody ever had stays in murmur_names.
+  `CREATE TABLE IF NOT EXISTS murmur_accounts (id TEXT PRIMARY KEY, char_id TEXT NOT NULL, steamid TEXT NOT NULL, name TEXT, bio TEXT, accepted_at INTEGER NOT NULL, made_at INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS murmur_accounts_char ON murmur_accounts (char_id)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS murmur_accounts_name ON murmur_accounts (name) WHERE name IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS murmur_names (name TEXT PRIMARY KEY, account TEXT NOT NULL, at INTEGER NOT NULL)`,
   // Murmur: posts, replies (parent) and City Wire stories (head). steamid: the account behind it, no-name posts included.
   // at can be a little ahead: the city's replies to a story are written with it and show once their time comes.
   // likes and reposts are counted off phone_marks at each tap. pop: likes the city ends up giving it. held: the staff word that stopped it, until staff have read it.

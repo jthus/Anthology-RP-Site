@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
   const r = await staffView(env, u.s.sid, Object.fromEntries(new URL(request.url).searchParams), Date.now());
   return r.error ? fail(r.status, r.error) : json(r);
 }
-// {do, ...}: remove, restore, why, leave or reopen one thing ({kind, id}); wipe, undo, hush, off or bio for one account ({sid});
+// {do, ...}: remove, restore, why, leave or reopen one thing ({kind, id}); wipe, undo, hush, off, bio or username (with a name) for one account ({sid});
 // title takes the name off a group ({chat}); word adds to the word list or takes off it.
 export async function onRequestPost({ request, env }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;

@@ -173,7 +173,7 @@ const whys = x => x.gone && asked[refOf(x)] ? '<div class=sp-why><b>Why?</b>' + 
 function postRow(x, mark) {
   const all = (x.head ? '<b class=sp-headline>' + esc(x.head) + '</b>' : '') + '<span class=sp-words>' + esc(x.text) + '</span>'
   const what = x.gone ? '<span class=sp-gone>Staff removed this ' + x.kind + '.' + readIt(x) + '</span>' + (seen[refOf(x)] ? all : '') : cover(x) ? covered(x) : all + (x.deleted ? '<span class=sp-gone>They deleted this ' + x.kind + ' themselves.</span>' : x.held ? '<span class=sp-gone>' + HELD + '</span>' : '')
-  return '<div class="sp-row' + (x.hot ? ' hot' : '') + (mark ? ' mark' : '') + '"><div class="sp-app' + (x.kind === 'reply' ? ' re' : '') + '">' + face(x, 42, x.anon) + '<div class=grow><div class=sp-by><b>' + (x.anon ? 'No name' : esc(x.name)) + '</b>' + (x.ok ? TICK : '') + '<span>' + esc([x.anon ? '' : x.handle && '@' + x.handle, when(x.at), x.place].filter(Boolean).join(' · ')) + '</span></div>' + what + '</div></div>' + rail(x) + '</div>' + whys(x)
+  return '<div class="sp-row' + (x.hot ? ' hot' : '') + (mark ? ' mark' : '') + '"><div class="sp-app' + (x.kind === 'reply' ? ' re' : '') + '">' + face({ ...x, ...x.shown }, 42, x.anon) + '<div class=grow><div class=sp-by><b>' + (x.anon ? 'No name' : esc(x.shown ? x.handle : x.name)) + '</b>' + (x.ok ? TICK : '') + '<span>' + esc([x.anon || x.shown ? '' : x.handle && '@' + x.handle, when(x.at), x.place].filter(Boolean).join(' · ')) + '</span></div>' + what + '</div></div>' + rail(x) + '</div>' + whys(x)
 }
 function textRow(x, mine, mark) {
   const what = x.gone ? '<div class=sp-say><p class="sp-bub gone">Staff removed this text.' + readIt(x) + '</p>' + (seen[refOf(x)] ? '<p class=sp-bub>' + esc(x.text) + '</p>' : '') + '</div>' : cover(x) ? '<div class="sp-bub dark">' + covered(x) + '</div>' : '<div class=sp-say><p class=sp-bub>' + esc(x.text) + '</p>' + (x.lost ? '<span>This never reached them.</span>' : x.held ? '<span>' + HELD + '</span>' : '') + '</div>'
@@ -248,6 +248,8 @@ function paintWho() {
   put(w, '<div class=sp-id>' + face({ ...p, who: p.city ? p.key : p.who }, 84) + '<span class=grow><b>' + esc(p.name) + '</b>' + (p.city ? '' : '<small>' + esc(p.steam || 'No Steam name') + '<br>' + esc(p.sid) + '</small>') + '</span></div>' +
     (p.off ? '<p class=sp-flag>Off the server</p>' : p.hush ? '<p class=sp-flag>Can’t post or text</p>' : p.ended ? '<p class="sp-flag quiet">' + p.ended + '</p>' : '') +
     (p.city ? '<p class=sp-say2>Nobody plays them. The server writes everything they say.</p>' : '') +
+    (!p.user ? '' : sure === 'user' ? '<form class=sp-user><label>Another username for ' + esc(p.name) + '<input maxlength=20 autocomplete=off autocapitalize=none spellcheck=false value="' + esc(p.user) + '"></label><p>Their posts stay, and show the new one. Nobody can ever take the old one again.</p><p class=sp-err role=alert hidden></p><div><button type=submit class=yes>Give them this one</button><button type=button data-p=nosure>Never mind</button></div></form>'
+      : '<div class=sp-bio><span>On Murmur they’re <b>@' + esc(p.user) + '</b></span><button type=button class=quiet data-p=user>Change</button></div>') +
     (p.bio ? '<div class=sp-bio><span>' + esc(p.bio) + '</span><button type=button data-p=bio>Remove</button></div>' : '') +
     (p.before && p.before.length ? '<p class=sp-say2>Played before: ' + esc(p.before.join(', ')) + '</p>' : '') +
     '<div class=sp-nums>' + [[p.posts, 'posts and replies'], [p.texts, 'texts'], [p.reported, 'reported'], [p.removed, 'removed']].filter((n, i) => !p.city || i === 0 || i === 3).map(n => '<div><b>' + n[0].toLocaleString('en-US') + '</b><span>' + n[1] + '</span></div>').join('') + '</div>' +
@@ -329,6 +331,7 @@ const PRESS = {
   hush: () => { const p = person, on = !p.hush; return act('hush', { sid: p.sid, on }).then(() => { loadPerson(); if (view === 'feed') loadFeed(); say(p.name + (on ? ' can’t post or text now.' : ' can post and text again.')) }).catch(failed) },
   wipe: () => { sure = 'wipe'; paintWho(); nowOff() },
   off: () => { const p = person; if (!p.off) { sure = 'off'; paintWho(); return nowOff() } return act('off', { sid: p.sid, on: false }).then(() => { loadPerson(); LOAD[view](); say(p.name + ' can join again.') }).catch(failed) },
+  user: () => { sure = 'user'; paintWho(); const i = $('.sp-user input'); if (i) { i.focus(); i.select() } },
   nosure: () => { sure = ''; paintWho() },
   sure: () => {
     const p = person, what = sure, all = () => { loadPerson(); LOAD[view](); rechat() }
@@ -350,6 +353,11 @@ document.addEventListener('input', e => {
   clearTimeout(typeT); typeT = setTimeout(() => search(e.target.value), 700)
 })
 document.addEventListener('keydown', e => { if (room && e.key === 'Enter' && e.target.matches('.sp-find input')) { clearTimeout(typeT); search(e.target.value) } if (room && e.key === 'Escape' && sure) PRESS.nosure() })
+document.addEventListener('submit', e => {
+  if (!room || !e.target.matches('.sp-user')) return
+  e.preventDefault(); const p = person, name = e.target.querySelector('input').value.trim(), bad = e.target.querySelector('.sp-err')
+  act('username', { sid: p.sid, name }).then(r => { sure = ''; loadPerson(); if (view === 'feed') loadFeed(); say(p.name + ' is @' + r.name + ' on Murmur now.') }).catch(x => { if (!x.quiet) { bad.textContent = x.text; bad.hidden = false } })
+})
 document.addEventListener('submit', e => {
   if (!room || !e.target.matches('.sp-add')) return
   e.preventDefault(); const i = e.target.querySelector('input'), w = i.value.trim(); if (!w) return
