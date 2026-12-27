@@ -1,6 +1,14 @@
 import { json, session, player, needSecret } from '../../lib/server.js';
+import { testSite } from '../../lib/battle-db.js';
+
+// Once, on the preview: Test Flint gets the sheet back that was put aside for the sheet creator's test. The test's own draft is retired.
+const putBack = env => { const who = '76561190000000903', at = Date.now(), aside = "end_note LIKE 'Put aside for a test, was %'"; return env.DB.batch([
+  env.DB.prepare("UPDATE characters SET status = 'retired', ended_at = ?2, end_note = 'From trying the sheet creator' WHERE steamid = ?1 AND status = 'draft' AND EXISTS (SELECT 1 FROM characters x WHERE x.steamid = ?1 AND x." + aside + ")").bind(who, at),
+  env.DB.prepare("UPDATE characters SET status = substr(end_note, 27), ended_at = NULL, end_note = NULL WHERE steamid = ? AND status = 'retired' AND " + aside).bind(who)
+]); };
 
 export async function onRequestGet({ request, env }) {
+  if (testSite(request)) await putBack(env);
   if (needSecret(env)) return json({ signedIn: false, available: false });
   const s = await session(request, env);
   if (!s) return json({ signedIn: false, available: true });
