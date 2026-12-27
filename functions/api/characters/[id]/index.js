@@ -1,5 +1,6 @@
 import { json, fail, requireUser, body, loadChar, shape, withServerFacts, check, charName, SHEET, MAX_BYTES, isEnded, endedMessage, deletable } from '../../../../lib/server.js';
 import { rulesFor } from '../../../../lib/gear.js';
+import { missing } from '../../../../lib/things-db.js';
 
 // Read one character: its owner and staff can.
 export async function onRequestGet({ request, env, params }) {
@@ -25,6 +26,7 @@ export async function onRequestPut({ request, env, params }) {
   SHEET.cleanNames(data.id);
   const text = JSON.stringify(data);
   if (text.length > MAX_BYTES) return fail(413, 'That character is too big to save. Try a smaller picture.');
+  const gone = await missing(env, row, data); if (gone) return fail(409, gone);
   const c = check(data, await rulesFor(env)), now = Date.now();
   const status = row.status === 'submitted' ? 'draft' : row.status;
   await env.DB.prepare(

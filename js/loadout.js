@@ -112,7 +112,7 @@ function meter() {
 function when(ms) { return ms ? new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '' }
 function row(o, acts, hot) {
   const t = o.taken
-  const sub = t ? first(o.d) + ' · ' + o.ep + ' EP · taken ' + when(t.at) + (t.note ? ': ' + t.note : '') : o.d + ' · ' + o.ep + ' EP'
+  const sub = t ? first(o.d) + ' · ' + o.ep + ' EP · taken ' + when(t.at) + (t.note ? ': ' + t.note : '') : o.d + ' · ' + o.ep + ' EP' + (o.where === 'pocket' ? ' · in ' + (L.mine ? 'your' : 'their') + ' pockets' : '')
   return '<div class="lo-row' + (hot ? ' hot' : '') + (t ? ' gone' : '') + '">' + ico(o) + '<div><b>' + esc(o.name) + '</b><small>' + esc(sub) + '</small></div><div class=lo-acts>' + acts + '</div></div>'
 }
 const takenTag = '<span class=lo-tag>Taken</span>'

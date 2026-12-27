@@ -1,4 +1,6 @@
 import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, switchedOn, grabsOf, testSite, mergePos, wallsOf, context, sweepStale } from '../../../../lib/battle-db.js';
+import { rulesFor } from '../../../../lib/gear.js';
+import { heroesSql } from '../../../../lib/things-db.js';
 
 // The game server starts a fight itself: a crime it made up ("game"), a PvP challenge both players accepted ("pvp"), or a scene in
 // the street that turned into one ("street").
@@ -56,14 +58,15 @@ export async function onRequestPost({ request, env }) {
   await sweepStale(env);
 
   // Players: each needs an approved character and can't already be in a fight.
-  const actors = [], skipped = [], seen = new Set();
+  const actors = [], skipped = [], seen = new Set(), rules = await rulesFor(env), ids = people.map(p => p.sid).filter(s => STEAMID.test(s));
+  const [heroes, things] = ids.length ? (await env.DB.batch(heroesSql(env, ids))).map(r => r.results) : [[], []];
   let pos = {};
   for (const p of people) {
     if (!STEAMID.test(p.sid)) { skipped.push({ steamid: p.sid, reason: 'Not a SteamID64.' }); continue; }
     if (seen.has(p.sid)) continue;
     seen.add(p.sid);
     if (await activeFightOf(env, p.sid)) { skipped.push({ steamid: p.sid, reason: 'Already in a fight.' }); continue; }
-    const pa = await playerActor(env, p.sid, { on: p.on });
+    const pa = await playerActor(env, p.sid, { on: p.on, rules, row: heroes.find(r => r.steamid === p.sid), things });
     if (pa.error) { skipped.push({ steamid: p.sid, reason: pa.error }); continue; }
     actors.push(pa.actor);
     if (p.pos) pos[p.sid] = p.pos;

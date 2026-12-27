@@ -1,5 +1,6 @@
 import { json, fail, requireUser, loadChar, body, withServerFacts, check, charName, isEnded, endedMessage, otherActive, TWO_OPEN, MAX_BYTES, SHEET, die } from '../../../../../lib/server.js';
 import { rulesFor } from '../../../../../lib/gear.js';
+import { missing } from '../../../../../lib/things-db.js';
 import { BUILDER } from '../../../../../lib/builder.js';
 
 // The game's character creator. GET .../builder/{step} reads one step, worked out; POST .../builder/act makes one click
@@ -84,6 +85,7 @@ export async function onRequestPost({ request, env, params }) {
 
   // Save it the way the website's save does.
   data = withServerFacts(row, data);
+  const gone = await missing(env, row, data); if (gone) return unchanged(gone);
   SHEET.cleanNames(data.id);
   const text = JSON.stringify(data);
   if (text.length > MAX_BYTES) return unchanged('That’s too much to save.');

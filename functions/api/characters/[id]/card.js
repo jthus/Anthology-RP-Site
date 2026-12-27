@@ -1,5 +1,6 @@
 import { json, fail, requireUser, loadChar, withServerFacts, SHEET, isEnded, charName } from '../../../../lib/server.js';
-import { rulesFor, loadoutOf, wearing } from '../../../../lib/gear.js';
+import { rulesFor } from '../../../../lib/gear.js';
+import { loadoutFor, dressed, limited } from '../../../../lib/things-db.js';
 import { heldBy } from '../../../../lib/grow-db.js';
 import { B, activeFightOf, injuryNow } from '../../../../lib/battle-db.js';
 
@@ -14,8 +15,8 @@ export async function onRequestGet({ request, env, params }) {
 
   const rules = await rulesFor(env);
   const sheet = withServerFacts(row, JSON.parse(row.data || '{}'));
-  const lo = loadoutOf(row, sheet, rules.gear);
-  const c = SHEET.compute(wearing(sheet, rules.gear, lo.carried), rules);   // only carried gear counts, as in a fight
+  const lo = await loadoutFor(env, row, sheet, rules.gear), worn = dressed(sheet, rules, lo, lo.carried);
+  const c = limited(SHEET.compute(worn.data, worn.rules), lo);   // only carried gear counts, as in a fight
   const all = SHEET.compute(sheet, rules);                                   // points are for everything they own
 
   const attackLine = a => a.name + ', ' + (a.eff || 'Damage') + ' ' + a.effRank + ', ' + (a.noRoll ? 'no roll to hit' : signed(a.bonus) + ' to hit') +

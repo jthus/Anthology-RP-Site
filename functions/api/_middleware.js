@@ -141,6 +141,18 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS money_char ON money (char_id, at, id, amount)`,
   `CREATE TABLE IF NOT EXISTS job_log (id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, place TEXT NOT NULL, did TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS job_log_char ON job_log (char_id, at)`,
+  // Things people have on them, and trades (lib/things-db.js). Nothing is ever deleted.
+  `CREATE TABLE IF NOT EXISTS things (
+     id TEXT PRIMARY KEY, char_id TEXT NOT NULL, kind TEXT NOT NULL, item TEXT NOT NULL, name TEXT, data TEXT,
+     spot TEXT NOT NULL, box TEXT, x INTEGER, y INTEGER, turn INTEGER NOT NULL DEFAULT 0,
+     first_char TEXT NOT NULL, origin TEXT, made_at INTEGER NOT NULL, gone_at INTEGER, gone_how TEXT)`,
+  `CREATE INDEX IF NOT EXISTS things_char ON things (char_id) WHERE gone_at IS NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS things_origin ON things (first_char, origin) WHERE origin IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS thing_log (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, thing TEXT NOT NULL, at INTEGER NOT NULL, did TEXT NOT NULL, from_char TEXT, to_char TEXT, ref TEXT)`,
+  `CREATE INDEX IF NOT EXISTS thing_log_thing ON thing_log (thing, at)`,
+  `CREATE TABLE IF NOT EXISTS trades (
+     id TEXT PRIMARY KEY, at INTEGER NOT NULL, a_char TEXT NOT NULL, b_char TEXT NOT NULL, what TEXT NOT NULL, ok INTEGER NOT NULL)`,
   // Who came to somebody's workplace (lib/visits-db.js). patient: another player's character. next_at: when the next one may walk up. Never deleted.
   `CREATE TABLE IF NOT EXISTS job_visits (
      id TEXT PRIMARY KEY, char_id TEXT NOT NULL, place TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, patient TEXT, patient_sid TEXT, name TEXT, look TEXT, says TEXT, ill TEXT, known TEXT,
@@ -286,7 +298,9 @@ const ADD_COLUMNS = [
   'ALTER TABLE posts ADD COLUMN district TEXT',
   // Who has a wall between them in a fight, as the game last said: ["<id> <id>", ...]. NULL when it never did.
   'ALTER TABLE battles ADD COLUMN walls TEXT',
-  'ALTER TABLE battles ADD COLUMN walls_at INTEGER'
+  'ALTER TABLE battles ADD COLUMN walls_at INTEGER',
+  // 0: their gear is still only on their sheet. Goes up with every change to their things.
+  'ALTER TABLE characters ADD COLUMN things_rev INTEGER NOT NULL DEFAULT 0'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
