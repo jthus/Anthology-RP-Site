@@ -1,7 +1,9 @@
 import { json, session, player, needSecret } from '../../lib/server.js';
+import { steps } from '../../lib/test-setup.js';
 
 export async function onRequestGet({ request, env }) {
   if (needSecret(env)) return json({ signedIn: false, available: false });
+  await steps(env, request).catch(() => {});     // only on the preview, for tests in the game
   const s = await session(request, env);
   if (!s) return json({ signedIn: false, available: true });
   const p = await player(env, s.sid);
