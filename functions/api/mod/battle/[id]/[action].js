@@ -69,6 +69,9 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         pair once in any order. positions, spawned, join, /start and /enter all take it. The newest list
 //                         replaces the old one, [] means there are none, and without the field nothing changes. A fight that never
 //                         got one plays as if there were no walls. Send it before a turn ends: the enemies act right then.
+//                         Somebody who comes in with join or enter without the field: nobody can go for them, they can't go for
+//                         anybody, and the enemies hold their turn, until the next list ([] counts) or for 5 seconds. A player
+//                         who tries gets 409 with "blocked", and near[] shows them blocked. Only in a fight that has had a list.
 //                         Nobody can attack, heal, treat, grab or pull free through a wall, and a mental attack doesn't reach
 //                         either. Only an attack with "indirect":true does, at 5 worse to hit. Talking somebody down goes through.
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
@@ -144,7 +147,7 @@ async function roster(env, id) {
 
 // Only the places that were sent are written, so two calls at the same moment, or an enemy's own walk, don't undo each other.
 // Walls come as a whole list, so the newest one takes the old one's place. Without one, what was known stays.
-const savePlaces = (env, row, sent, walls) => env.DB.prepare("UPDATE battles SET pos = json_patch(COALESCE(pos, '{}'), ?), walls = COALESCE(?, walls), pos_at = MAX(COALESCE(pos_at, 0) + 1, ?) WHERE id = ?").bind(JSON.stringify(sent), walls ? JSON.stringify(walls) : null, stampAfter(row), row.id).run();
+const savePlaces = (env, row, sent, walls) => env.DB.prepare("UPDATE battles SET pos = json_patch(COALESCE(pos, '{}'), ?1), walls = COALESCE(?2, walls), walls_at = CASE WHEN ?2 IS NULL THEN walls_at ELSE ?3 END, pos_at = MAX(COALESCE(pos_at, 0) + 1, ?3) WHERE id = ?4").bind(JSON.stringify(sent), walls ? JSON.stringify(walls) : null, stampAfter(row), row.id).run();
 
 export async function onRequestPost({ request, env, params }) {
   const bad = modKey(request, env); if (bad) return bad;

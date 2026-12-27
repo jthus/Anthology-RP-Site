@@ -273,7 +273,8 @@ const ADD_COLUMNS = [
   // The part of town a story is from. place is the spot itself, or the part of town again when the spot has no name yet.
   'ALTER TABLE posts ADD COLUMN district TEXT',
   // Who has a wall between them in a fight, as the game last said: ["<id> <id>", ...]. NULL when it never did.
-  'ALTER TABLE battles ADD COLUMN walls TEXT'
+  'ALTER TABLE battles ADD COLUMN walls TEXT',
+  'ALTER TABLE battles ADD COLUMN walls_at INTEGER'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
