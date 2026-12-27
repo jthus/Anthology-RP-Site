@@ -35,16 +35,9 @@ const people = () => '<option value="">Pick a person</option>' + d.people.map(p 
 const part = (title, n, about, inside) => '<section><h3>' + title + (n === null ? '' : ' <b>' + n + '</b>') + '</h3>' + (about ? '<p>' + about + '</p>' : '') + inside + '</section>'
 const heard = (x, name) => !x ? 'Nothing from ' + name + ' yet.' : x.test ? name + '’s test message got here ' + small(x.at) + '.' : 'Last message from ' + name + ': ' + small(x.at) + '.'
 
-// Somebody forgot their code: what they say, and the payments nobody has yet. One that fits what they say is picked already.
-const cents = t => Math.round(Number(String(t).replace(/[^\d.]/g, '')) * 100), same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase()
-function claim(c, l) {
-  const fit = l.filter(g => g.cents === cents(c.amount) && same(g.name, c.name)), was = fit.length === 1 ? fit[0].id : ''
-  return '<li><p><b>' + esc(c.donor + (c.tag && c.tag !== c.donor ? ' (@' + c.tag + ')' : '') + ' forgot their code') + '</b><small>' + esc('They say: ' + c.amount + ' as “' + c.name + '”, ' + c.day) + '</small>' + (was ? '<small>One payment has that name and amount.</small>' : l.length ? '<small>No payment has exactly that name and amount.</small>' : '<small>There’s no payment without a person right now. If you find it on Ko-fi, add it by hand below.</small>') + '</p><span>' + esc(small(c.at)) + '</span>' + act('Close it', 'drop', c.id) +
-    (l.length ? '<form class=gf-row data-gf-form=claim data-id="' + esc(c.who) + '"><select class=gf-in name=gift data-was="' + was + '" aria-label="Which payment was theirs"><option value="">Pick a payment</option>' + l.map(g => '<option value="' + g.id + '"' + (g.id === was ? ' selected' : '') + '>' + esc((g.name || 'No name') + ', ' + sum(g) + ', ' + small(g.at)) + '</option>').join('') + '</select><button class="btn sm go">It’s theirs</button></form>' : '') + '</li>'
-}
 function sorting() {
-  const l = d.gifts.filter(g => !g.who && g.cents > g.off), n = l.length + d.loose.length + d.claims.length; if (!n) return ''
-  return part('To sort out', n, 'The site couldn’t tell whose these are. They don’t count for anybody until you say.', '<ul>' + d.claims.map(c => claim(c, l.filter(g => g.currency === 'USD'))).join('') +
+  const l = d.gifts.filter(g => !g.who && g.cents > g.off), n = l.length + d.loose.length; if (!n) return ''
+  return part('To sort out', n, 'The site couldn’t tell whose these are. They don’t count for anybody until you say. If somebody writes a ticket about one, ask for their receipt first and compare it with the payment on Ko-fi or PayPal.', '<ul>' +
     l.map(g => '<li><p><b>' + esc((g.name || 'No name') + ', ' + sum(g)) + '</b>' + (g.said ? '<small>' + esc('They wrote: ' + g.said) + '</small>' : '<small>No message</small>') + (g.currency === 'USD' ? '' : '<small>This one isn’t in dollars. Take it off, then add it by hand in dollars.</small>') + '</p><span>' + esc(small(g.at)) + '</span>' + off(g) +
       (g.currency === 'USD' ? '<form class=gf-row data-gf-form=match data-id="' + g.id + '"><select class=gf-in name=who aria-label="Who gave this">' + people() + '<option value=none>Not on Discord, use their Ko-fi name</option></select><button class="btn sm go">It’s theirs</button></form>' : '') + '</li>').join('') +
     d.loose.map(c => '<li><p><b>' + (c.kind === 'case' ? 'A dispute on PayPal' : c.kind === 'won' ? 'PayPal settled a dispute in your favor' : 'PayPal gave back ' + money(c.cents)) + '</b><small>' + (c.kind === 'case' ? 'Answer it on PayPal.' : 'Look it up on PayPal, then ' + (c.kind === 'won' ? 'put the payment back below if it was taken off.' : 'take the right payment off below.')) + '</small></p><span>' + esc(small(c.at)) + '</span>' + act('Done', 'sorted', c.id) + '</li>').join('') + '</ul>')
@@ -80,7 +73,6 @@ const PRESS = {
   back: x => send({ do: 'back', id: Number(x) }, 'Put back.'),
   nobody: x => send({ do: 'match', id: Number(x), who: '' }, 'It’s under To sort out now.'),
   sorted: x => send({ do: 'sorted', id: Number(x) }),
-  drop: x => send({ do: 'drop', id: Number(x) }, 'Closed. Smudge doesn’t tell them, so let them know yourself.'),
   hide: x => send({ do: 'list', who: x, on: false }), show: x => send({ do: 'list', who: x, on: true }),
   close: () => send({ do: 'page', url: '' }, 'Donations are closed.'),
   copy: x => { navigator.clipboard.writeText(d.addresses[x]).then(() => { said = 'Copied the address for ' + (x === 'kofi' ? 'Ko-fi.' : 'PayPal.') }, () => { said = 'Your browser didn’t let me copy it: ' + d.addresses[x] }).then(() => { const s = on() && on().querySelector('.gf-said'); if (s) s.textContent = said }) }
@@ -90,7 +82,6 @@ document.addEventListener('submit', e => {
   const f = on() && e.target.closest('[data-gf-form]'); if (!f) return
   e.preventDefault(); const v = Object.fromEntries(new FormData(f)), what = f.dataset.gfForm
   if (what === 'page') return send({ do: 'page', url: v.url }, v.url.trim() ? 'Donations are open.' : 'Donations are closed.')
-  if (what === 'claim') { if (v.gift) return send({ do: 'match', id: Number(v.gift), who: f.dataset.id }, 'Matched. Smudge lets them know.'); err = 'Pick a payment first.'; paint(on(), true); return focus('[data-gf-form=claim] select') }
   if (!v.who) { err = 'Pick a person first.'; paint(on(), true); return focus('[data-gf-form=' + what + '] select') }
   if (what === 'match') return send({ do: 'match', id: Number(f.dataset.id), who: v.who }, 'Matched.')
   // The same number goes with it if it has to be sent again, so it's added once.
