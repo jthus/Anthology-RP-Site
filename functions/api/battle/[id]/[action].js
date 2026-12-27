@@ -22,11 +22,17 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 //              In a fight between players it's the same for somebody the hero isn't against (near[].opponent false), most
 //              likely a friend who came in to help: 409 "You're not fighting <name>. Attack them anyway?". With
 //              "deliberate":true it goes ahead, and from then on the two of them are against each other.
+//              Somebody behind a wall can't be attacked: 409 with "blocked":[ids], and nothing is used up. The same goes for area
+//              with "center", heal, treat, wake and pull-free. near[].blocked and radar[].blocked say so beforehand, and toHit
+//              then only has the attacks that get around walls ("indirect":true).
 //   area       {"attack":"a2","center":"thug_1"} or {"at":[east_m,north_m]}; add "confirm":true to fire (without it you get a preview)
 //              A blast that catches bystanders and no enemy still standing is meant for them: the preview has
 //              "needs":"deliberate", and firing it takes "deliberate":true like an attack on one. With an enemy in it
 //              whoever else it catches is an accident. In a fight between players that goes by who the hero is against:
 //              a blast that catches only others asks the same question, and one that catches both makes no new enemies.
+//              Whoever has a wall between them and the middle isn't caught. With "center", or a blast around the hero, the site
+//              works that out from the list of walls. For a spot ("at") send "behind":[ids] with it, both times: whoever has a
+//              wall between them and that spot. The preview lists them in "walled".
 //              A blast is a ball, so height counts. For a spot higher or lower than the hero stands, send
 //              {"at":[east_m,north_m,up_m]} (up_m below zero is down); with two numbers it's centred at the hero's height.
 //   activate   {"power":"a3"} or {"power":"d0"}  switch on a power with Activation (a move action or the standard action,

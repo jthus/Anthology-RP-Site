@@ -1,4 +1,4 @@
-import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, switchedOn, grabsOf, testSite, mergePos, context, sweepStale } from '../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npcActor, playerActor, createBattle, activeFightOf, switchedOn, grabsOf, testSite, mergePos, wallsOf, context, sweepStale } from '../../../../lib/battle-db.js';
 
 // The game server starts a fight itself: a crime it made up ("game"), a PvP challenge both players accepted ("pvp"), or a scene in
 // the street that turned into one ("street").
@@ -82,6 +82,7 @@ export async function onRequestPost({ request, env }) {
     if (n.pos) pos[id] = n.pos;
   }
   pos = mergePos({}, pos);
+  const walls = wallsOf(b.blocked);
 
   const want = b.policy || {};
   const policy = source !== 'pvp'
@@ -95,8 +96,8 @@ export async function onRequestPost({ request, env }) {
   const st = B.newFight({
     id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64), by: source === 'pvp' && actors.some(a => a.id === first) ? first : null,
     name: String(b.name || (source === 'pvp' ? 'A fight' : street ? 'A fight in the street' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, targets, rerolls: b.rerolls === true
-  }, context(pos));
-  await createBattle(env, st, { scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });
+  }, context(pos, walls));
+  await createBattle(env, st, { walls, scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });
   return json({
     encounter: { id: st.id, status: st.status, round: st.round, source },
     actors: Object.values(st.actors).map(a => ({ id: a.id, kind: a.kind, name: a.name, group: a.group })),

@@ -474,6 +474,7 @@
       if (n === 'Selective' && !has('Area') && !/cone|burst|line|cloud|Area/i.test(range)) return 'This only does something along with Area.';
       if (n === 'Reach' && far) return 'This only helps a close attack.';
       if (n === 'Homing' && !far) return 'This only helps a ranged attack.';
+      if (n === 'Indirect') return far && !(/Perception/.test(range) || (/Ranged/.test(range) && has('Increased Range'))) ? '' : 'This only helps a ranged attack.';
     } else if (pw.n === 'Healing' && n === 'Increased Range') return '';
     else if (pw.n === 'Healing' && (n === 'Accurate' || n === 'Inaccurate')) return has('Increased Range') ? '' : 'This only matters along with Increased Range.';
     else if (MOD_ATTACK[n] && !(n === 'Impervious' && (TOUGH_POWERS[pw.n] || pw.n === 'Enhanced Trait'))) return 'Fights don’t apply this yet.';

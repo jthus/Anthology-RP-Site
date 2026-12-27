@@ -1,4 +1,4 @@
-import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, grabsOf, runBattle, loadBattle, comeIn, stillIn, activeFightOf, sweepStale, mergePos, changeMark, stampAfter, fightLog } from '../../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, grabsOf, runBattle, loadBattle, comeIn, stillIn, activeFightOf, sweepStale, mergePos, wallsOf, changeMark, stampAfter, fightLog } from '../../../../../lib/battle-db.js';
 
 // The game server's calls about one fight:
 //   GET  events?since=N   what happened since event N (play it out in the world). "rev" in the answer goes up
@@ -20,7 +20,10 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         stopped, because the cook got away for one. In a fight
 //                         between players "end" has everybody left standing in "winners"; winner is only there for one.
 //                         Enemies and bystanders on the move: "move" {actor,to} is a walk to that spot, up to 9 m for one
-//                         move and 18 m for two. "left" {actor,why:"ran"} is an enemy who ran off: take them out of the
+//                         move and 18 m for two. With "around":true somebody goes for "target", who is behind a wall: to is where
+//                         the target stands, m how far they may walk, and stop what ends it, "sight" (a shooter only has to
+//                         see them) or "reach" (2 m). Lead them around the walls, then send positions with where they got to and
+//                         the new blocked list. Until then the site has them where they were, and that was their turn. "left" {actor,why:"ran"} is an enemy who ran off: take them out of the
 //                         world, they're beaten. "cleared" {actor,target,why:"ran"} is a bystander who got away by themselves.
 //                         "crowd" {run,freeze,fight} lists the bystanders who just reacted that way, once a round.
 //                         "nerve" {actor,ok}: ok false starts them running. "target" {actor,target,why} is who an enemy
@@ -61,6 +64,13 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         plainly has no "hidden" on them in their view. "conditions": the keys of what's on them, for a
 //                         look or a sign ("stunned", "immobile", "sight 3" for blind). "out": why somebody down isn't hurt
 //                         ("asleep"...), or null. "turned": the hero an enemy is doing the bidding of, or null.
+//                         "spared" with why "wall" {actor,ids}: a wall kept these out of a blast.
+//   Walls. "blocked":[["<id>","<id>"], ...] is everybody with something solid between them, heroes, enemies and bystanders, each
+//                         pair once in any order. positions, spawned, join, /start and /enter all take it. The newest list
+//                         replaces the old one, [] means there are none, and without the field nothing changes. A fight that never
+//                         got one plays as if there were no walls. Send it before a turn ends: the enemies act right then.
+//                         Nobody can attack, heal, treat, grab or pull free through a wall, and a mental attack doesn't reach
+//                         either. Only an attack with "indirect":true does, at 5 worse to hit. Talking somebody down goes through.
 //   POST spawned          {"npcs":[{"id","npc","kind","name","pos"}]}  who you spawned and where
 //   POST positions        {"pos":{"<id>":[x,y,z]},"climbing":["<id>"]}  where people stand now (Unreal cm, +X north, +Y
 //                         east); any or all of them. climbing (optional): the heroes in pos who are on a wall or a ceiling
@@ -133,7 +143,8 @@ async function roster(env, id) {
 }
 
 // Only the places that were sent are written, so two calls at the same moment, or an enemy's own walk, don't undo each other.
-const savePlaces = (env, row, sent) => env.DB.prepare("UPDATE battles SET pos = json_patch(COALESCE(pos, '{}'), ?), pos_at = MAX(COALESCE(pos_at, 0) + 1, ?) WHERE id = ?").bind(JSON.stringify(sent), stampAfter(row), row.id).run();
+// Walls come as a whole list, so the newest one takes the old one's place. Without one, what was known stays.
+const savePlaces = (env, row, sent, walls) => env.DB.prepare("UPDATE battles SET pos = json_patch(COALESCE(pos, '{}'), ?), walls = COALESCE(?, walls), pos_at = MAX(COALESCE(pos_at, 0) + 1, ?) WHERE id = ?").bind(JSON.stringify(sent), walls ? JSON.stringify(walls) : null, stampAfter(row), row.id).run();
 
 export async function onRequestPost({ request, env, params }) {
   const bad = modKey(request, env); if (bad) return bad;
@@ -150,7 +161,7 @@ export async function onRequestPost({ request, env, params }) {
     const had = JSON.parse(row.pos || '{}'), sent = mergePos({}, b.pos);
     for (const k of Array.isArray(b.climbing) ? b.climbing.slice(0, 60).map(String) : []) if (Object.hasOwn(sent, k)) sent[k][3] = 1;
     const w = B.checkWalk(B.load(row.state), sent, had);
-    await savePlaces(env, row, w.keep);
+    await savePlaces(env, row, w.keep, wallsOf(b.blocked));
     return json(Object.keys(w.back).length ? { ok: true, put_back: w.back, why: w.why } : { ok: true });
   }
 
@@ -161,7 +172,7 @@ export async function onRequestPost({ request, env, params }) {
     for (const n of npcs) if (n.pos) posIn[String(n.id)] = n.pos;
     const row = await loadBattle(env, id);
     if (!row) return fail(404, 'No fight here.');
-    await savePlaces(env, row, mergePos({}, posIn));
+    await savePlaces(env, row, mergePos({}, posIn), wallsOf(b.blocked));
     const added = [];
     const r = await runBattle(env, id, (st, ctx) => {
       if (st.status === 'ended') return { error: 'That fight is over.', status: 409 };

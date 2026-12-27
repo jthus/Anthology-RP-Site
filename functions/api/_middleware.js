@@ -253,7 +253,9 @@ const ADD_COLUMNS = [
   // Which post a reply answers. Replies hang off the post at the top (parent), however deep the conversation goes.
   'ALTER TABLE posts ADD COLUMN re INTEGER',
   // The part of town a story is from. place is the spot itself, or the part of town again when the spot has no name yet.
-  'ALTER TABLE posts ADD COLUMN district TEXT'
+  'ALTER TABLE posts ADD COLUMN district TEXT',
+  // Who has a wall between them in a fight, as the game last said: ["<id> <id>", ...]. NULL when it never did.
+  'ALTER TABLE battles ADD COLUMN walls TEXT'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
