@@ -120,11 +120,11 @@ function paintLinks(m) {
     (x.state === 'no' ? '' : sure === x.id ? '<span class=pl-sure>' + link(x.state === 'yes' ? 'Yes, unlink' : 'Yes, drop it', 'unlink', x.id) + link('Never mind', 'keep', x.id) + '</span>' : link(x.state === 'yes' ? 'Unlink' : 'Drop it', 'sure', x.id)) + '</li>'
   const young = x => '<li><p><b>' + esc(name(x)) + '</b></p><span>' + esc('Answered ' + day(x.at).replace(/^[TY]/, c => c.toLowerCase())) + '</span>' + link('Let them answer again', 'again', x.discord) + '</li>'
   const rule = !door ? '' : '<p class=pl-door><b>' + (door.on ? 'The 3-day rule is on.' : 'The 3-day rule is off.') + '</b> ' + (door.on ? 'Smudge reminds newcomers after a day and takes them out after three if they haven’t connected their Steam.' : 'Nobody is taken out for not connecting their Steam.') + (door.key ? '' : ' Smudge’s key isn’t on the website yet, so nobody gets the role by themselves either.') +
-    (door.owner && (door.on || door.key) ? ' ' + link(door.on ? 'Turn it off' : 'Turn it on', 'door', door.on ? 'off' : 'on') : '') + '</p>'
+    (door.owner && (door.on || door.key) ? ' ' + link(door.on ? 'Turn it off' : 'Turn it on', 'door', door.on ? 'off' : 'on') : '') + '</p><p class=pl-door><b>' + (door.play ? 'People have to link their Discord to play.' : 'People can play without linking their Discord.') + '</b> ' + (door.play ? 'The game shows whoever isn’t linked a code to type to Smudge.' : 'Turn it back on once Discord and Smudge are working again.') + (door.owner ? ' ' + link(door.play ? 'Turn it off' : 'Turn it on', 'play', door.play ? 'off' : 'on') : '') + '</p>'
   const part = (title, about, l) => l.length ? '<section><h3>' + title + ' <b>' + l.length + '</b></h3><p>' + about + '</p><ul>' + l.map(x => x.state ? li(x) : young(x)).join('') + '</ul></section>' : ''
   put(m, '<div class=sd-kicker><span>Only staff can see this</span></div><div class=pl-title><h2>Discord links</h2></div>' + (linkErr ? '<div class=ferr>' + esc(linkErr) + '</div>' : '') +
     (!links ? linkErr ? '' : '<p class=sd-wait>Loading…</p>' : '<div class=pl-links>' + rule + (links.length || minors.length ? part('Under 18', 'They gave an age under 18, so Smudge didn’t let them in.', minors) + part('Said no', 'They were asked, and said this Discord isn’t theirs. It can be a slip, and they can try again.', f('no')) +
-      part('Waiting', 'They gave this Steam ID on Discord. They still have to confirm it, in the game or on the website.', f('asked')) + part('Linked', 'They confirmed it, in the game or on the website.', f('yes')) : '<p class=pl-none>Nobody yet. People press “Connect your Steam” on Discord and answer Smudge’s questions. Later they confirm it, in the game or on the website.</p>') + '</div>'))
+      part('Waiting', 'They gave this Steam ID on Discord. They still have to confirm it, in the game or on the website.', f('asked')) + part('Linked', 'They confirmed it in the game or on the website, or typed the code from the game.', f('yes')) : '<p class=pl-none>Nobody yet. People press “Connect your Steam” on Discord and answer Smudge’s questions. Later they confirm it, in the game or on the website.</p>') + '</div>'))
 }
 function side() {
   const c = one.counts, item = (key, label, n) => '<button type=button data-pl=show data-id="' + key + '" aria-pressed=' + (show === key) + '><span>' + esc(label) + '</span><b>' + n + '</b></button>'
@@ -161,6 +161,7 @@ const PRESS = {
   unlink: x => askLinks({ do: 'unlink', id: Number(x) }),
   again: x => askLinks({ do: 'again', discord: x }),
   door: x => askLinks({ do: 'door', on: x === 'on' }),
+  play: x => askLinks({ do: 'play', on: x === 'on' }),
   show: x => { show = x; ask = null; return loadOne() },
   more: () => loadOne(true),
   ask: x => { ask = { id: Number(x), why: '', all: false, err: '' }; paintMain(); $('.pl-why')?.focus({ preventScroll: true }) },

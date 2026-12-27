@@ -206,6 +206,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS discord_links_asked ON discord_links (steamid, id) WHERE state = 'asked'`,
   `CREATE INDEX IF NOT EXISTS discord_links_who ON discord_links (discord, id)`,
   `CREATE INDEX IF NOT EXISTS discord_links_state ON discord_links (state, id)`,
+  // The code somebody who isn't linked sees in the game, to type to Smudge. One for each Steam account, gone once it's used.
+  `CREATE TABLE IF NOT EXISTS discord_codes (steamid TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, until INTEGER NOT NULL)`,
   // Who came in through Smudge's questions (lib/discord-door.js).
   `CREATE TABLE IF NOT EXISTS discord_people (
      discord TEXT PRIMARY KEY, name TEXT NOT NULL, tag TEXT NOT NULL, first_at INTEGER NOT NULL, draft TEXT, adult INTEGER, rules_at INTEGER, call_name TEXT, found TEXT,
