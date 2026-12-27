@@ -236,7 +236,6 @@ function roster(msg) {
       try { history.replaceState(null, '', '/builder') } catch {}
       let h = '<div class="homeHead"><small>■ Your character</small><span>Mutants &nbsp;/&nbsp; One at a time</span></div>'
       if (msg) h += '<p class="note">' + esc(msg) + '</p>'
-      if (me.discord) h += '<p class="note">Is <b>' + esc(me.discord.name) + '</b> your Discord? <a href="/connect">Answer here</a>, and the game won’t have to ask you.</p>'
       h += '<div class="homeGrid"><div class="homeMain">' + (main ? activePanel(main, d && d.data, g) : emptyPanel(past, r.data.next))
       let extra = open.filter(c => c !== main && c.id !== main.id)
       if (extra.length) h += '<div class="card extra"><p class="note bad">You have more than one character open from before the one-at-a-time rule. Keep one: throw away the drafts you don’t need, or ask staff to retire one that has rolled.</p>' +

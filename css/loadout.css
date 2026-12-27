@@ -117,10 +117,3 @@
   .lo-slot,.lo-slot.r,.lo-slot.b{position:relative;left:auto!important;top:auto!important;width:auto;height:auto;min-height:96px;border:0;border-left:4px solid var(--gy);grid-template-columns:44px 1fr}
   .lo-slot.none{border-left-color:#ffffff40}
 }
-
-/* connect.html: is this your Discord? */
-.cn{align-self:start;height:max-content}
-.cn h1:focus{outline:none}
-.cn p{font-size:18px;overflow-wrap:anywhere}
-.cn p b{color:#f3eee2}
-.cn-acts{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px}

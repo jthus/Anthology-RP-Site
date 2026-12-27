@@ -92,7 +92,7 @@ function paintList() {
   const f = find.trim().toLowerCase(), hit = all.filter(x => (x.name + ' ' + (x.owner || '') + ' ' + (x.discord ? '@' + x.discord : '')).toLowerCase().includes(f)), part = (title, l, last) => l.length || !f ? grp(title, l.length, last) + l.map(line).join('') : ''
   put($('.pl-all'), (err ? '<p class=sd-wait>' + esc(err) + '</p>' : '') + (f ? '' : discordRow() + giftRow()) + (hit.length || !f ? part('In play', hit.filter(x => !past(x))) + part('Past characters', hit.filter(past), true) : '<p class=sd-wait>Nobody by that name</p>'))
 }
-const discordRow = () => row('#people/discord', id === 'discord', 'Discord links', esc(nums ? nums.yes + ' linked · ' + nums.asked + ' waiting' : 'Whose Discord is whose'), nums && nums.no ? tag(nums.no + ' said no', 'y') : '')
+const discordRow = () => row('#people/discord', id === 'discord', 'Discord links', esc(nums ? nums.yes + ' linked · ' + nums.open + ' not yet' : 'Whose Discord is whose'), '')
 const giftRow = () => gifts ? row('#people/donations', id === 'donations', 'Donations', esc(gifts.donors === 1 ? '1 person has donated' : gifts.donors + ' people have donated'), gifts.n ? tag(gifts.n + ' to sort out', 'y') : '') : ''
 const line = x => row('#people/' + x.id, x.id === id, x.name || 'Unnamed', esc(owner(x) + ' · ' + (x.last ? 'last ' + day(x.last) : 'nothing yet')), x.status === 'dead' ? tag('Dead', 'r') : x.status === 'retired' ? tag('Retired') : '')
 
@@ -111,20 +111,19 @@ function paintMain() {
   const i = $('.pl-why'); if (i && i.value !== ask.why) i.value = ask.why
   if (i && at !== null && document.activeElement !== i) { i.focus({ preventScroll: true }); i.setSelectionRange(at, at) }
 }
-// Whose Discord is whose: said No first, since those may need a look, then the ones that wait, then everybody linked.
+// Whose Discord is whose: under 18 first, since those may need a look, then who hasn't linked yet, then everybody linked.
 function paintLinks(m) {
   m._on = ''
   const f = s => links.filter(x => x.state === s), name = x => x.name === x.tag ? '@' + x.tag : x.name + ' (@' + x.tag + ')'
-  const said = { yes: 'Linked', asked: 'Asked', no: 'Said no' }
-  const li = x => '<li><p><b>' + esc(name(x)) + '</b><small>' + esc([x.steam ? 'Steam ' + x.steam : '', x.sid, x.plays ? 'plays ' + x.plays : ''].filter(Boolean).join(' · ')) + '</small>' + (x.call ? '<small>' + esc('Call them ' + x.call + (x.found ? '. Found us: ' + x.found : '')) + '</small>' : '') + '</p><span>' + esc(said[x.state] + ' ' + day(x.at).replace(/^[TY]/, c => c.toLowerCase()) + (x.noes > 1 ? ', ' + x.noes + ' times No' : '')) + '</span>' +
-    (x.state === 'no' ? '' : sure === x.id ? '<span class=pl-sure>' + link(x.state === 'yes' ? 'Yes, unlink' : 'Yes, drop it', 'unlink', x.id) + link('Never mind', 'keep', x.id) + '</span>' : link(x.state === 'yes' ? 'Unlink' : 'Drop it', 'sure', x.id)) + '</li>'
+  const li = x => '<li><p><b>' + esc(name(x)) + '</b><small>' + esc([x.steam ? 'Steam ' + x.steam : '', x.sid, x.plays ? 'plays ' + x.plays : ''].filter(Boolean).join(' · ')) + '</small>' + (x.call ? '<small>' + esc('Call them ' + x.call + (x.found ? '. Found us: ' + x.found : '')) + '</small>' : '') + '</p><span>' + esc((x.state === 'yes' ? 'Linked ' : 'Came in ') + day(x.at).replace(/^[TY]/, c => c.toLowerCase())) + '</span>' +
+    (x.state !== 'yes' ? '' : sure === x.id ? '<span class=pl-sure>' + link('Yes, unlink', 'unlink', x.id) + link('Never mind', 'keep', x.id) + '</span>' : link('Unlink', 'sure', x.id)) + '</li>'
   const young = x => '<li><p><b>' + esc(name(x)) + '</b></p><span>' + esc('Answered ' + day(x.at).replace(/^[TY]/, c => c.toLowerCase())) + '</span>' + link('Let them answer again', 'again', x.discord) + '</li>'
-  const rule = !door ? '' : '<p class=pl-door><b>' + (door.on ? 'The 3-day rule is on.' : 'The 3-day rule is off.') + '</b> ' + (door.on ? 'Smudge reminds newcomers after a day and takes them out after three if they haven’t connected their Steam.' : 'Nobody is taken out for not connecting their Steam.') + (door.key ? '' : ' Smudge’s key isn’t on the website yet, so nobody gets the role by themselves either.') +
+  const rule = !door ? '' : '<p class=pl-door><b>' + (door.on ? 'The 3-day rule is on.' : 'The 3-day rule is off.') + '</b> ' + (door.on ? 'Smudge reminds newcomers after a day and takes them out after three if they haven’t answered the questions.' : 'Nobody is taken out for not answering Smudge’s questions.') + (door.key ? '' : ' Smudge’s key isn’t on the website yet, so nobody gets the role by themselves either.') +
     (door.owner && (door.on || door.key) ? ' ' + link(door.on ? 'Turn it off' : 'Turn it on', 'door', door.on ? 'off' : 'on') : '') + '</p><p class=pl-door><b>' + (door.play ? 'People have to link their Discord to play.' : 'People can play without linking their Discord.') + '</b> ' + (door.play ? 'The game shows whoever isn’t linked a code to type to Smudge.' : 'Turn it back on once Discord and Smudge are working again.') + (door.owner ? ' ' + link(door.play ? 'Turn it off' : 'Turn it on', 'play', door.play ? 'off' : 'on') : '') + '</p>'
   const part = (title, about, l) => l.length ? '<section><h3>' + title + ' <b>' + l.length + '</b></h3><p>' + about + '</p><ul>' + l.map(x => x.state ? li(x) : young(x)).join('') + '</ul></section>' : ''
   put(m, '<div class=sd-kicker><span>Only staff can see this</span></div><div class=pl-title><h2>Discord links</h2></div>' + (linkErr ? '<div class=ferr>' + esc(linkErr) + '</div>' : '') +
-    (!links ? linkErr ? '' : '<p class=sd-wait>Loading…</p>' : '<div class=pl-links>' + rule + (links.length || minors.length ? part('Under 18', 'They gave an age under 18, so Smudge didn’t let them in.', minors) + part('Said no', 'They were asked, and said this Discord isn’t theirs. It can be a slip, and they can try again.', f('no')) +
-      part('Waiting', 'They gave this Steam ID on Discord. They still have to confirm it, in the game or on the website.', f('asked')) + part('Linked', 'They confirmed it in the game or on the website, or typed the code from the game.', f('yes')) : '<p class=pl-none>Nobody yet. People press “Connect your Steam” on Discord and answer Smudge’s questions. Later they confirm it, in the game or on the website.</p>') + '</div>'))
+    (!links ? linkErr ? '' : '<p class=sd-wait>Loading…</p>' : '<div class=pl-links>' + rule + (links.length || minors.length ? part('Under 18', 'They gave an age under 18, so Smudge didn’t let them in.', minors) + part('Not linked yet', 'They answered Smudge’s questions, but haven’t typed the code from the game yet.', f('open')) +
+      part('Linked', 'They typed the code from the game.', f('yes')) : '<p class=pl-none>Nobody yet. People press “Connect your Steam” on Discord and answer Smudge’s questions. The game shows them a code, and typing that to Smudge links them.</p>') + '</div>'))
 }
 function side() {
   const c = one.counts, item = (key, label, n) => '<button type=button data-pl=show data-id="' + key + '" aria-pressed=' + (show === key) + '><span>' + esc(label) + '</span><b>' + n + '</b></button>'
