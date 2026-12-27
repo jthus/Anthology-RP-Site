@@ -9,6 +9,7 @@ const ENDINGS = ['stopped', 'lost', 'left', 'duel', 'stepped', 'preyed', 'all'] 
 let room = null                              // the list and the panel, while the tab is open
 let all = null, left = 0, find = '', err = ''            // everybody, how many older fights and rolls are still to be read, the search
 let id = '', one = null, show = '', oneErr = ''          // who's open, and the kind the list is narrowed to
+let gifts = null                             // {n, donors}, only for the owner: donations (#people/donations, drawn by staff-gifts.js)
 let links = null, minors = [], door = null, sure = 0, linkErr = '', nums = null       // whose Discord is whose (#people/discord), and the one about to be unlinked
 let ask = null, busy = false                 // the one being crossed out: {id, why, all, err}
 let turn = 0, readT                          // only the newest question about a person counts
@@ -26,6 +27,8 @@ const past = x => x.status === 'retired' || x.status === 'dead'
 const list = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]
 const link = (label, what, x = '') => '<button type=button class=pl-link data-pl="' + what + '" data-id="' + esc(x) + '">' + label + '</button>'
 
+const money = window.STAFF_GIFTS({ api, gate, esc, tag, day, on: () => room && id === 'donations' ? room.main : null, changed: () => loadAll() })
+
 /* ---------- asking the site ---------- */
 const OFFLINE = 'The site didn’t answer. Trying again shortly.'
 const get = q => api('GET', '/api/staff/people' + q)
@@ -33,7 +36,7 @@ function loadAll() {
   return get('').then(r => {
     if (!gate(r) || !room) return
     if (!r.ok) { err = r.data.error || OFFLINE; return paintList() }
-    err = ''; all = r.data.people; left = r.data.left; nums = r.data.discord
+    err = ''; all = r.data.people; left = r.data.left; nums = r.data.discord; gifts = r.data.gifts || null
     // Whoever is open is brought up to date too. Somebody reading further down, or writing why, isn't disturbed.
     if (!id && all.length) open(all[0].id); else if (!ask && (!one || one.pages === 1 || oneErr)) loadOne()
     paintList()
@@ -51,6 +54,7 @@ const gotLinks = r => { if (r.ok) { links = r.data.links; minors = r.data.minors
 const askLinks = body => api('POST', '/api/staff/discord', body).then(r => { if (gate(r)) { sure = 0; gotLinks(r); paintMain(); loadAll() } }).catch(() => { linkErr = OFFLINE; paintMain() })
 function loadOne(more) {
   if (id === 'discord') return loadLinks()
+  if (id === 'donations') return money.load(room && room.main)
   if (!id) return
   const mine = ++turn, pages = more ? ++one.pages : 1
   return get('?' + new URLSearchParams({ id, ...(show ? { show } : {}), ...(more ? { from: one.next } : {}) })).then(r => {
@@ -86,9 +90,10 @@ function paintList() {
   put($('.pl-older'), left ? 'Reading older fights: ' + left + ' to go' : '')
   if (!all) return put($('.pl-all'), '<p class=sd-wait>' + esc(err || 'Loading…') + '</p>')
   const f = find.trim().toLowerCase(), hit = all.filter(x => (x.name + ' ' + (x.owner || '') + ' ' + (x.discord ? '@' + x.discord : '')).toLowerCase().includes(f)), part = (title, l, last) => l.length || !f ? grp(title, l.length, last) + l.map(line).join('') : ''
-  put($('.pl-all'), (err ? '<p class=sd-wait>' + esc(err) + '</p>' : '') + (f ? '' : discordRow()) + (hit.length || !f ? part('In play', hit.filter(x => !past(x))) + part('Past characters', hit.filter(past), true) : '<p class=sd-wait>Nobody by that name</p>'))
+  put($('.pl-all'), (err ? '<p class=sd-wait>' + esc(err) + '</p>' : '') + (f ? '' : discordRow() + giftRow()) + (hit.length || !f ? part('In play', hit.filter(x => !past(x))) + part('Past characters', hit.filter(past), true) : '<p class=sd-wait>Nobody by that name</p>'))
 }
 const discordRow = () => row('#people/discord', id === 'discord', 'Discord links', esc(nums ? nums.yes + ' linked · ' + nums.asked + ' waiting' : 'Whose Discord is whose'), nums && nums.no ? tag(nums.no + ' said no', 'y') : '')
+const giftRow = () => gifts ? row('#people/donations', id === 'donations', 'Donations', esc(gifts.donors === 1 ? '1 person has donated' : gifts.donors + ' people have donated'), gifts.n ? tag(gifts.n + ' to sort out', 'y') : '') : ''
 const line = x => row('#people/' + x.id, x.id === id, x.name || 'Unnamed', esc(owner(x) + ' · ' + (x.last ? 'last ' + day(x.last) : 'nothing yet')), x.status === 'dead' ? tag('Dead', 'r') : x.status === 'retired' ? tag('Retired') : '')
 
 /* ---------- one person ---------- */
@@ -96,6 +101,7 @@ function paintMain() {
   if (!room) return
   const m = room.main, p = one && one.person
   if (id === 'discord') return paintLinks(m)
+  if (id === 'donations') { m._on = ''; return money.paint(m) }
   if (!one) { m._on = ''; return put(m, oneErr ? '<p class=sd-wait>' + esc(oneErr) + '</p>' : id || !all ? '<p class=sd-wait>Loading…</p>' : '<div class=sd-empty><h2>Nobody yet</h2><p>Once a character is approved, everything they do is listed here.</p></div>') }
   if (m._on !== id) { m._on = id; m._was = null; m.innerHTML = '<div class=pl-head></div><div class=pl-split><div class=pl-time></div><aside class=pl-side aria-label="So far"></aside></div>' }
   put($('.pl-head'), '<div class=sd-kicker><span>Played by ' + esc(owner(p) + (p.discord ? ' · Discord @' + p.discord : '')) + '</span>' + (p.status === 'dead' ? tag('Dead', 'r') : p.status === 'retired' ? tag('Retired') : '') + '</div><div class=pl-title><h2>' + esc(p.name || 'Unnamed') + '</h2><a href="#sheets/' + esc(p.id) + '">Read their sheet &rarr;</a></div>')

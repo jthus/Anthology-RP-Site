@@ -192,7 +192,19 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS discord_people (
      discord TEXT PRIMARY KEY, name TEXT NOT NULL, tag TEXT NOT NULL, first_at INTEGER NOT NULL, draft TEXT, adult INTEGER, rules_at INTEGER, call_name TEXT, found TEXT,
      passed_at INTEGER, minor_at INTEGER, ticket_id TEXT, ticket_at INTEGER, reminded_at INTEGER, removed_at INTEGER)`,
-  `CREATE INDEX IF NOT EXISTS discord_people_minor ON discord_people (minor_at) WHERE minor_at IS NOT NULL`
+  `CREATE INDEX IF NOT EXISTS discord_people_minor ON discord_people (minor_at) WHERE minor_at IS NOT NULL`,
+  // Donations (lib/donations.js). Amounts are in cents. Rows here are never deleted.
+  `CREATE TABLE IF NOT EXISTS donors (who TEXT PRIMARY KEY, name TEXT NOT NULL, tag TEXT NOT NULL, code TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, hide INTEGER, role INTEGER NOT NULL DEFAULT 0, role_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS gifts (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT NOT NULL, ref TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, cents INTEGER NOT NULL, off INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL,
+     name TEXT, said TEXT, open INTEGER NOT NULL DEFAULT 1, mail TEXT, monthly INTEGER NOT NULL DEFAULT 0, who TEXT, how TEXT)`,
+  `CREATE INDEX IF NOT EXISTS gifts_who ON gifts (who, at)`,
+  `CREATE INDEX IF NOT EXISTS gifts_mail ON gifts (mail) WHERE mail IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS gifts_at ON gifts (at)`,
+  `CREATE TABLE IF NOT EXISTS gift_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT NOT NULL UNIQUE, gift INTEGER, at INTEGER NOT NULL, cents INTEGER NOT NULL, kind TEXT NOT NULL, by_id TEXT, done INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS gift_changes_gift ON gift_changes (gift)`,
+  `CREATE TABLE IF NOT EXISTS gift_paypal (txn TEXT PRIMARY KEY, at INTEGER NOT NULL, cents INTEGER NOT NULL, currency TEXT NOT NULL, mail TEXT, gift INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS gift_paypal_gift ON gift_paypal (gift) WHERE gift IS NOT NULL`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',

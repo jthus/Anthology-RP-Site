@@ -1,14 +1,16 @@
 import { modKey, json } from '../../../lib/battle-db.js';
 import { beat } from '../../../lib/city-db.js';
 import { mindDoor } from '../../../lib/discord-door.js';
+import { due, mindGifts } from '../../../lib/donations.js';
 
 // Who staff took off the server. The game asks when it starts and every minute or so after, and doesn't let these accounts in
 // (or sends them out, if they're already playing). The staff desk shows staff when the game last asked.
 // Reply: {"off": ["7656...", ...]}, or one SteamID a line with ?fmt=lines.
-// (The city's people go on with their day on this call too, since the site has no clock of its own. So does the 3-day rule on Discord.)
+// (The city's people go on with their day on this call too, since the site has no clock of its own. So do the 3-day rule and the thank-you list on Discord.)
 export async function onRequestGet(ctx) {
   const { request, env } = ctx, bad = modKey(request, env); if (bad) return bad;
-  beat(ctx); mindDoor(ctx);
+  if (await due(env).catch(() => false)) mindGifts(ctx); else beat(ctx);
+  mindDoor(ctx);
   const now = Date.now(), [list] = await env.DB.batch([
     env.DB.prepare('SELECT steamid FROM players WHERE off_at IS NOT NULL ORDER BY off_at DESC LIMIT 2000'),
     // Written at most once every ten minutes.

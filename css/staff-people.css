@@ -95,3 +95,13 @@
 @media(max-width:760px){.pl-links li{grid-template-columns:minmax(0,1fr) auto}.pl-links li p{grid-column:1/-1}.pl-links li>.pl-link,.pl-links .pl-sure{grid-column:2}}
 .pl-door{margin:0 0 22px;max-width:86ch;font:16px/1.5 'Segoe UI',Arial,sans-serif;color:#c9ced6}
 .pl-door b{color:#f3eee2}
+
+/* donations, only for the owner */
+.gf-said{margin:14px 0 0;font:16px/1.5 'Segoe UI',Arial,sans-serif;color:#ffc24b;overflow-wrap:anywhere}
+.gf-said:empty{display:none}
+.gf .gf-gone b{color:#a9b0ba;text-decoration:line-through}
+.gf-row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0 8px}
+.deskPage .gf-in{flex:1 1 280px;max-width:480px;min-width:0;height:44px;box-sizing:border-box;margin:0;padding:0 12px;background:#070b10;color:#f3eee2;border:0;border-bottom:3px solid var(--pink);border-radius:0;font:16px 'Segoe UI',Arial,sans-serif}
+.deskPage .gf-in.gf-sum{flex:0 1 220px}
+.gf-in::placeholder{color:#a9b0ba;opacity:1}
+.gf-in:focus{outline:2px solid var(--pink);outline-offset:1px}
