@@ -117,6 +117,24 @@ const SCHEMA = [
   `CREATE UNIQUE INDEX IF NOT EXISTS phone_reports_once ON phone_reports (kind, item, by_who)`,
   `CREATE INDEX IF NOT EXISTS phone_reports_open ON phone_reports (done_at, at)`,
   `CREATE TABLE IF NOT EXISTS phone_words (word TEXT PRIMARY KEY, by_id TEXT, at INTEGER)`,
+  // Jobs and money (lib/jobs-db.js). One job and one line for each character. had: minutes they'd worked that day before this shift.
+  // due: when it's a full one. away_at: they're not at their workplace, since then. lost: how long they were away before that, in ms. settled_at: when it was paid. Rows in shifts, money and job_log are never deleted.
+  `CREATE TABLE IF NOT EXISTS job_posts (char_id TEXT PRIMARY KEY, place TEXT NOT NULL, since INTEGER NOT NULL, how TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS job_posts_place ON job_posts (place)`,
+  `CREATE INDEX IF NOT EXISTS job_posts_since ON job_posts (since)`,
+  `CREATE TABLE IF NOT EXISTS job_waits (char_id TEXT PRIMARY KEY, place TEXT NOT NULL, since INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS shifts (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, place TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, due INTEGER NOT NULL,
+     had INTEGER NOT NULL DEFAULT 0, ended_at INTEGER, mins INTEGER NOT NULL DEFAULT 0, pay INTEGER NOT NULL DEFAULT 0, how TEXT, settled_at INTEGER,
+     away_at INTEGER, lost INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS shifts_open ON shifts (char_id) WHERE ended_at IS NULL`,
+  `CREATE INDEX IF NOT EXISTS shifts_char ON shifts (char_id, at)`,
+  `CREATE INDEX IF NOT EXISTS shifts_settled ON shifts (settled_at)`,
+  `CREATE TABLE IF NOT EXISTS money (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, amount INTEGER NOT NULL, kind TEXT NOT NULL, who TEXT, note TEXT, ref TEXT UNIQUE)`,
+  `CREATE INDEX IF NOT EXISTS money_char ON money (char_id, at, id, amount)`,
+  `CREATE TABLE IF NOT EXISTS job_log (id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, place TEXT NOT NULL, did TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS job_log_char ON job_log (char_id, at)`,
   // What somebody did outside a fight (lib/hero-use.js), kept for good. kind: heal, treat, skill, switch or mind. until: how
   // long it holds them back (a healing that failed, a mind that threw them out).
   `CREATE TABLE IF NOT EXISTS hero_rolls (
