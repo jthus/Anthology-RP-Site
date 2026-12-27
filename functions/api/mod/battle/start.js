@@ -11,6 +11,9 @@ import { B, modKey, readJson, json, fail, newId, STEAMID, SAFE_ID, npcLines, npc
 // here, nothing waits before a player's first action, and a power that needs a roll can fail on their first turn.
 // A game fight with only bystanders in it is heroes going for them on purpose. It needs "deliberate":true; without it the
 // answer is 409 with "needs":"deliberate", and the game asks whether they're sure.
+// "wait":true: nobody acts until POST /api/mod/battle/:id/spawned, so the first turn knows where everybody really is and what's a wall.
+// Send it for every source, with "npcs":[] when there's nobody left to put in the world. The fight's status is "waiting" until then. If
+// it never comes, the fight begins by itself after 20 seconds, with what was known.
 // "hostage" on an enemy (optional): false, it never takes a hostage; true, it does once it's hurt or half its side is out, even if its
 // type doesn't. "first", on the preview only (elsewhere it does nothing and "warnings" says so): it grabs a bystander on its first turn.
 // Put the bystander within 2 m of it, so they're still in reach when they run first. policy.bystanders "leave" rules it all out.
@@ -95,7 +98,7 @@ export async function onRequestPost({ request, env }) {
   const first = String(b.challenger || '');
   const st = B.newFight({
     id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64), by: source === 'pvp' && actors.some(a => a.id === first) ? first : null,
-    name: String(b.name || (source === 'pvp' ? 'A fight' : street ? 'A fight in the street' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, targets, rerolls: b.rerolls === true
+    name: String(b.name || (source === 'pvp' ? 'A fight' : street ? 'A fight in the street' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, targets, wait: b.wait === true, rerolls: b.rerolls === true
   }, context(pos, walls));
   await createBattle(env, st, { walls, scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });
   return json({

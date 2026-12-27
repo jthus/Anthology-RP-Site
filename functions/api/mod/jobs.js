@@ -8,7 +8,8 @@ import { overview, started, wentOff, walked } from '../../../lib/jobs-db.js';
 // POST {"do":"left","steamid":"..."}         somebody left the game: they're clocked out and paid for the time they worked
 // POST {"do":"out","steamid":"..."}          somebody who is clocked in walked out of their workplace, and "in" when they're back. The clock stands
 //                                            still in between. Only ever for whoever is clocked in: nobody asks where people are otherwise.
-//                                            Answers {on, id, away, ends}. on:false: they aren't clocked in anymore, so stop watching.
+//                                            Answers {on, id, roams, away, ends}. on:false: they aren't clocked in anymore, so stop watching.
+//                                            roams:true (police officers): their work is out in the city. Don't watch them at all.
 export async function onRequestGet({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;
   return json(await overview(env, Date.now()));
