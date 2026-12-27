@@ -204,7 +204,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS gift_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT NOT NULL UNIQUE, gift INTEGER, at INTEGER NOT NULL, cents INTEGER NOT NULL, kind TEXT NOT NULL, by_id TEXT, done INTEGER)`,
   `CREATE INDEX IF NOT EXISTS gift_changes_gift ON gift_changes (gift)`,
   `CREATE TABLE IF NOT EXISTS gift_paypal (txn TEXT PRIMARY KEY, at INTEGER NOT NULL, cents INTEGER NOT NULL, currency TEXT NOT NULL, mail TEXT, gift INTEGER)`,
-  `CREATE INDEX IF NOT EXISTS gift_paypal_gift ON gift_paypal (gift) WHERE gift IS NOT NULL`
+  `CREATE INDEX IF NOT EXISTS gift_paypal_gift ON gift_paypal (gift) WHERE gift IS NOT NULL`,
+  // Somebody who donated without their code says which one was theirs. One open request for each person.
+  `CREATE TABLE IF NOT EXISTS gift_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, at INTEGER NOT NULL, name TEXT NOT NULL, amount TEXT NOT NULL, day TEXT NOT NULL, done INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS gift_claims_open ON gift_claims (who) WHERE done IS NULL`
 ];
 const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',
