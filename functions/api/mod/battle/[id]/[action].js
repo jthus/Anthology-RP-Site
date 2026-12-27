@@ -173,7 +173,7 @@ export async function onRequestPost({ request, env, params }) {
     const row = await loadBattle(env, id);
     if (!row) return fail(404, 'No fight here.');
     await savePlaces(env, row, mergePos({}, posIn), wallsOf(b.blocked));
-    const added = [];
+    const added = [], walls = wallsOf(b.blocked);
     const r = await runBattle(env, id, (st, ctx) => {
       if (st.status === 'ended') return { error: 'That fight is over.', status: 409 };
       for (const n of npcs) {
@@ -187,7 +187,8 @@ export async function onRequestPost({ request, env, params }) {
       if (st.status === 'waiting') B.begin(st, ctx);   // everyone is in place: first turn
     });
     if (r.error) return r.error;
-    return json({ ok: true, added, status: r.st.status, round: r.st.round });
+    // blocked: how many pairs with a wall between them it read out of this call, or null when it had no list.
+    return json({ ok: true, added, status: r.st.status, round: r.st.round, blocked: walls && walls.length });
   }
 
   if (params.action === 'fell') {
