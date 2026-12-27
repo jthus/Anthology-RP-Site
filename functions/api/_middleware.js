@@ -141,6 +141,12 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS money_char ON money (char_id, at, id, amount)`,
   `CREATE TABLE IF NOT EXISTS job_log (id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, place TEXT NOT NULL, did TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS job_log_char ON job_log (char_id, at)`,
+  // Who came to somebody's workplace (lib/visits-db.js). patient: another player's character. next_at: when the next one may walk up. Never deleted.
+  `CREATE TABLE IF NOT EXISTS job_visits (
+     id TEXT PRIMARY KEY, char_id TEXT NOT NULL, place TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, patient TEXT, patient_sid TEXT, name TEXT, look TEXT, says TEXT, ill TEXT, known TEXT,
+     asked TEXT NOT NULL DEFAULT '[]', gave TEXT, reply TEXT, tip INTEGER NOT NULL DEFAULT 0, ended_at INTEGER, next_at INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS job_visits_open ON job_visits (char_id, (patient IS NULL)) WHERE ended_at IS NULL`,
+  `CREATE INDEX IF NOT EXISTS job_visits_char ON job_visits (char_id, at)`,
   // What somebody did outside a fight (lib/hero-use.js), kept for good. kind: heal, treat, skill, switch or mind. until: how
   // long it holds them back (a healing that failed, a mind that threw them out).
   `CREATE TABLE IF NOT EXISTS hero_rolls (
