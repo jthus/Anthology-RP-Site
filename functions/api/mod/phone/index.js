@@ -1,6 +1,7 @@
 import { modKey, readJson, json, fail, STEAMID } from '../../../../lib/battle-db.js';
 import { phoneFor, view, tap } from '../../../../lib/phone-db.js';
 import { linesOf } from '../../../../lib/phone.js';
+import { forTests, setUp } from '../../../../lib/test-setup.js';
 
 // The phone in the game. GET ?steamid=...&screen=feed reads one screen; POST {"steamid", "do", ..., "show": {"screen"}}
 // makes one tap and answers with the screen after it. ?fmt=lines answers in plain lines (see lib/phone.js), anything else
@@ -26,6 +27,9 @@ export async function onRequestPost({ request, env }) {
   const b = await readJson(request), fmt = new URL(request.url).searchParams.get('fmt') || (b && b.fmt), now = Date.now();
   if (!b || typeof b !== 'object' || Array.isArray(b)) return refuse(fmt, 'Send JSON: {"steamid": "...", "do": "like", "id": 12, "show": {"screen": "feed"}}', 400);
   if (!STEAMID.test(String(b.steamid || ''))) return refuse(fmt, 'steamid must be a SteamID64', 400);
-  const p = await phoneFor(env, String(b.steamid), now); if (p.error) return refuse(fmt, p.error, p.status);
+  // Test characters on the preview (lib/test-setup.js). With only a draft they have no phone, so then it says that it worked.
+  const test = forTests(request, b), no = test && await setUp(env, request, b); if (no) return refuse(fmt, no, 409);
+  const p = await phoneFor(env, String(b.steamid), now); if (p.error) return refuse(fmt, (test ? 'Done. ' : '') + p.error, p.status);
+  if (test) return answer(fmt, await view(env, p.me, { ...(b.show || {}), screen: 'home' }, now));
   return answer(fmt, await tap(env, p.me, b, now));
 }
