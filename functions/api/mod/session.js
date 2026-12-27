@@ -1,5 +1,6 @@
 import { json, fail, makeToken, needSecret, sameText, upsertPlayer, player, STEAMID } from '../../../lib/server.js';
-import { questionFor } from '../../../lib/discord.js';
+import { questionFor, testRound } from '../../../lib/discord.js';
+import { testSite } from '../../../lib/battle-db.js';
 import { jobFor } from '../../../lib/jobs-db.js';
 
 // The game server vouches for a player and gets a short session for them (see the mod guide).
@@ -10,6 +11,7 @@ export async function onRequestPost({ request, env }) {
   const sid = String(b && b.steamid || '');
   if (!STEAMID.test(sid)) return fail(400, 'steamid must be a SteamID64');
   await upsertPlayer(env, sid, b.name ? String(b.name).slice(0, 64) : null, null);
+  if (testSite(request)) await testRound(env, sid);
   const { token, exp } = await makeToken(env, sid, 'game');
   const p = await player(env, sid), o = await env.DB.prepare('SELECT off_at FROM players WHERE steamid = ?').bind(sid).first();
   // off: staff took this account off the server, so the game shouldn't let them in (see off.js for the whole list).
