@@ -17,13 +17,15 @@ async function view(env, row, u) {
   const sum = list => list.reduce((s, o) => s + (o.sheet === false ? 0 : o.ep || 0), 0);
   const on = lo.owned.filter(o => lo.carried.has(o.n));
   const other = (data.custom || []).filter(x => String(x.n || '').trim()).map(x => ({ n: String(x.n).slice(0, 60), ep: Math.max(0, Number(x.ep) || 0) }));
+  const stowed = o => ({ ...brief(o), taken: lo.taken[o.n] ? { at: lo.taken[o.n].at || null, note: lo.taken[o.n].note || '' } : null, fits: lo.taken[o.n] ? [] : SLOTS.filter(s => fits(o.carry, s.id)).map(s => s.id) });
   const fight = isEnded(row) ? null : await activeFightOf(env, row.steamid);
   return {
     character: { id: row.id, name: charName(data), status: row.status }, mine: row.steamid === u.s.sid, staff: !!u.me.staff,
     locked: isEnded(row) ? 'ended' : fight ? 'fight' : null, arranged: lo.arranged,
     ep: { rank: Math.round(c.ep.have / 5), have: c.ep.have, spent: c.ep.spent, carried: sum(on), stowed: sum(lo.stowed) + sum(other) },
     slots: SLOTS.map(s => ({ ...s, item: lo.slots[s.id] ? brief(lo.by[lo.slots[s.id]]) : null })),
-    stowed: lo.stowed.map(o => ({ ...brief(o), taken: lo.taken[o.n] ? { at: lo.taken[o.n].at || null, note: lo.taken[o.n].note || '' } : null, fits: lo.taken[o.n] ? [] : SLOTS.filter(s => fits(o.carry, s.id)).map(s => s.id) })),
+    // In the stash, or taken. What's in their pockets or the bag they wear is on its own: the game shows that somewhere else.
+    stowed: lo.stowed.filter(o => o.where !== 'pocket').map(stowed), pocketed: lo.stowed.filter(o => o.where === 'pocket').map(stowed),
     other, gives: gives(lo)
   };
 }

@@ -9,6 +9,8 @@ const esc = x => String(x ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;'
 const low = s => String(s || '').toLowerCase()
 
 let me = null, L = null          // who is signed in, and the loadout as the server gave it
+// This page shows what's in their pockets among the rest of what isn't in a slot.
+const got = d => ({ ...d, stowed: [...d.stowed, ...d.pocketed] })
 let pick = null                  // {slot} a spot on the figure is chosen; {item} a stowed thing is waiting for a spot
 let busy = false, err = ''
 
@@ -214,7 +216,7 @@ function send(slots) {
   busy = true; err = ''; paint()
   return api('PUT', '/api/characters/' + encodeURIComponent(L.character.id) + '/loadout', { slots }).then(r => {
     busy = false
-    if (r.ok) { L = r.data; pick = null }
+    if (r.ok) { L = got(r.data); pick = null }
     else { err = r.data.error || 'That didn’t save. Try again.'; if (r.data.locked) L.locked = r.data.locked }
     paint()
   }).catch(() => { busy = false; err = 'That didn’t save. Check your connection and try again.'; paint() })
@@ -247,7 +249,7 @@ function staffMark(what, n) {
   busy = true; err = ''; paint()
   api('POST', '/api/characters/' + encodeURIComponent(L.character.id) + '/loadout', body).then(r => {
     busy = false
-    if (r.ok) { L = r.data; pick = null } else err = r.data.error || 'That didn’t save.'
+    if (r.ok) { L = got(r.data); pick = null } else err = r.data.error || 'That didn’t save.'
     paint()
   })
 }
@@ -270,7 +272,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit)
 function load(id) {
   return api('GET', '/api/characters/' + encodeURIComponent(id) + '/loadout').then(r => {
     if (!r.ok) return gate('No loadout here', esc(r.data.error || 'That character couldn’t be opened.'), '<a class=btn href="/builder">Your character</a>')
-    L = r.data; paint()
+    L = got(r.data); paint()
   })
 }
 fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ signedIn: false, available: false })).then(m => {
