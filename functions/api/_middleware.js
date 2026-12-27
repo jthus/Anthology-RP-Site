@@ -153,6 +153,17 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS thing_log_thing ON thing_log (thing, at)`,
   `CREATE TABLE IF NOT EXISTS trades (
      id TEXT PRIMARY KEY, at INTEGER NOT NULL, a_char TEXT NOT NULL, b_char TEXT NOT NULL, what TEXT NOT NULL, ok INTEGER NOT NULL)`,
+  // Emergency calls and police radios (lib/radio-db.js). dest: police or hospital. who: the caller's name, whether or not they gave it (named).
+  // char_id is empty for a call the game made. took_num: the radio that took it. over_how: back (taken back), time or test. Never deleted.
+  `CREATE TABLE IF NOT EXISTS sos_calls (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, dest TEXT NOT NULL, char_id TEXT, steamid TEXT, who TEXT NOT NULL, named INTEGER NOT NULL DEFAULT 0,
+     place TEXT NOT NULL, text TEXT NOT NULL, took_num INTEGER, took_char TEXT, took_at INTEGER, over_at INTEGER, over_how TEXT, test INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS sos_calls_one ON sos_calls (char_id) WHERE over_at IS NULL AND char_id IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS sos_calls_open ON sos_calls (at) WHERE over_at IS NULL`,
+  `CREATE INDEX IF NOT EXISTS sos_calls_steam ON sos_calls (steamid, at)`,
+  `CREATE TABLE IF NOT EXISTS radio_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, ready_at INTEGER NOT NULL, given_at INTEGER, thing TEXT)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS radio_orders_one ON radio_orders (char_id) WHERE given_at IS NULL`,
+  `CREATE INDEX IF NOT EXISTS things_radio ON things (first_char) WHERE item = 'police_radio'`,
   // Who came to somebody's workplace (lib/visits-db.js). patient: another player's character. next_at: when the next one may walk up. Never deleted.
   `CREATE TABLE IF NOT EXISTS job_visits (
      id TEXT PRIMARY KEY, char_id TEXT NOT NULL, place TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, patient TEXT, patient_sid TEXT, name TEXT, look TEXT, says TEXT, ill TEXT, known TEXT,
