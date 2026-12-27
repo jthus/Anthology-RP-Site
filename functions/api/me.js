@@ -1,10 +1,12 @@
 import { json, session, player, needSecret } from '../../lib/server.js';
+import { questionFor } from '../../lib/discord.js';
 
 export async function onRequestGet({ request, env }) {
   if (needSecret(env)) return json({ signedIn: false, available: false });
   const s = await session(request, env);
   if (!s) return json({ signedIn: false, available: true });
-  const p = await player(env, s.sid);
+  // discord: somebody on Discord gave this Steam account, and it hasn't been answered yet (connect.html).
+  const p = await player(env, s.sid), ask = await questionFor(env, s.sid); if (ask) p.discord = ask;
   if (!p.staff) return json({ signedIn: true, available: true, ...p });
   // Staff: what's waiting on the staff desk, for the count by its link.
   const d = await env.DB.prepare(

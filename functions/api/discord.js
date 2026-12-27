@@ -8,7 +8,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const text = await request.text();
   if (text.length > 100000 || !await fromDiscord(env, request, text)) return fail(401, 'That isn’t signed by Discord.');
   let i; try { i = JSON.parse(text); } catch { return fail(400, 'Send JSON.'); }
-  const r = await onDiscord(env, i);
+  const r = await onDiscord(env, i, new URL(request.url).origin);
   if (r.later) waitUntil(r.later());
   return json(r.now);
 }

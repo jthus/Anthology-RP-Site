@@ -7,7 +7,7 @@ const all = async (env, me) => ({ links: await links(env), minors: await minors(
 
 // Staff: whose Discord is whose, and what they answered.
 //   {"links": [{id, state, discord, name, tag, sid, steam, plays, at, noes, call, found, in}], "minors": [{discord, name, tag, at}], "door": {on, since, key, owner}}
-// state: "yes" is linked, "asked" waits for them to join the game, "no" was answered No there. noes: how often that Discord got a No.
+// state: "yes" is linked, "asked" waits for their answer in the game or on the website, "no" was answered No. noes: how often that Discord got a No.
 // call, found, in: what to call them, how they found us, and when they passed Smudge's questions. minors: said they're under 18.
 // door: whether people who don't connect are taken out after three days. key: the site has Smudge's key. owner: you may switch it.
 export async function onRequestGet({ request, env }) {

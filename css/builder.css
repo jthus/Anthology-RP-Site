@@ -24,6 +24,7 @@ header .acct .lnk:hover{color:var(--gold)}
 #builder .rows{margin-top:6px}
 #builder .ra{flex:none;justify-content:flex-end}
 .note{background:#fff3c4;border-left:4px solid #e6b422;padding:10px 14px;color:#21172b;max-width:75ch}
+.note a,.note a:hover{color:#21172b;font-weight:700;text-decoration:underline}
 .note.bad{background:#ffe3ec;border-color:#b42964}
 .stt{display:inline-block;font:bold 12px/1 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;padding:6px 9px;background:#e8dfd0;color:#23192e;transform:skew(-6deg)}
 .st-submitted .stt,.stt.st-submitted{background:#ffdb47}
