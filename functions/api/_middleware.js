@@ -158,7 +158,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sos_calls (
      id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, dest TEXT NOT NULL, char_id TEXT, steamid TEXT, who TEXT NOT NULL, named INTEGER NOT NULL DEFAULT 0,
      place TEXT NOT NULL, text TEXT NOT NULL, took_num INTEGER, took_char TEXT, took_at INTEGER, over_at INTEGER, over_how TEXT, test INTEGER NOT NULL DEFAULT 0)`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS sos_calls_one ON sos_calls (char_id) WHERE over_at IS NULL AND char_id IS NOT NULL`,
+  'DROP INDEX IF EXISTS sos_calls_one',     // for a few hours it was one call for everything
+  `CREATE UNIQUE INDEX IF NOT EXISTS sos_calls_each ON sos_calls (char_id, dest) WHERE over_at IS NULL AND char_id IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS sos_calls_open ON sos_calls (at) WHERE over_at IS NULL`,
   `CREATE INDEX IF NOT EXISTS sos_calls_steam ON sos_calls (steamid, at)`,
   `CREATE TABLE IF NOT EXISTS radio_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, ready_at INTEGER NOT NULL, given_at INTEGER, thing TEXT)`,
