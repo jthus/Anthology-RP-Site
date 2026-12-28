@@ -30,7 +30,10 @@ import { barsOf, MOST } from '../../../../lib/hero-bar.js';
 //     climb      only on a Movement power: the ranks of Wall-crawling it gives while it's on. When settles is 1 the answer to
 //                switching it on says how many that gave
 //     in_fight   empty when fights use it, otherwise the sentence to show during one
-//   skills[]    {key, name, bonus}: only the ones this hero may roll
+//   skills[]    {key, name, bonus}: only the ones this hero may roll. An advantage can add a row for a way to use one: "Persuasion
+//               (looks)", "Calm an animal", "Stealth (luck)". They're rolled like any other
+//   languages[] what they speak besides English (the Languages advantage), also there while they're down
+//   helper      what Teamwork adds when they help somebody ("help" in POST /api/mod/hero/use), 0 without it
 // A hero who can't do anything right now has "why" (a sentence to show) instead, with "down": true and their injury when
 // they are out cold, dying or dead. Then "in_water" says that they passed out in the water, and "wakes_s" how many seconds until
 // they come round by themselves. null: they won't (in the water, dying or dead), or it's a fight that counts.

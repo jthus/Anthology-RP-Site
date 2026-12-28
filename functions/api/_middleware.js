@@ -314,7 +314,9 @@ const ADD_COLUMNS = [
   'ALTER TABLE battles ADD COLUMN walls TEXT',
   'ALTER TABLE battles ADD COLUMN walls_at INTEGER',
   // 0: their gear is still only on their sheet. Goes up with every change to their things.
-  'ALTER TABLE characters ADD COLUMN things_rev INTEGER NOT NULL DEFAULT 0'
+  'ALTER TABLE characters ADD COLUMN things_rev INTEGER NOT NULL DEFAULT 0',
+  // Beginner's Luck: the skills that count as 5 steps for now, as {skill: until} (lib/known.js).
+  'ALTER TABLE characters ADD COLUMN skill_up TEXT'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
@@ -323,7 +325,9 @@ const LATE = [
   // What still has to be read for the deeds.
   'CREATE INDEX IF NOT EXISTS posts_re ON posts (re) WHERE re IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS battles_deeds ON battles (status, deeds)',
-  'CREATE INDEX IF NOT EXISTS hero_rolls_deeds ON hero_rolls (kind, deeds)'
+  'CREATE INDEX IF NOT EXISTS hero_rolls_deeds ON hero_rolls (kind, deeds)',
+  // Help that's waiting for somebody's next roll.
+  "CREATE INDEX IF NOT EXISTS hero_rolls_help ON hero_rolls (target_id, until) WHERE kind = 'help'"
 ];
 let ready = null;
 

@@ -1,4 +1,4 @@
-import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, grabsOf, runBattle, loadBattle, comeIn, stillIn, activeFightOf, sweepStale, mergePos, wallsOf, changeMark, stampAfter, fightLog } from '../../../../../lib/battle-db.js';
+import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, grabsOf, runBattle, loadBattle, comeIn, stillIn, activeFightOf, sweepStale, mergePos, wallsOf, changeMark, stampAfter, fightLog, forThem } from '../../../../../lib/battle-db.js';
 
 // The game server's calls about one fight:
 //   GET  events?since=N   what happened since event N (play it out in the world). "rev" in the answer goes up
@@ -55,6 +55,9 @@ import { B, modKey, readJson, json, fail, STEAMID, SAFE_ID, npcLines, npcActor, 
 //                         "lost_turn" {actor,attack,by,conditions} a turn that goes by; "turn" has "lost":true then.
 //                         "turned" {actor,by} an enemy does a hero's bidding from here on and goes for its own side, or a
 //                         bystander stands and waits for them; "waits" {actor} an enemy like that has nobody left to go for.
+//                         "assess" {actor,for,targets} is a hero with Assessment sizing people up. What they made of it is only in
+//                         their own log (for), so it has no text here. "aid" {actor,target,foe,what,bonus,ok}: a hero helps another
+//                         against foe. "lead" {actor,target,what}: Leadership takes "dazed", "stunned" or "fatigue" off somebody.
 //   GET  views?since=N    every player's window in one answer: {"rev","seq","more","views":{"<steamid>":{"fight","log"}}}
 //                         Each piece is exactly what GET /api/battle/current?since=N gives that player. Ask again
 //                         only when events says rev has moved. Send back "seq" as the next since; "more" means
@@ -113,11 +116,11 @@ export async function onRequestGet({ request, env, params }) {
   if (params.action === 'views') {
     const { log, last, more } = await fightLog(env, params.id, since, 200);
     const views = {};
-    for (const a of Object.values(r.st.actors)) if (a.kind === 'player') views[a.id] = { fight: B.view(r.st, a.id, r.ctx), log };
+    for (const a of Object.values(r.st.actors)) if (a.kind === 'player') views[a.id] = { fight: B.view(r.st, a.id, r.ctx), log: forThem(log, a.id) };
     return json({ id: r.st.id, rev: changeMark(r), seq: more ? last : Math.max(r.st.seq, since), more, views });
   }
   const rows = await env.DB.prepare('SELECT data FROM battle_events WHERE battle_id = ? AND seq > ? ORDER BY seq LIMIT 200').bind(params.id, since).all();
-  const events = (rows.results || []).map(x => JSON.parse(x.data));
+  const events = (rows.results || []).map(x => JSON.parse(x.data)).map(e => e.for ? { ...e, text: undefined } : e);
   const st = r.st;
   return json({
     id: st.id, rev: changeMark(r), seq: events.length ? events[events.length - 1].seq : Math.max(since, 0), last: st.seq,

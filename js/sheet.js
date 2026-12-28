@@ -399,10 +399,11 @@
   // Traits the rules give something to do in a fight, that the battler (lib/battle.js) doesn't play yet. Both
   // builders show it beside the trait, so nobody spends points on one unknowingly. It never stops a sheet.
   // Traits that only ever matter outside a fight (Contacts, Languages, Senses...) aren't listed. When the
-  // battler learns one, take it off here.
+  // battler learns one, take it off here. Leadership and Teamwork: the fight code has them ("lead" and
+  // "aid"), but the game has no button for either yet. Take them off when it does.
   function names(s) { var o = {}; s.split(', ').forEach(function (n) { o[n] = 1; }); return o; }
   var NOFIGHT = 'Fights can’t use this yet.';
-  var ADV_IDLE = names('Agile Feint, Assessment, Beginner\'s Luck, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
+  var ADV_IDLE = names('Agile Feint, Chokehold, Daze, Extraordinary Effort, Fascinate, Fast Grab, Favored Environment, Fearless, Grabbing Finesse, Improved Aim, Improved Defense, Improved Disarm, Improved Grab, Improved Hold, Improved Smash, Improved Trip, Improvised Weapon, Inspire, Interpose, Leadership, Prone Fighting, Quick Draw, Redirect, Second Chance, Seize Initiative, Set-up, Startle, Taunt, Teamwork, Throwing Mastery, Ultimate Effort, Uncanny Dodge, Weapon Bind, Weapon Break');
   var POWER_IDLE = names('Alternate Form, Appendage Grab, Cold Aura, Create, Damage Berserker, Damage Berserker Plus, Deflect, Diseased Bite, Element Control, Elongation, Energy Absorption, Energy Aura, Energy Deflection, Environment, Extra Limbs, Fast Healer, Illusion, Immortality, Improved Reflexive Immunity, Ink Cloud, Insubstantial, Luck Control, Matter Deflection, Mimic, Move Object, Nullify, Phantom Army of Limbs, Reflexive Immunity, Regenerative Absorption, Regenerative Absorption Plus, Shapeshift, Shrinking, Superior Deflection, Telekinesis, Tongue Snare, Transform, Variable, Weaken');
   // Extras that come inside a ready-made power (its "Built from" line and price). c: how many, or 'r' for its rank.
   var BUILT_IN = {

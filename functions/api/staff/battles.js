@@ -19,7 +19,7 @@ export async function onRequestGet({ request, env }) {
                     WHERE c.fight_death IS NOT NULL AND c.status NOT IN ('retired', 'dead') LIMIT 50`),
     // The last few moves of each running fight.
     env.DB.prepare(`SELECT battle_id, data FROM (SELECT battle_id, seq, data, ROW_NUMBER() OVER (PARTITION BY battle_id ORDER BY seq DESC) AS rn
-                    FROM battle_events WHERE battle_id IN (SELECT id FROM battles WHERE status = 'running')) WHERE rn <= 6 ORDER BY battle_id, seq`)
+                    FROM battle_events WHERE battle_id IN (SELECT id FROM battles WHERE status = 'running') AND type <> 'assess') WHERE rn <= 6 ORDER BY battle_id, seq`)
   ]);
   const log = {};
   for (const e of recent.results) { const d = JSON.parse(e.data); if (d.text) (log[e.battle_id] = log[e.battle_id] || []).push(d.text); }

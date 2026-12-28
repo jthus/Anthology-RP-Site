@@ -44,13 +44,19 @@
   // Only advantages the game runs by itself, each with what it does today. One that needs somebody to remember it, or that
   // isn't built yet, doesn't belong here: add it once it works.
   var ADV = [
+    ['Animal Empathy', 'Animals trust them.', 'You can calm or scare an animal with a skill roll, the way you would a person. Everybody else gets −10 on that.'],
+    ['Assessment', 'Can tell how good somebody is in a fight.', 'When it’s your turn in a fight, you size up everybody you’re up against: your Insight against their Deception. If you win, you learn whether they hit and defend better or worse than you.'],
+    ['Attractive', 'People like the look of them.', '+2 on Deception and Persuasion with anybody who’s drawn to your character.'],
+    ['Beginner\'s Luck', 'Picks things up fast.', 'Spend a Hero Point, and a skill your character barely knows counts as 5 steps of training for an hour.'],
+    ['Contacts', 'Knows who to ask.', 'Somebody in your phone asks around for you. Text them a name, and a minute later you get what people know, if your Investigation roll is good enough.'],
     ['Diehard', 'Doesn’t die easily.', 'When your character is dying, they stop getting worse the next round, without a roll. Another hit can still kill them.'],
     ['Evasion', 'Quick to get out of the way.', '+2 to Dodge against explosions and anything else that hits a whole area.'],
     ['Great Endurance', 'Keeps going when others stop.', '+5 on rolls to hold your breath.'],
     ['Improved Initiative', 'Reacts before others do.', '+4 on the roll for who goes first in a fight.'],
     ['Improvised Tools', 'Works with whatever’s there.', 'You can give first aid in a fight without a medical kit.'],
     ['Instant Up', 'Never stays down for long.', 'When your character is knocked over, getting up again costs none of your turn.'],
-    ['Luck', 'Things tend to go right for them.', 'Once a day you can roll again. If the second roll is 10 or less, 10 is added to it.']
+    ['Luck', 'Things tend to go right for them.', 'Once a day you can roll again. If the second roll is 10 or less, 10 is added to it.'],
+    ['Well-informed', 'Has heard of everybody.', 'The first time somebody gives you their number, you roll to see whether your character has heard of them, and what.']
   ];
   // [what's saved, the answer, how the sentence on the sheet puts it]
   var STANCES = [

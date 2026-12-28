@@ -147,6 +147,15 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // In near and radar "hidden" is how this player sees another hero, "outline" or "hazy" (missing: plainly), and in near "found"
 // says whether the enemies know where that hero is. "off_guard" on an enemy: "yes", an attack now catches it unaware (toHit
 // counts that already), or "maybe", it gets one chance to hear them coming (toHit is for when it does).
+//   aid        {"target":"<friend>","against":"<enemy>","what":"attack" or "defense"} help a friend against somebody you could attack
+//              from here: your attack roll against 10 gives them +2 (+5 with three degrees) to hit that enemy, or on their defense
+//              against them, until the end of their next turn. Teamwork (you.helper) makes the roll 5 better. The standard action.
+//              Result {helped, bonus, what, roll}. near[].helped and you.helped {against, what, bonus}; toHit counts it already
+//   lead       {"target":"<friend>","what":"stunned", "dazed" or "fatigue"} Leadership (you.lead): a Hero Point and the standard action
+//              take that off them. near[].lead lists what it could take off each friend now. Result {helped, what, heroPoints}
+//   Assessment (you.assess) needs no call. At the start of the hero's turn they size up whoever is new to them, and near[].sized says
+//   what they got: {hits, defends} "better", "worse" or "same" next to the hero, hit and defense the numbers or null; false: they
+//   couldn't tell. There's a line about it in their own log, type "assess".
 //   double-move {} give up your standard action for a second move (twice your speed this turn)
 //   end-turn   {}
 // Send "round":N (the fight's round when the player chose) with any of these: if that turn already ended, the
@@ -160,7 +169,7 @@ import { B, json, fail, readJson, runBattle } from '../../../../lib/battle-db.js
 // a Movement power in you.moves has mode "special" and ways[]: each way to get around it gives, {key, name, rank, rank_now,
 // in_fight}. With in_fight false the fight can't use that one.
 // The fight's view (you.attacks, you.powers) says which attacks are ready, and what each extra and flaw does.
-const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'pull-free', 'talk-down', 'recover', 'heal', 'treat', 'wake', 'hero-recover', 'on-hand', 'double-move', 'end-turn'];
+const ACTIONS = ['attack', 'area', 'activate', 'deactivate', 'stand', 'toughness', 'reroll', 'accept', 'clear', 'pull-free', 'talk-down', 'recover', 'heal', 'treat', 'wake', 'aid', 'lead', 'hero-recover', 'on-hand', 'double-move', 'end-turn'];
 
 export async function onRequestPost({ request, env, params }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;

@@ -8,6 +8,9 @@ import { fromRolls } from '../../../../lib/deeds-db.js';
 //            "roll":true rolls the die where a calm 10 would do. "effort":true tries again at once after a miss, with Extra Effort
 //   treat    {"target":"7656..."}   first aid on a hero who is dying or out cold
 //   skill    {"skill":"<key>"}   one of the bar's skills[]. "easy":true takes their time: the die counts as 10
+//            Rows that end in (luck) take a Hero Point first (Beginner's Luck). "helped" in the answer: what help added to the roll
+//   help     {"target":"7656...","skill":"<key>"}   help another hero with a skill: a roll of the same skill against 10, and the other
+//            one's next roll of it in the next two minutes (seconds) is 2 or 5 better, or 2 worse (bonus). Teamwork adds 5 to it
 //   switch   {"power":"<id>","on":true}   a power that costs something each time. The answer's "on" says whether it works, "rank"
 //            how many ranks of it, "move_m" how far one move takes them if it's movement, "climb" (a Movement power only) how
 //            many ranks of Wall-crawling that gives, and "lasts_s" how long until a Fades power is spent. "roll":true as for heal. Send "on":false when they stop using one (without a power: all of
