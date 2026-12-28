@@ -8,6 +8,7 @@ export async function onRequestPost({ request, env, params }) {
   if (!row || row.steamid !== u.s.sid) return fail(404, 'No character here.');
   if (row.roll_total) return fail(409, 'This character has already rolled.', { roll: rollOf(row) });
   if (isEnded(row)) return fail(409, endedMessage(row));
+  if (row.kind === 'human') return fail(409, 'Humans all start with the same points, so there’s nothing to roll.');
   if (row.status === 'approved') return fail(409, 'This character is already approved.');
   // Accounts from before the one-at-a-time rule can't roll for two characters and keep the better one.
   if (await otherActive(env, row)) return fail(409, TWO_OPEN);

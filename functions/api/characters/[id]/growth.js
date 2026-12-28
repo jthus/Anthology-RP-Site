@@ -58,7 +58,7 @@ export async function onRequestPost({ request, env, params }) {
   const name = row.name || 'Unnamed', did = text => staffDid(env, u.s.sid, text, { why: note, about: row.steamid, item: 'sheet:' + row.id });
 
   if (what === 'seen') {
-    await env.DB.prepare('UPDATE characters SET level_seen = ? WHERE id = ?').bind(levelOf(row.earned), row.id).run();
+    await env.DB.prepare('UPDATE characters SET level_seen = ? WHERE id = ?').bind(levelOf(row.earned, row.kind), row.id).run();
     return show(env, row.id, rules, s);
   }
 

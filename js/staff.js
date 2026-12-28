@@ -349,12 +349,13 @@ function sheetPanel() {
   if (s === 'approved' && !gr) loadGrowth(f.id)
   // A change to an approved sheet takes the panel over; the sheet itself is a click away.
   if (hasChange(c) && !openAsk(c) && gr && gr.change && gr.change.state === 'waiting') return split(changePanel(f, c, d, gr, nm), growthSide(f, gr))
+  const human = d.kind === 'human', H = window.ANTH_HUMAN
   let h = '<div class=sd-top><div class=sd-id><div class=sd-kicker>' + head[0] + '<span>' + esc(head[1]) + '</span></div>' +
     '<div class=sd-name>' + esc(nm) + '</div><div class=sd-who>' + esc(who) + '</div>' +
     (d.gear.length ? '<p class=sd-gearlink><a href="/loadout?c=' + encodeURIComponent(f.id) + '">Gear and loadout &rarr;</a></p>' : '') +
     (s === 'approved' || isEnded(f) ? '<p class=sd-gearlink><a href="#people/' + esc(f.id) + '">What they did &rarr;</a></p>' : '') + '</div>' +
     '<div class=sd-tiles>' +
-      tile('Budget', (f.roll ? 'Gamble' : 'Safe') + ' · ' + cs.budget + ' PP') +
+      tile('Budget', (human ? 'Human' : f.roll ? 'Gamble' : 'Safe') + ' · ' + cs.budget + ' PP') +
       tile('Spent', cs.spent.total + ' of ' + cs.budget) +
       tile('Checks', problems.length ? problems.length + ' to fix' : 'All pass', problems.length ? 'bad' : '') +
       tile('Left over', cs.left + ' PP') +
@@ -363,12 +364,15 @@ function sheetPanel() {
     S.ABIL.map(([k]) => '<div><div class=sd-lab>' + cap(k) + '</div><b>' + cs.ab[k] + '</b></div>').join('') + '</div></div>' +
     '<div class=sd-tile><div class=sd-lab>Defenses</div><div class=sd-defs>' +
     [['dodge', 'Dodge'], ['parry', 'Parry'], ['fort', 'Fortitude'], ['will', 'Will'], ['tough', 'Toughness']].map(([k, l]) => '<span>' + l + '</span><b>' + cs.defs[k] + '</b>').join('') + '</div></div>' +
-    '<div class=sd-tile><div class=sd-lab>Powers</div><div class=sd-pw>' +
-    (cs.powers.length ? cs.powers.map(p => '<div><b>' + esc(p.pw.name || p.pw.n) + '</b> <span>· ' + esc(S.powerLine(p, rules)) + ' · ' + p.cost + ' PP</span></div>').join('') : '<div><span>No powers.</span></div>') +
+    '<div class=sd-tile>' + (human ? '<div class=sd-lab>Best at</div><div class=sd-val>' + esc(H.skillRows(d, cs).filter(k => k.r > 0).sort((a, b) => b.total - a.total).map(k => k.n + ' ' + sgn(k.total)).join(' · ') || 'Nothing trained') : '<div class=sd-lab>Powers</div><div class=sd-pw>' +
+    (cs.powers.length ? cs.powers.map(p => '<div><b>' + esc(p.pw.name || p.pw.n) + '</b> <span>· ' + esc(S.powerLine(p, rules)) + ' · ' + p.cost + ' PP</span></div>').join('') : '<div><span>No powers.</span></div>')) +
     '</div><div class=sd-lab style="margin-top:14px">Advantages</div><div class=sd-val>' +
-    esc((d.adv || []).map(a => a.n + (a.r ? ' ' + a.r : '') + (a.note ? ' (' + a.note + ')' : '')).join(' · ') || 'None') + '</div></div></div>'
-  h += '<div class=sd-story>' + tile('Motivation', esc(d.story.motivation.n || 'Not chosen')) +
-    tile('Complication' + (d.story.complications.length > 1 ? 's' : ''), esc(d.story.complications.map(x => x.n).join(', ') || 'None')) +
+    esc((d.adv || []).filter(a => !human || !H.HITS[a.n]).map(a => a.n + (a.r ? ' ' + a.r : '') + (a.note ? ' (' + a.note + ')' : '')).join(' · ') || 'None') + '</div></div></div>'
+  // A human answered questions instead: they read as sentences.
+  h += '<div class=sd-story>' + (human ? '<div class=sd-tile style="grid-column:1/-1"><div class=sd-lab>Who they are</div>' + H.story(d, S.ABIL).map(t => '<p style="margin:.35em 0 0">' + esc(t) + '</p>').join('') + '</div>' +
+      tile('Could it happen to them?', esc(H.laterSays(d) || 'Not answered')) :
+    tile('Motivation', esc(d.story.motivation.n || 'Not chosen')) +
+    tile('Complication' + (d.story.complications.length > 1 ? 's' : ''), esc(d.story.complications.map(x => x.n).join(', ') || 'None'))) +
     '<div class="sd-tile sd-full"><a href="/builder?c=' + encodeURIComponent(f.id) + '#sheet" target=_blank rel=noopener>Full sheet ↗</a></div></div>'
   if (problems.length) h += '<div class=sd-issues><div class=sd-lab>The checks say</div><ul>' + problems.map(i => '<li>' + esc(i.msg) + '</li>').join('') + '</ul></div>'
   h += '<div class=sd-acts>' + msgs() + sheetActs(f, c, nm) + '</div>'

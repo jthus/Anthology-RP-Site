@@ -4,10 +4,11 @@ import { staffDid } from '../../../lib/staff-log.js';
 
 async function view(env) {
   const s = await seasonOf(env);
-  const { results } = await env.DB.prepare(`SELECT id, name, earned FROM characters WHERE season = ? AND status = 'approved' ORDER BY earned DESC, name`).bind(SEASON).all();
+  const { results } = await env.DB.prepare(`SELECT id, name, earned, kind FROM characters WHERE season = ? AND status = 'approved' ORDER BY earned DESC, name`).bind(SEASON).all();
   const list = results || [], levels = [];
-  const high = Math.max(s.top, list.length ? levelOf(list[0].earned) : 0);
-  for (let l = RULES.pl; l <= high; l++) levels.push({ level: l, heroes: list.filter(c => levelOf(c.earned) === l).length });
+  // (Humans start lower. Their levels are only listed once somebody plays one.)
+  const at = list.map(c => levelOf(c.earned, c.kind)), high = Math.max(s.top, ...at);
+  for (let l = Math.min(RULES.pl, ...at); l <= high; l++) levels.push({ level: l, heroes: at.filter(x => x === l).length });
   const lead = list[0] && list[0].earned > 0 ? { id: list[0].id, name: list[0].name, earned: list[0].earned, weeks: Math.max(0, Math.ceil((s.cap - list[0].earned) / s.week)) } : null;
   return {
     season: { name: 'Mutants', week: s.week, top: s.top, pass: s.pass, floor: s.floor, floor_level: levelOf(s.floor), cap: s.cap, lift: s.lift, lifted_at: s.lifted_at || null, every: EVERY, start: RULES.pl },

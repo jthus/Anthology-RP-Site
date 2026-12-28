@@ -499,6 +499,14 @@
   // so many of them (rules.growth.every) raise the power level.
   function earnedOf(ch) { return Math.max(0, Math.floor(num(ch && ch.pp && ch.pp.earned))); }
   function levelAt(earned, rules) { return (rules.pl || 8) + Math.floor(Math.max(0, num(earned)) / ((rules.growth && rules.growth.every) || 15)); }
+  // A human's sheet (kind 'human') runs on the same rules from a lower start: rules.human has the level, the points and the
+  // limits only a human has. Works for a character's row too, which has the same kind.
+  function rulesOf(ch, rules) { return ch && ch.kind === 'human' && rules.human ? Object.assign({}, rules, { pl: rules.human.pl, safe: rules.human.safe }) : rules; }
+  // What a human can go up to at this level: each level above the first makes room for one more. No stat ever goes past 5.
+  function humanTop(rules, pl) {
+    var h = rules.human, up = Math.max(0, pl - h.pl);
+    return { stat: Math.min(5, h.stat + up), many: Math.min(4, h.many + up), min: h.min, skill: h.skill + up, hit: h.hit + up };
+  }
   function advMax(n, pl) { return n === 'Luck' ? Math.floor(pl / 2) : ADV_MAX[n] || 0; }
 
   /* ---------- the whole sheet ---------- */
@@ -519,7 +527,8 @@
   var GEAR_RENAMED = { 'Chain': 'Chain armor', 'Small': 'Small shield', 'Medium': 'Medium shield', 'Large': 'Large shield' };
 
   function compute(ch, rules) {
-    var PL = levelAt(earnedOf(ch), rules), CAP = PL * 2;
+    rules = rulesOf(ch, rules);
+    var PL = levelAt(earnedOf(ch), rules), CAP = PL * 2, human = ch.kind === 'human' && rules.human ? humanTop(rules, PL) : null, skTop = human ? human.skill : PL + 10;
     if (root.ANTH_RANKS_AT) root.ANTH_RANKS_AT(PL);   // some powers go as high as the hero's own level
     var pIx = index(rules.powers), mIx = index(rules.mods), aIx = index(rules.advantages), sIx = index(rules.skills), gIx = index(rules.gear);
     var ranks = root.ANTH_RANKS || {};
@@ -637,8 +646,8 @@
       skills.push({ n: x.n, s: x.s || '', ab: s.ab, abv: eff[s.ab], r: r, other: skBonus[key] || 0, total: eff[s.ab] + r + (skBonus[key] || 0), trained: s.trained, has: true });
     });
     skills.forEach(function (s) {
-      if (s.r && s.total > PL + 10) issue('err', 'skills', (s.s ? s.n + ' (' + s.s + ')' : s.n) + ' totals +' + s.total + '. At PL ' + PL + ' a skill can’t go over +' + (PL + 10) + '.', 'cap:sk:' + s.n + (s.s ? ': ' + s.s : ''));
-      if (s.r && SPECIALIZED[s.n] && !s.s) issue('todo', 'skills', s.n + ': name what it covers.');
+      if (s.r && s.total > skTop) issue('err', 'skills', (s.s ? s.n + ' (' + s.s + ')' : s.n) + ' totals +' + s.total + '. ' + (human ? 'For a human' : 'At PL ' + PL) + ' a skill can’t go over +' + skTop + '.', 'cap:sk:' + s.n + (s.s ? ': ' + s.s : ''));
+      if (s.r && SPECIALIZED[s.n] && !s.s) issue('todo', 'skills', human ? 'Fill in what it is they know a lot about.' : s.n + ': name what it covers.');
     });
 
     /* advantages */
@@ -722,6 +731,22 @@
     if (left < 0) issue('err', 'points', 'You’ve spent ' + spent.total + ' of ' + budget + ' points: ' + (-left) + ' too many.');
     else if (left > 0 && spent.total > 0) issue('warn', 'points', left + (left === 1 ? ' point' : ' points') + ' left to spend.');
 
+    /* what only a human's sheet is held to */
+    if (human) {
+      var high = ABIL.filter(function (a) { return base[a[0]] > human.many; });
+      ABIL.forEach(function (a) {
+        var v = base[a[0]];
+        if (v > human.stat) issue('err', 'abil', a[1] + ' is ' + v + '. A human can’t go over ' + human.stat + ' yet.', 'cap:ab:' + a[0]);
+        else if (v < human.min) issue('err', 'abil', a[1] + ' can’t go below ' + human.min + '.', 'cap:ab:' + a[0]);
+      });
+      if (human.stat > human.many && high.length > 1) issue('err', 'abil', high.map(function (a) { return a[1]; }).join(' and ') + ' are over ' + human.many + '. Only one stat can be.', 'cap:ab');
+      [['Close Attack', 'fgt', 'Fighting up close'], ['Ranged Attack', 'dex', 'Shooting']].forEach(function (x) {
+        var r = advR[x[0]] || 0;
+        if (r && eff[x[1]] + r > human.hit) issue('err', 'skills', x[2] + ' is +' + (eff[x[1]] + r) + '. A human can’t go over +' + human.hit + ' yet.', 'cap:hit:' + x[0]);
+      });
+      root.ANTH_HUMAN.check(ch, issue);
+    }
+
     /* the story */
     var st = ch.story || {};
     // The real name is what the character goes by in the city, so it's required; the alias is optional.
@@ -734,9 +759,11 @@
     // The game shows the real name, and its names stop at 32 characters: first name, a space, last name.
     var whole = tidyName(nm.first) + ' ' + tidyName(nm.last);
     if (nm.first && nm.last && whole.length > NAME_MAX) issue('err', 'who', 'Their first and last name come to ' + whole.length + ' characters with the space between. The most is ' + NAME_MAX + '.', 'name');
-    if (!String(st.mutation).trim()) issue('todo', 'story', 'Describe your mutation.');
-    if (!st.motivation || !st.motivation.n) issue('err', 'story', 'Choose a motivation.');
-    if (!(st.complications || []).filter(function (c) { return c.n; }).length) issue('err', 'story', 'Add at least one complication besides your motivation.');
+    if (!human) {
+      if (!String(st.mutation).trim()) issue('todo', 'story', 'Describe your mutation.');
+      if (!st.motivation || !st.motivation.n) issue('err', 'story', 'Choose a motivation.');
+      if (!(st.complications || []).filter(function (c) { return c.n; }).length) issue('err', 'story', 'Add at least one complication besides your motivation.');
+    }
     if (!ch.pp.mode) issue('todo', 'points', 'Choose Safe or Gamble.');
     else if (ch.pp.mode === 'gamble' && !ch.pp.roll) issue('todo', 'points', 'Make your Gamble roll. Until then you’re planning on ' + rules.safe + '.');
 
@@ -748,7 +775,7 @@
     issues.sort(function (a, b) { return order[a.lvl] - order[b.lvl]; });
 
     return {
-      pl: PL, budget: budget, start: start, earned: earnedOf(ch), spent: spent, left: left, base: base, ab: eff, defs: defs, toughNotes: toughNotes,
+      pl: PL, human: human, skTop: skTop, budget: budget, start: start, earned: earnedOf(ch), spent: spent, left: left, base: base, ab: eff, defs: defs, toughNotes: toughNotes,
       prot: prot, armor: armor, bullets: toughCap - defs.tough, imp: imp, defParts: defParts,
       init: init, skills: skills, skRanks: skRanks, attacks: attacks, powers: powers,
       ep: { have: epHave, spent: epSpent }, issues: issues,
@@ -819,7 +846,7 @@
 
   root.ANTH_SHEET = {
     tidyName: tidyName, nameProblem: nameProblem, namesOf: namesOf, cleanNames: cleanNames,
-    ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, PARKED: PARKED, advMax: advMax, levelAt: levelAt,
+    ABIL: ABIL, DEFS: DEFS, SPECIALIZED: SPECIALIZED, PARKED: PARKED, advMax: advMax, levelAt: levelAt, rulesOf: rulesOf, humanTop: humanTop,
     allMods: allMods, advNote: advNote, powerNote: powerNote, modNote: modNote,
     blank: blank, compute: compute, powerModel: powerModel, modModel: modModel,
     pricePower: pricePower, powerLine: powerLine, traitLabel: traitLabel, index: index,

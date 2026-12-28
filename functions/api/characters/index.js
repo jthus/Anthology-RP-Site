@@ -11,7 +11,7 @@ export async function onRequestGet({ request, env }) {
   return json({ characters: results.map(r => shape(r)), next: next ? { ...next, level: levelOf(next.earned) } : null });
 }
 
-// Start a new character, optionally from a sheet made earlier on this computer.
+// Start a new character, optionally from a sheet made earlier on this computer. {kind:"human"} makes a human; anything else is a mutant.
 // One at a time: a new one opens up only when the last has retired or died.
 export async function onRequestPost({ request, env }) {
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
@@ -21,7 +21,7 @@ export async function onRequestPost({ request, env }) {
   if (open) return fail(409, `You already have a character: ${open.name || 'Unnamed'}. A new one opens up when they retire or die.`, { active: open.id });
   // Half of what the last hero earned comes along, or whatever the season has lifted everyone to.
   const head = await headStart(env, u.s.sid, await seasonOf(env));
-  const row = { id: newId(), roll_total: null, earned: head.earned };
+  const row = { id: newId(), roll_total: null, earned: head.earned, kind: (b.kind || (b.data && b.data.kind)) === 'human' ? 'human' : null };
   const data = withServerFacts(row, b.data);
   SHEET.cleanNames(data.id);
   const text = JSON.stringify(data);
@@ -29,10 +29,10 @@ export async function onRequestPost({ request, env }) {
   const c = check(data, await rulesFor(env)), now = Date.now();
   // The insert itself checks again, so two quick clicks can't make two characters.
   const r = await env.DB.prepare(
-    `INSERT INTO characters (id, steamid, season, name, data, status, spent, budget, ok, issues, created_at, updated_at, earned, level_seen)
-     SELECT ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?
+    `INSERT INTO characters (id, steamid, season, name, data, status, spent, budget, ok, issues, created_at, updated_at, earned, level_seen, kind)
+     SELECT ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?
      WHERE NOT EXISTS (SELECT 1 FROM characters WHERE steamid = ? AND ${ACTIVE})`
-  ).bind(row.id, u.s.sid, SEASON, charName(data), text, c.spent, c.budget, c.ok ? 1 : 0, JSON.stringify(c.issues), now, now, head.earned, levelOf(head.earned), u.s.sid).run();
+  ).bind(row.id, u.s.sid, SEASON, charName(data), text, c.spent, c.budget, c.ok ? 1 : 0, JSON.stringify(c.issues), now, now, head.earned, levelOf(head.earned, row.kind), row.kind, u.s.sid).run();
   if (!r.meta || r.meta.changes !== 1) return fail(409, 'You already have a character. A new one opens up when they retire or die.');
   if (head.earned) await growLine(env, row.id, { at: now, delta: head.earned, total: head.earned, why: head.passed >= head.earned ? 'passed' : 'lift', note: head.passed >= head.earned ? head.from : '' });
   const saved = await env.DB.prepare('SELECT * FROM characters WHERE id = ?').bind(row.id).first();

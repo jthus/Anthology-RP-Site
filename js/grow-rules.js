@@ -106,9 +106,17 @@
     return out;
   }
 
+  // The advantages open to a human: the ones their pages offer, and fighting and shooting.
+  function humanCan(n) { var H = root.ANTH_HUMAN; return !!H && (!!H.HITS[n] || H.ADV.some(function (a) { return a[0] === n; })); }
   // One step, done to the sheet in place. Answers with how the log puts it.
   function step(ch, o, rules) {
     var i, x, a, r, was, k;
+    if (ch.kind === 'human') {
+      if (o.t === 'pow' || needsStaff(o)) no('Humans don’t have powers.');
+      if (o.t === 'gear') no('Your character gets what they carry in the city, not with points.');
+      if (o.t === 'adv' && !humanCan(o.n)) no(o.n + ' isn’t something a human can pick.');
+      if (o.t === 'spec' && o.n !== 'Expertise') no('A human’s fighting and shooting go up with Close Attack and Ranged Attack.');
+    }
     if (o.t === 'ab') {
       a = S.ABIL.filter(function (b) { return b[0] === o.k; })[0]; if (!a) no('There’s no ability called that.');
       was = num(ch.ab[o.k]); ch.ab[o.k] = was + int(o.n, 1, 20);
@@ -268,10 +276,10 @@
     });
     cs.skills.forEach(function (s) {
       if (!(s.r > 0)) return;
-      var spec = s.s !== undefined, room = cs.pl + 10 - s.total, op = spec ? { t: 'spec', n: s.n, s: s.s, r: 2 } : { t: 'sk', n: s.n, r: 2 };
+      var spec = s.s !== undefined, room = cs.skTop - s.total, op = spec ? { t: 'spec', n: s.n, s: s.s, r: 2 } : { t: 'sk', n: s.n, r: 2 };
       if (spec && !s.s) return;
       if (room === 1) op.r = 1;
-      add('sk:' + s.n + (spec ? ': ' + s.s : ''), 'Skills', s.n + (spec ? ': ' + s.s : ''), '1 point for +2', sign(s.total), op, 'cap:sk:' + s.n + (spec ? ': ' + s.s : ''), 'Skills go up to +' + (cs.pl + 10), function (c) {
+      add('sk:' + s.n + (spec ? ': ' + s.s : ''), 'Skills', s.n + (spec ? ': ' + s.s : ''), '1 point for +2', sign(s.total), op, 'cap:sk:' + s.n + (spec ? ': ' + s.s : ''), 'Skills go up to +' + cs.skTop, function (c) {
         return sign(c.skills.filter(function (y) { return y.n === s.n && y.s === s.s; })[0].total);
       });
     });
@@ -307,5 +315,5 @@
     return out;
   }
 
-  root.ANTH_GROW = { buy: buy, rows: rows, merge: merge, needsStaff: needsStaff, nextRank: nextRank, rankMax: rankMax, firstRank: firstRank, pid: pid, points: points, fixedPrice: fixedPrice, traits: traits, copy: copy };
+  root.ANTH_GROW = { buy: buy, rows: rows, merge: merge, needsStaff: needsStaff, nextRank: nextRank, rankMax: rankMax, firstRank: firstRank, pid: pid, points: points, humanCan: humanCan, fixedPrice: fixedPrice, traits: traits, copy: copy };
 })(typeof self !== 'undefined' ? self : globalThis);

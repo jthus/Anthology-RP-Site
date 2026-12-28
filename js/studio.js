@@ -58,7 +58,7 @@ function flush() {
   inflight = api('PUT', '/api/characters/' + encodeURIComponent(id), { data: ch }).then(r => {
     inflight = null
     if (r.ok) {
-      if (cur && cur.id === id && cur.status !== r.data.status) { cur.status = r.data.status; summary() }
+      if (cur && cur.id === id && cur.status !== r.data.status) { cur.status = r.data.status; isHuman(cur) ? HUMAN_BUILD.paint() : summary() }
       if (!dirty) setSaved('Saved')
       return true
     }
@@ -83,6 +83,7 @@ function deskLink() {
   return '<a class="deskLink" href="/staff">Staff desk' + (n ? ' <i>' + n + '</i>' : '') + '</a>'
 }
 function enterGate() {
+  HUMAN_BUILD.close()
   cur = null; locked = false; dirty = false
   document.body.classList.add('gate-mode'); document.body.classList.remove('locked'); $('gate').classList.remove('home')
   $('studio').hidden = true; $('gate').hidden = false; $('headActs').innerHTML = ''
@@ -113,11 +114,12 @@ function localDraft() {
 }
 function pendingSeed() { try { return JSON.parse(localStorage.getItem(SEED) || 'null') } catch { return null } }
 /* ---------- your character: one at a time ---------- */
-const isEnded = c => ENDED.includes(c.status)
+const isEnded = c => ENDED.includes(c.status), isHuman = c => !!c && c.kind === 'human'
 const canDelete = c => !c.rolled && c.status !== 'approved' && !isEnded(c)
 const nameOf = c => (c && c.name && c.name !== 'Unnamed') ? c.name : 'your character'
 function budgetLine(c, d) { return budgetText(c, d) + (c.earned ? '<small>And ' + pts(c.earned) + ' earned in play</small>' : '') }
 function budgetText(c, d) {
+  if (isHuman(c)) return '<div class="dice"><strong>' + rules.human.safe + ' PP</strong></div><small>What every human starts with</small>'
   if (c.roll) return '<div class="dice"><b>' + c.roll.a + '</b><b>' + c.roll.b + '</b><strong>' + c.roll.total + ' PP</strong></div><small>Gamble rolled · kept with ' + esc(nameOf(c)) + '</small>'
   if (d && d.pp && d.pp.mode === 'safe') return '<div class="dice"><strong>' + rules.safe + ' PP</strong></div><small>Safe budget</small>'
   return '<div class="dice"><strong>—</strong></div><small>Budget not chosen yet</small>'
@@ -130,18 +132,18 @@ function statusLine(c) {
 }
 function activePanel(c, d, g) {
   let id = (d && d.id) || {}, story = (d && d.story) || {}, pw = (d && d.powers) || []
-  let art = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(story.art || '') ? '<img alt="Portrait of ' + esc(c.name) + '" src="' + story.art + '">' : '<div class="ph">' + ink('mask') + '</div>'
-  let sub = [id.hero && id.name, id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')
+  let art = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(story.art || '') ? '<img alt="Portrait of ' + esc(c.name) + '" src="' + story.art + '">' : '<div class="ph">' + ink(isHuman(c) ? 'file' : 'mask') + '</div>'
+  let human = isHuman(c), H = window.ANTH_HUMAN, sub = human ? 'Human' : [id.hero && id.name, id.identity === 'public' ? 'Public identity' : 'Secret identity'].filter(Boolean).join(' · ')
   let check = (c.issues || []).find(x => x.lvl !== 'warn'), playing = c.status === 'approved' && g
   // (a power with a set price has no rank to show)
   let rank = p => { let x = obj(rules.powers, p.n); return p.n + (x && ['total', 'form'].includes(S.powerModel(x).kind) ? '' : ' ' + p.r) }
-  let facts = '<div class="facts">' + (playing ? '' : '<div><small>Points</small><p>' + c.spent + ' of ' + c.budget + ' spent</p></div><div><small>Motivation</small><p>' + esc((story.motivation && story.motivation.n) || 'Not chosen yet') + '</p></div>') +
-    '<div class="wide"><small>Powers</small><p>' + (pw.length ? esc(pw.map(p => (p.name ? p.name + ' (' + rank(p) + ')' : rank(p))).join(' · ')) : 'None yet') + '</p></div>' +
+  let facts = '<div class="facts">' + (playing ? '' : '<div><small>Points</small><p>' + c.spent + ' of ' + c.budget + ' spent</p></div>' + (human ? '<div><small>Wants most</small><p>' + esc((d && d.human && d.human.want) || 'Not said yet') + '</p></div>' : '<div><small>Motivation</small><p>' + esc((story.motivation && story.motivation.n) || 'Not chosen yet') + '</p></div>')) +
+    '<div class="wide"><small>' + (human ? 'Best at' : 'Powers') + '</small><p>' + (human ? esc(bestAt(d)) : pw.length ? esc(pw.map(p => (p.name ? p.name + ' (' + rank(p) + ')' : rank(p))).join(' · ')) : 'None yet') + '</p></div>' +
     (playing && g.change && g.change.state === 'back' ? '<div class="wide flag"><small>Staff sent your change back</small><p>' + esc(g.change.note) + '</p></div>' : '') +
     (c.status === 'approved' ? '<div class="wide"><small>Hero Points</small><p>' + c.hero_points + ' of 3.<span class="more"> Stop a real threat with no bystander hurt, or get knocked out by one, to earn another. Once a day at most.</span></p></div>' : '') +
     (c.status === 'changes' && c.staff_note ? '<div class="wide flag"><small>Staff</small><p>' + esc(c.staff_note) + '</p></div>' :
       c.status !== 'approved' && check ? '<div class="wide flag"><small>Check</small><p>' + esc(check.msg) + '</p></div>' : '') + '</div>'
-  let start = c.roll ? 'Rolled ' + c.roll.total + ' points with the Gamble' : 'Safe start of ' + rules.safe + ' points'
+  let start = human ? 'Started with ' + rules.human.safe + ' points' : c.roll ? 'Rolled ' + c.roll.total + ' points with the Gamble' : 'Safe start of ' + rules.safe + ' points'
   return '<section class="mine st-' + c.status + (playing ? ' playing' : '') + '"><div class="pic">' + art + (playing ? '' : '<div class="budget"><small>Budget</small>' + budgetLine(c, d) + '</div>') + '</div>' +
     '<div class="file"><span class="chip">File · ' + (c.status === 'approved' ? 'Active' : 'In progress') + '</span><h3>' + esc(c.name) + '</h3><p class="sub">' + esc(sub) + '</p>' +
     '<div class="state"><span class="stamp st-' + c.status + '">' + STATUS[c.status] + '</span><p>' + (playing ? start + (g.earned ? ', and ' + g.earned + ' earned since.' : '.') : statusLine(c)) + '</p></div>' + facts +
@@ -150,6 +152,11 @@ function activePanel(c, d, g) {
     btn(c.status === 'approved' ? 'Read the sheet' : 'Open the builder', 'open:' + c.id, playing ? '' : 'yes') + btn('Print sheet', 'printchar:' + c.id) +
     (d && d.gear && d.gear.length ? btn('Loadout', 'loadout:' + c.id) : '') +
     (canDelete(c) ? btn('Throw it away', 'delchar:' + c.id, 'quiet') : '') + '</div>' + (playing ? '' : '</div>') + '</section>'
+}
+function bestAt(d) {
+  if (!d) return ''
+  let x = tidy(merge(S.blank(), d)), l = ANTH_HUMAN.skillRows(x, S.compute(x, rules)).filter(s => s.r > 0).sort((a, b) => b.total - a.total).slice(0, 5)
+  return l.map(s => s.n + ' ' + sgn(s.total)).join(' · ') || 'Nothing trained yet'
 }
 /* ---------- growth: points earned in play (lib/grow-db.js) ---------- */
 function growthBlock(g) {
@@ -174,9 +181,9 @@ const shortDay = ms => new Date(ms).toLocaleDateString(undefined, { month: 'shor
 // The first look at the page after reaching a level.
 function levelDialog(c, g) {
   let dlg = $('levelBox'); if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'levelBox'; $('builder').appendChild(dlg) }
-  let L = g.level, was = L - 1, row = (t, a, b) => '<li><span>' + t + '</span><s>' + a + '</s><i aria-hidden="true">→</i><b>' + b + '</b></li>'
+  let L = g.level, was = L - 1, skill = n => '+' + (isHuman(c) ? S.humanTop(rules, n).skill : n + 10), row = (t, a, b) => '<li><span>' + t + '</span><s>' + a + '</s><i aria-hidden="true">→</i><b>' + b + '</b></li>'
   dlg.innerHTML = '<div class="lvNum"><small>' + esc(c.name) + ' reached</small><h3>Level</h3><b>' + L + '</b></div><div class="lvTell"><h4>Your limits just went up</h4><p>Going up a level gives you room, not free ranks. Spend points to fill it.</p><ul>' +
-    row('Accuracy and power together', was * 2, L * 2) + row('Dodge or Parry with Toughness', was * 2, L * 2) + row('Fortitude and Will together', was * 2, L * 2) + row('Attacks that can’t miss, rank', was, L) + row('Any one skill', '+' + (was + 10), '+' + (L + 10)) + '</ul>' +
+    row('Accuracy and power together', was * 2, L * 2) + row('Dodge or Parry with Toughness', was * 2, L * 2) + row('Fortitude and Will together', was * 2, L * 2) + (isHuman(c) ? '' : row('Attacks that can’t miss, rank', was, L)) + row('Any one skill', skill(was), skill(L)) + '</ul>' +
     '<div class="go">' + (g.left > 0 ? btn('Spend ' + pts(g.left), 'grow:' + c.id, 'yes') : '') + btn('Close', 'closelevel') + '<span>' + (g.full ? 'That’s the top for this season' : g.to_next + ' more to level ' + (L + 1)) + '</span></div></div>'
   dlg.showModal()
   api('POST', '/api/characters/' + encodeURIComponent(c.id) + '/growth', { do: 'seen' }).catch(() => {})
@@ -186,7 +193,7 @@ function emptyPanel(past, next) {
   let h = '<section class="mine none"><div class="file"><span class="chip">File · Open</span><h3>' + (last ? 'No one in the suit' : 'Who are you playing?') + '</h3>' +
     '<p class="lede">' + (last ? esc(nameOf(last)) + (last.status === 'dead' ? ' died ' : ' was retired ') + when(last.ended_at) + '. The city is waiting for someone new.' :
       'You play one character at a time, kept on your Steam account from the first thing you choose.') + '</p>' +
-    (extra ? nextHero(next, last) : '<div class="facts"><div><small>Budget</small><p>Safe ' + rules.safe + ' PP, or Gamble 2d10 + ' + rules.gamble + '</p></div><div><small>Power level</small><p>' + rules.pl + '</p></div></div>')
+    (extra ? nextHero(next, last) : '<div class="facts"><div><small>Human</small><p>Level ' + rules.human.pl + ', ' + rules.human.safe + ' points</p></div><div><small>Mutant</small><p>Level ' + rules.pl + ', ' + rules.safe + ' points, or Gamble 2d10 + ' + rules.gamble + '</p></div></div>')
   if (seed) h += '<p class="note">Your lead from the prologue, ' + esc(seed.motivation) + ' and ' + esc(seed.complication) + ', goes on the character you make.</p>'
   if (old) h += '<p class="note">You started <b>' + esc(old.id.hero || old.id.name || 'a character') + '</b> on this computer before characters were kept on accounts. ' +
     btn('Save it to my account', 'import-local', 'yes') + ' ' + btn('Throw it away', 'discard-local') + '</p>'
@@ -204,10 +211,10 @@ function rulesCard(c) {
   let n = c ? esc(nameOf(c)) : 'Your character'
   let h = '<div class="card rule"><small>■ One character at a time</small><ul>' +
     '<li>' + (c ? n + ' is the character you play this season.' : 'You play one character this season.') + '</li>' +
-    '<li>The Gamble roll can’t be redone. It stays with the character who rolled it.</li>' +
+    (isHuman(c) ? '' : '<li>The Gamble roll can’t be redone. It stays with the character who rolled it.</li>') +
     '<li>A new character opens up when ' + (c ? n : 'yours') + ' dies or staff retire them.</li></ul>'
   if (!c) return h + '</div>'
-  if (canDelete(c)) return h + '<p>' + n + ' hasn’t rolled yet, so you can still throw them away and start again.</p></div>'
+  if (canDelete(c)) return h + '<p>' + n + (isHuman(c) ? ' isn’t approved yet' : ' hasn’t rolled yet') + ', so you can still throw them away and start again.</p></div>'
   if (c.retire_requested_at) return '<div class="card rule"><small>■ One character at a time</small><p class="asked"><b>You asked staff to retire ' + n + ' ' + when(c.retire_requested_at) + '.</b> They’ll answer here. Until then, ' + n + ' stays your character.</p>' + btn('Take the request back', 'unretire:' + c.id) + '</div>'
   if (c.end_note) h += '<p class="asked"><b>Staff kept ' + n + ' active:</b> ' + esc(c.end_note) + '</p>'
   return h + btn('Request retirement', 'askretire:' + c.id) + '</div>'
@@ -294,19 +301,48 @@ function tidy(x) {
   return x
 }
 function useChar(c, mine, st) {
-  cur = { id: c.id, status: c.status, note: c.staff_note, mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at, reviewer: c.reviewer, own_review: c.own_review,
+  cur = { id: c.id, kind: c.kind, status: c.status, note: c.staff_note, mine, owner: c.owner, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at, reviewer: c.reviewer, own_review: c.own_review,
     retire_reason: c.retire_reason, retire_requested_at: c.retire_requested_at, ended_at: c.ended_at, end_note: c.end_note }
   ch = tidy(merge(S.blank(), c.data)); dirty = false
   if (mine && ['draft', 'changes', 'submitted'].includes(c.status)) S.cleanNames(ch.id)   // as the next save will store them
   locked = !mine || c.status === 'approved' || isEnded(c)
   document.body.classList.remove('gate-mode'); document.body.classList.toggle('locked', locked)
   $('gate').hidden = true; $('studio').hidden = false
+  HUMAN_BUILD.close()
+  if (isHuman(c)) return openHuman(st)
   step = IDS.indexOf(st); if (step < 0) step = mine ? 0 : 9
   sub = ''; owned = false; $('lookup').value = ''
   try { history.replaceState(null, '', '/builder?c=' + encodeURIComponent(c.id) + '#' + IDS[step]) } catch {}
   $('headActs').innerHTML = btn('Print or save as PDF', 'print')
   paintAcct(); render(); scrollTop()
   setSaved(locked ? (mine ? 'Locked' : 'Reading only') : 'Saved')
+}
+// A human has pages of their own (js/human-build.js). The account and the saving stay here.
+function openHuman(st) {
+  $('studio').hidden = true
+  try { history.replaceState(null, '', '/builder?c=' + encodeURIComponent(cur.id) + (location.hash || '')) } catch {}
+  paintAcct()
+  HUMAN_BUILD.open({
+    ch: () => ch, set: x => { ch = x }, cur: () => cur, rules, locked: () => locked, save, submit, home: () => roster(), rechoose,
+    unsend: () => { dirty = true; flush().then(ok => { if (!ok) HUMAN_BUILD.say('That didn’t go through. Try again.'); else { cur.status = 'draft'; HUMAN_BUILD.paint() } }) }
+  }, st === null || st === undefined ? '' : st)
+  setSaved(locked ? (cur.mine ? 'Locked' : 'Reading only') : 'Saved')
+}
+// Back to human or mutant. Only a draft can still change its mind.
+function rechoose() {
+  if (cur.status !== 'draft' || locked) return roster()
+  let id = cur.id
+  HUMAN_BUILD.ask(k => k === 'human' ? openChar(id, 'who') : flush().then(() => api('DELETE', '/api/characters/' + encodeURIComponent(id))).then(r => r.ok ? make('mutant') : roster(r.data.error)), true)
+}
+// The first question, then the character.
+function firstQuestion() {
+  enterGate(); $('gate').hidden = true
+  HUMAN_BUILD.ask(make)
+}
+function make(kind) {
+  let nb = S.blank(), seed = kind === 'mutant' && pendingSeed(); nb.id.player = (me && me.name) || ''
+  if (seed && seed.motivation) { nb.story.motivation = { n: seed.motivation, note: seed.note || '' }; if (seed.complication) nb.story.complications.push({ n: seed.complication, note: seed.detail || '' }) }
+  return api('POST', '/api/characters', { kind, data: nb }).then(r => { if (created(r) && seed) try { localStorage.removeItem(SEED) } catch {} }).catch(() => roster('That didn’t work. Try again.'))
 }
 // " by Ana", " by you, on your own sheet": staff can approve their own, and the sheet says so.
 function approver() {
@@ -333,7 +369,7 @@ function submit(el) {
   flush().then(ok => {
     if (!ok) { el.disabled = false; alertBox('Your latest changes haven’t saved yet. Wait a moment and try again.'); return }
     return api('POST', '/api/characters/' + encodeURIComponent(cur.id) + '/submit').then(r => {
-      if (r.ok) { cur.status = 'submitted'; cur.submitted_at = r.data.submitted_at || Date.now(); render(); return }
+      if (r.ok) { cur.status = 'submitted'; cur.submitted_at = r.data.submitted_at || Date.now(); isHuman(cur) ? HUMAN_BUILD.paint() : render(); return }
       el.disabled = false; alertBox(r.data.error || 'That didn’t go through. Try again.')
     })
   })
@@ -353,7 +389,7 @@ function twice(el, again) {
   setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = o } }, 4000)
   return false
 }
-function alertBox(msg) { $('choices').insertAdjacentHTML('afterbegin', '<p class="note bad">' + esc(msg) + '</p>'); scrollTop() }
+function alertBox(msg) { if (isHuman(cur)) return HUMAN_BUILD.say(msg); $('choices').insertAdjacentHTML('afterbegin', '<p class="note bad">' + esc(msg) + '</p>'); scrollTop() }
 
 /* ---------- the numbers ---------- */
 function calc() {
@@ -972,12 +1008,7 @@ document.addEventListener('click', e => {
   if (a === 'sendretire') { e.preventDefault(); return sendRetire(i, b) }
   if (a === 'closedlg') { e.preventDefault(); return $('retireBox').close() }
   if (a === 'unretire') { b.disabled = true; return api('POST', '/api/characters/' + encodeURIComponent(i) + '/retire', { cancel: true }).then(r => roster(r.ok ? 'Request taken back.' : r.data.error)) }
-  if (a === 'new') {
-    b.disabled = true
-    let nb = S.blank(), seed = pendingSeed(); nb.id.player = (me && me.name) || ''
-    if (seed && seed.motivation) { nb.story.motivation = { n: seed.motivation, note: seed.note || '' }; if (seed.complication) nb.story.complications.push({ n: seed.complication, note: seed.detail || '' }) }
-    return api('POST', '/api/characters', { data: nb }).then(r => { if (created(r) && seed) try { localStorage.removeItem(SEED) } catch {} })
-  }
+  if (a === 'new') return firstQuestion()
   if (a === 'delchar') { if (!twice(b, 'Click again to delete it for good')) return; return api('DELETE', '/api/characters/' + encodeURIComponent(i)).then(r => roster(r.ok ? 'Deleted.' : r.data.error)) }
   if (a === 'load') return $('load-file').click()
   if (a === 'import-local') { b.disabled = true; return api('POST', '/api/characters', { data: localDraft() }).then(r => { if (r.ok) try { localStorage.removeItem(KEY) } catch {}; created(r) }) }
@@ -1030,8 +1061,8 @@ $('load-file').addEventListener('change', function () {
   f.text().then(t => api('POST', '/api/characters', { data: JSON.parse(t) })).then(created).catch(() => roster('That file isn’t a character from this builder.'))
   this.value = ''
 })
-addEventListener('hashchange', () => { let h = IDS.indexOf(location.hash.slice(1)); if (rules && cur && h >= 0 && h !== step) go(h) })
-addEventListener('beforeprint', () => { if (cur && step !== 9) go(9) })
+addEventListener('hashchange', () => { let h = IDS.indexOf(location.hash.slice(1)); if (rules && cur && !isHuman(cur) && h >= 0 && h !== step) go(h) })
+addEventListener('beforeprint', () => { if (isHuman(cur)) HUMAN_BUILD.toSheet(); else if (cur && step !== 9) go(9) })
 addEventListener('beforeunload', e => { if (dirty || inflight) { flush(); e.preventDefault(); e.returnValue = '' } })
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
 
@@ -1048,7 +1079,7 @@ Promise.all([
   let q = new URLSearchParams(location.search), h = location.hash.slice(1)
   if (!me.available) return showGate('closed')
   if (!me.signedIn) return showGate('signin')
-  if (q.get('c')) return openChar(q.get('c'), IDS.includes(h) ? h : null)
+  if (q.get('c')) return openChar(q.get('c'), IDS.includes(h) || ANTH_HUMAN.PAGES.some(p => p.id === h) ? h : null)
   roster()
 }).catch(() => fatal('The rules didn’t load. Refresh the page to try again.'))
 })()

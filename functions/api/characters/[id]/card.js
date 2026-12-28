@@ -1,9 +1,12 @@
-import { json, fail, requireUser, loadChar, withServerFacts, SHEET, isEnded, charName } from '../../../../lib/server.js';
+import { json, fail, requireUser, loadChar, withServerFacts, SHEET, HUMAN, isEnded, charName } from '../../../../lib/server.js';
 import { rulesFor } from '../../../../lib/gear.js';
 import { loadoutFor, dressed, limited } from '../../../../lib/things-db.js';
 import { heldBy } from '../../../../lib/grow-db.js';
 import { B, activeFightOf, injuryNow } from '../../../../lib/battle-db.js';
 
+// A human's own part of the sheet, as sentences ready to read. later: what they answered to "Could it happen to them?", which only
+// they and staff see (nobody else can read a card).
+const human = sheet => (sheet.kind === 'human' ? { human: { story: HUMAN.story(sheet, SHEET.ABIL), later: HUMAN.laterSays(sheet) } } : {});
 const signed = n => (n >= 0 ? '+' : '−') + Math.abs(n);
 
 // A hero's worked-out numbers when they are not in a fight: what a sheet shows once powers, advantages and the
@@ -35,7 +38,7 @@ export async function onRequestGet({ request, env, params }) {
   const fight = isEnded(row) ? null : await activeFightOf(env, row.steamid);
 
   return json({
-    character: { id: row.id, name: charName(sheet), real_name: (sheet.id && sheet.id.name) || '', hero: (sheet.id && sheet.id.hero) || '', status: row.status },
+    character: { id: row.id, name: charName(sheet), kind: row.kind === 'human' ? 'human' : 'mutant', real_name: (sheet.id && sheet.id.name) || '', hero: (sheet.id && sheet.id.hero) || '', status: row.status },
     mine: row.steamid === u.s.sid,
     pl: c.pl, spent: all.spent.total, spent_on: all.spent, budget: all.budget,
     // Points earned in play are part of the budget. left: what they could still spend, minus a change staff are reading.
@@ -51,6 +54,7 @@ export async function onRequestGet({ request, env, params }) {
     issues: all.issues.filter(x => !(['approved', 'retired', 'dead'].includes(row.status) && (x.key === 'name' || x.key === 'parked'))),
     in_fight: !!fight,
     // Kept between fights: earned in them, spent in them, and staff can give or take one.
-    hero_points: row.hero_points ?? 1, hero_points_max: B.CFG.heroMax
+    hero_points: row.hero_points ?? 1, hero_points_max: B.CFG.heroMax,
+    ...human(sheet)
   });
 }

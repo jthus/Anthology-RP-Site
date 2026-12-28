@@ -261,6 +261,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS gift_paypal_gift ON gift_paypal (gift) WHERE gift IS NOT NULL`
 ];
 const ADD_COLUMNS = [
+  // 'human', or nothing for a mutant. Said when the character is made (lib/server.js, withServerFacts).
+  'ALTER TABLE characters ADD COLUMN kind TEXT',
   'ALTER TABLE characters ADD COLUMN retire_reason TEXT',
   'ALTER TABLE characters ADD COLUMN retire_requested_at INTEGER',
   'ALTER TABLE characters ADD COLUMN ended_at INTEGER',

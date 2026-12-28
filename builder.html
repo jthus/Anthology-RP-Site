@@ -9,16 +9,18 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Crimson+Text:ital,wght@1,700&amp;family=IBM+Plex+Mono:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Crimson+Text:ital,wght@0,400;0,700;1,700&amp;family=IBM+Plex+Mono:wght@500;700&amp;display=swap">
 <link rel="stylesheet" href="/css/studio.css">
 <link rel="stylesheet" href="/css/builder.css">
 <link rel="stylesheet" href="/css/game.css">
 <link rel="stylesheet" href="/css/helper.css">
+<link rel="stylesheet" href="/css/human.css">
 </head>
 <body class="making gate-mode">
 <header><a class=logo href="/">Anthology <b>RP</b></a><nav><a href="/mutants">Mutants</a><a href="/mutants#build">Creation</a><a href="/mutants#contents">Chapters</a><a href="/mutants#library">Rule index</a><a href="/mutants#scene">In a scene</a></nav><div class=acct id=acct></div></header>
 <section id=builder><div class=bench>
-<div class=studioHead><div><small>Anthology RP &nbsp; / &nbsp; Mutants &nbsp; / &nbsp; PL 8</small><h2>Character studio</h2></div><div class=headActs id=headActs></div></div>
+<div class=studioHead><div><small>Anthology RP &nbsp; / &nbsp; Mutants</small><h2>Character studio</h2></div><div class=headActs id=headActs></div></div>
+<div id=human hidden></div>
 <div id=gate class="sheet gate"><p>Loading&hellip;</p></div>
 <div id=studio hidden>
 <div id=progress></div><div id=steps></div>
@@ -31,8 +33,10 @@
 </div></section>
 <input type="file" id="load-file" accept="application/json,.json" hidden>
 <script src="/js/ranks.js"></script>
+<script src="/js/human.js"></script>
 <script src="/js/sheet.js"></script>
 <script src="/js/helper.js"></script>
+<script src="/js/human-build.js"></script>
 <script src="/js/studio.js"></script>
 </body>
 </html>

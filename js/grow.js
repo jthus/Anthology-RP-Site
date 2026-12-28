@@ -72,8 +72,11 @@ const KINDS = [
   ['pow', 'A power', 'Brand new', true], ['extra', 'An extra', 'For a power you have', true],
   ['adv', 'An advantage', 'One you don’t have yet', false], ['sk', 'A skill', 'Two ranks a point', false], ['gear', 'Gear', 'Equipment is added for you', false]
 ]
+// A human has no powers, and gets what they carry in the city.
+const isHuman = () => base.kind === 'human'
+const kinds = () => (isHuman() ? KINDS.filter(k => k[0] === 'adv' || k[0] === 'sk') : KINDS)
 function tiles() {
-  return '<div class=gr-new><h2>Add something new</h2><div class=gr-kinds>' + KINDS.map(k => '<button type=button data-act="add:' + k[0] + '"><b>' + k[1] + '</b><span>' + k[2] + '</span><em class="' + (k[3] ? 'staff' : '') + '">' + (k[3] ? 'Staff read it first' : 'Goes straight on') + '</em></button>').join('') + '</div></div>'
+  return '<div class=gr-new><h2>Add something new</h2><div class=gr-kinds>' + kinds().map(k => '<button type=button data-act="add:' + k[0] + '"><b>' + k[1] + '</b><span>' + k[2] + '</span><em class="' + (k[3] ? 'staff' : '') + '">' + (k[3] ? 'Staff read it first' : 'Goes straight on') + '</em></button>').join('') + '</div></div>'
 }
 
 /* ---------- the picker ---------- */
@@ -90,7 +93,7 @@ const DETAIL = ['Languages', 'Contacts', 'Benefit', 'Favored Foe', 'Favored Envi
 const RECALC = 'Checked when you add it'
 function pickList(t) {
   const hit = x => (!cat || catOf(x) === cat) && (x.n + ' ' + x.d + ' ' + catOf(x)).toLowerCase().includes(q.toLowerCase())
-  if (adding === 'adv') return rules.advantages.filter(a => a.n !== 'Equipment' && !S.PARKED[a.n] && !find(t.sheet.adv, a.n) && hit(a)).map(a => {
+  if (adding === 'adv') return rules.advantages.filter(a => a.n !== 'Equipment' && !S.PARKED[a.n] && !find(t.sheet.adv, a.n) && (!isHuman() || G.humanCan(a.n)) && hit(a)).map(a => {
     // (tried with some answer to the question it asks, so a missing answer doesn't make it look out of reach)
     const op = { t: 'adv', n: a.n, r: 1 }, atks = a.n === 'Improved Critical' ? S.compute(t.sheet, rules).attacks.map(k => k.name) : []
     if (atks.length) op.atk = form.atk || atks[0]
@@ -102,7 +105,7 @@ function pickList(t) {
     else if (DETAIL.includes(a.n)) extra = input('Details', 'note:' + a.n, form['note:' + a.n], 60)
     return item(a.n, a.ranked ? '1 point a rank' : '1 point', a.d, 'take:adv:' + a.n, x, x.error ? '' : extra, S.advNote(a.n))
   }).join('')
-  if (adding === 'sk') return rules.skills.filter(hit).map(s => {
+  if (adding === 'sk') return rules.skills.filter(s => hit(s) && !(isHuman() && S.SPECIALIZED[s.n] && s.n !== 'Expertise')).map(s => {
     if (!S.SPECIALIZED[s.n]) {
       if (t.sheet.sk[s.n] > 0) return ''
       return item(s.n, '1 point for +2', s.d, 'take:sk:' + s.n, attempt([{ t: 'sk', n: s.n, r: 2 }]))
