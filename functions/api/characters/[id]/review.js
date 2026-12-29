@@ -1,5 +1,6 @@
 import { json, fail, requireUser, body, loadChar, isEnded, endedMessage } from '../../../../lib/server.js';
 import { staffDid } from '../../../../lib/staff-log.js';
+import { castSoon } from '../../../../lib/discord-roles.js';
 
 // Staff answer a sheet: {decision: "approve"} or {decision: "changes", note}, which sends it back to the player.
 // Only a sheet that's waiting takes an answer. Two staff members, or the staff desk and the panel in the game, can't both give
@@ -8,7 +9,8 @@ import { staffDid } from '../../../../lib/staff-log.js';
 //   reopen  true opens an approved sheet for changes. It has to be said, so nobody does it with a "Send back" that came too late.
 //   own     true approves their own sheet. Without it they're asked if they're sure, because another staff member should really
 //           check it. The sheet shows who approved it either way.
-export async function onRequestPost({ request, env, params }) {
+export async function onRequestPost(ctx) {
+  const { request, env, params } = ctx;
   const u = await requireUser(request, env, { write: true }); if (u.error) return u.error;
   if (!u.me.staff) return fail(403, 'Only staff can review characters.');
   const row = await loadChar(env, params.id);
@@ -31,6 +33,7 @@ export async function onRequestPost({ request, env, params }) {
   if (!r.meta.changes) return answered(env, await loadChar(env, row.id), u.s.sid);
   const name = row.name || 'Unnamed', sheet = own ? 'their own sheet (' + name + ')' : name + '’s sheet';
   await staffDid(env, u.s.sid, reopen ? 'opened ' + sheet + ' for changes' : decision === 'approve' ? 'approved ' + sheet : 'sent ' + sheet + ' back', { why: note, about: row.steamid, item: 'sheet:' + row.id });
+  if (decision === 'approve') castSoon(ctx, row.steamid);
   return json({ ok: true, status, staff_note: note, reviewed_at: now, reviewer: { steamid: u.s.sid, name: u.me.name }, own_review: own });
 }
 // Too late: what has become of the sheet, and who did that.

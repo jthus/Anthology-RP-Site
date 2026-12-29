@@ -1,6 +1,7 @@
 import { modKey, json } from '../../../lib/battle-db.js';
 import { beat } from '../../../lib/city-db.js';
 import { mindDoor } from '../../../lib/discord-door.js';
+import { mindCast } from '../../../lib/discord-roles.js';
 import { due, mindGifts } from '../../../lib/donations.js';
 
 // Who staff took off the server. The game asks when it starts and every minute or so after, and doesn't let these accounts in
@@ -10,7 +11,7 @@ import { due, mindGifts } from '../../../lib/donations.js';
 export async function onRequestGet(ctx) {
   const { request, env } = ctx, bad = modKey(request, env); if (bad) return bad;
   if (await due(env).catch(() => false)) mindGifts(ctx); else beat(ctx);
-  mindDoor(ctx);
+  mindDoor(ctx); mindCast(ctx);
   const now = Date.now(), [list] = await env.DB.batch([
     env.DB.prepare('SELECT steamid FROM players WHERE off_at IS NOT NULL ORDER BY off_at DESC LIMIT 2000'),
     // Written at most once every ten minutes.

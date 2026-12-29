@@ -316,7 +316,10 @@ const ADD_COLUMNS = [
   // 0: their gear is still only on their sheet. Goes up with every change to their things.
   'ALTER TABLE characters ADD COLUMN things_rev INTEGER NOT NULL DEFAULT 0',
   // Beginner's Luck: the skills that count as 5 steps for now, as {skill: until} (lib/known.js).
-  'ALTER TABLE characters ADD COLUMN skill_up TEXT'
+  'ALTER TABLE characters ADD COLUMN skill_up TEXT',
+  // The role for this season's cast that Smudge gave somebody, and when it last tried (lib/discord-roles.js).
+  'ALTER TABLE discord_people ADD COLUMN cast_role TEXT',
+  'ALTER TABLE discord_people ADD COLUMN cast_at INTEGER'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
