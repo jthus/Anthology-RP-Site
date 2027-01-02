@@ -160,8 +160,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ship_crates (
      id INTEGER PRIMARY KEY AUTOINCREMENT, ship INTEGER NOT NULL, n INTEGER NOT NULL, char_id TEXT NOT NULL, mate TEXT, at INTEGER NOT NULL, tap TEXT UNIQUE)`,
   `CREATE INDEX IF NOT EXISTS ship_crates_ship ON ship_crates (ship)`,
-  `CREATE TABLE IF NOT EXISTS ship_pay (ship INTEGER NOT NULL, char_id TEXT NOT NULL, shift INTEGER NOT NULL, amount INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (ship, char_id))`,
-  `CREATE INDEX IF NOT EXISTS ship_pay_shift ON ship_pay (shift)`,
+  `CREATE TABLE IF NOT EXISTS crate_pay (crate INTEGER NOT NULL, char_id TEXT NOT NULL, shift INTEGER NOT NULL, amount INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (crate, char_id))`,
+  `CREATE INDEX IF NOT EXISTS crate_pay_shift ON crate_pay (shift)`,
   // Emergency calls and police radios (lib/radio-db.js). dest: police or hospital. who: the caller's name, whether or not they gave it (named).
   // char_id is empty for a call the game made. took_num: the radio that took it. over_how: back (taken back), time or test. Never deleted.
   `CREATE TABLE IF NOT EXISTS sos_calls (

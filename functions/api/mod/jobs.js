@@ -27,11 +27,14 @@ import { ship, crate } from '../../../lib/port-db.js';
 // POST {"do":"serve","steamid","visit","ill"} what the nurse tells the doctor: {right, says, tip}. The tip is in their bank by then. Once for each visit.
 //                                            "bodies":["man","woman"] with "visitor" says what the game can show. Without it, only men come.
 // The ship at the port, for whoever is on shift there (all of them load the same one):
-// POST {"do":"ship","steamid"}               {ship, name, on, of, heavy, pay}: crates on it, how many it takes, how many of those still missing could come as
-//                                            heavy ones (0 while only one person is at work), and what everybody who helped gets when it's full
-// POST {"do":"crate","steamid","ship","with","id"} a crate lies on the deck. with: the coworker who carried a heavy one with them (it counts as two), or
-//                                            empty. id (optional): your own for the crate, so it can be sent twice. Answers {ship, name, on, of, full, says, next}.
-//                                            full: this one filled it, everybody is paid, and next is the ship that comes now.
+// POST {"do":"ship","steamid"}               {ship, name, on, of, heavy, pay, today, most}: crates on it, how many it takes, how many heavy ones still fit (one counts
+//                                            as two), pay: {one, heavy, both} in dollars, what they've had for crates today, and the most there is in a day
+// POST {"do":"crate","steamid","heavy","with","id"} a crate lies on the deck, and the carrier is paid at once. heavy: true for a heavy one. with: the coworker who
+//                                            walked along with a heavy one (both are paid), or empty. One who isn't at work doesn't count. id: your own for this
+//                                            crate, never used again, also not after a restart. Sent twice with the same id, it's paid once and the answer is the same.
+//                                            Answers {ship, name, on, of, heavy, paid, today, most, says, mate, full, next}. says is for the carrier, and
+//                                            mate: {steamid, paid, today, says} for the helper, or null. full: this crate filled the ship, and next is the one
+//                                            that comes now, or null. A full ship pays nothing extra. paid is 0 once today has reached most.
 // For staff, by is the SteamID of whoever does it. Both are on the owner's list of who did what already:
 // POST {"do":"reset","by","steamid"}         today's shift back for that player: {cleared, on}. Money stays as it is. cleared 0: there was nothing to give back.
 //                                            on: they're clocked in right now, and that shift just goes on
