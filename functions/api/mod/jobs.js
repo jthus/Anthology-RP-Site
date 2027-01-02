@@ -1,7 +1,7 @@
 import { modKey, readJson, json, fail, STEAMID } from '../../../lib/battle-db.js';
 import { overview, started, wentOff, walked, cameBack, heard, sawPay, giveBack, setPosts } from '../../../lib/jobs-db.js';
 import { visitor, question, serve } from '../../../lib/visits-db.js';
-import { ship, crate } from '../../../lib/port-db.js';
+import { crate } from '../../../lib/port-db.js';
 
 // Jobs, as far as the game server itself has to know. What players see and tap goes through the phone (screens jobs, job and bank).
 // GET                                        every place with its id, whether it's open, its posts (set: staff set the number), who is clocked in
@@ -27,13 +27,11 @@ import { ship, crate } from '../../../lib/port-db.js';
 // POST {"do":"serve","steamid","visit","ill"} what the nurse tells the doctor: {right, says, tip}. The tip is in their bank by then. Once for each visit.
 //                                            "bodies":["man","woman"] with "visitor" says what the game can show. Without it, only men come.
 // Crates at the port, for whoever is on shift there. The game counts what is on the ship:
-// POST {"do":"ship","steamid"}               {pay, today, most}: pay is {one, heavy, both} in dollars, today what they've had for crates today, and most what
-//                                            there is in a day
 // POST {"do":"crate","steamid","heavy","with","id"} a crate lies on the deck, and the carrier is paid at once. heavy: true for a heavy one. with: the coworker who
 //                                            walked along with a heavy one (both are paid), or empty. One who isn't at work doesn't count. id: your own for this
 //                                            crate, never used again, also not after a restart. Sent twice with the same id, it's paid once and the answer is the same.
-//                                            Answers {paid, today, most, says, mate}. says is for the carrier, and mate: {steamid, paid, today, says} for the
-//                                            helper, or null. A full ship pays nothing extra. paid is 0 once today has reached most.
+//                                            Answers {paid, today, most, says, mate}: dollars for this one, for all of today's, and the most there is in a day.
+//                                            says is for the carrier, and mate: {steamid, paid, today, says} for the helper, or null. A full ship pays nothing extra. paid is 0 once today has reached most.
 // For staff, by is the SteamID of whoever does it. Both are on the owner's list of who did what already:
 // POST {"do":"reset","by","steamid"}         today's shift back for that player: {cleared, on}. Money stays as it is. cleared 0: there was nothing to give back.
 //                                            on: they're clocked in right now, and that shift just goes on
@@ -52,7 +50,7 @@ export async function onRequestPost({ request, env }) {
     left: () => wentOff(env, sid, now), back: async () => ({ resumed: await cameBack(env, sid, now) }), in: () => walked(env, sid, true, now), out: () => walked(env, sid, false, now),
     seen: () => sawPay(env, sid, b.id), reset: () => giveBack(env, b.by, sid, now),
     visitor: () => visitor(env, sid, b, now), ask: () => question(env, sid, b, now), serve: () => serve(env, sid, b, now),
-    ship: () => ship(env, sid, now), crate: () => crate(env, sid, b, now)
+    crate: () => crate(env, sid, b, now)
   };
   if (!Object.hasOwn(calls, String(b.do))) return fail(400, 'do is "start", ' + Object.keys(calls).map(k => '"' + k + '"').join(', ') + ' or "posts".');
   return good ? say(await calls[b.do]()) : fail(400, 'steamid must be a SteamID64');
