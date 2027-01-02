@@ -256,6 +256,8 @@ const SCHEMA = [
      discord TEXT PRIMARY KEY, name TEXT NOT NULL, tag TEXT NOT NULL, first_at INTEGER NOT NULL, draft TEXT, adult INTEGER, rules_at INTEGER, call_name TEXT, found TEXT,
      passed_at INTEGER, minor_at INTEGER, ticket_id TEXT, ticket_at INTEGER, reminded_at INTEGER, removed_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS discord_people_minor ON discord_people (minor_at) WHERE minor_at IS NOT NULL`,
+  // What the Owners changed in Smudge's posts (lib/discord-edit.js), with every text before and after as a JSON list.
+  `CREATE TABLE IF NOT EXISTS smudge_edits (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, who TEXT NOT NULL, tag TEXT NOT NULL, channel TEXT NOT NULL, message TEXT NOT NULL, was TEXT NOT NULL, now TEXT NOT NULL)`,
   // Donations (lib/donations.js). Amounts are in cents. Rows here are never deleted.
   `CREATE TABLE IF NOT EXISTS donors (who TEXT PRIMARY KEY, name TEXT NOT NULL, tag TEXT NOT NULL, code TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, hide INTEGER, role INTEGER NOT NULL DEFAULT 0, role_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS gifts (
