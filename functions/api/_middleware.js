@@ -158,7 +158,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS port_crates (crate TEXT NOT NULL, char_id TEXT NOT NULL, with_id TEXT, helped INTEGER NOT NULL DEFAULT 0, heavy INTEGER NOT NULL DEFAULT 0, shift INTEGER NOT NULL, amount INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (crate, char_id))`,
   `CREATE INDEX IF NOT EXISTS port_crates_shift ON port_crates (shift)`,
   // Emergency calls and police radios (lib/radio-db.js). dest: police or hospital. who: the caller's name, whether or not they gave it (named).
-  // char_id is empty for a call the game made. took_num: the radio that took it. over_how: back (taken back), time or test. Never deleted.
+  // char_id is empty for a call the game made. took_num: the radio that took it. over_how: back (taken back), done, time, start (the game server started), test, or
+  // what became of the crime: stopped, away, some (some of them got away), gone. Never deleted.
   `CREATE TABLE IF NOT EXISTS sos_calls (
      id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, dest TEXT NOT NULL, char_id TEXT, steamid TEXT, who TEXT NOT NULL, named INTEGER NOT NULL DEFAULT 0,
      place TEXT NOT NULL, text TEXT NOT NULL, took_num INTEGER, took_char TEXT, took_at INTEGER, over_at INTEGER, over_how TEXT, test INTEGER NOT NULL DEFAULT 0)`,
@@ -166,6 +167,10 @@ const SCHEMA = [
   `CREATE UNIQUE INDEX IF NOT EXISTS sos_calls_each ON sos_calls (char_id, dest) WHERE over_at IS NULL AND char_id IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS sos_calls_open ON sos_calls (at) WHERE over_at IS NULL`,
   `CREATE INDEX IF NOT EXISTS sos_calls_steam ON sos_calls (steamid, at)`,
+  // Everybody who took a call (helps = 0) or went along (1), until they gave it back. Never deleted.
+  `CREATE TABLE IF NOT EXISTS radio_on (id INTEGER PRIMARY KEY AUTOINCREMENT, call INTEGER NOT NULL, char_id TEXT NOT NULL, num INTEGER NOT NULL, helps INTEGER NOT NULL, at INTEGER NOT NULL, left_at INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS radio_on_one ON radio_on (call, char_id) WHERE left_at IS NULL`,
+  `CREATE INDEX IF NOT EXISTS radio_on_char ON radio_on (char_id) WHERE left_at IS NULL`,
   `CREATE TABLE IF NOT EXISTS radio_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, char_id TEXT NOT NULL, at INTEGER NOT NULL, ready_at INTEGER NOT NULL, given_at INTEGER, thing TEXT)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS radio_orders_one ON radio_orders (char_id) WHERE given_at IS NULL`,
   `CREATE INDEX IF NOT EXISTS things_radio ON things (first_char) WHERE item = 'police_radio'`,
@@ -329,7 +334,11 @@ const ADD_COLUMNS = [
   'ALTER TABLE shifts ADD COLUMN seen INTEGER NOT NULL DEFAULT 1',
   'ALTER TABLE shifts ADD COLUMN cleared INTEGER NOT NULL DEFAULT 0',
   // The shift a tip was earned on, so the bank has one line for all of them.
-  'ALTER TABLE job_visits ADD COLUMN shift INTEGER'
+  'ALTER TABLE job_visits ADD COLUMN shift INTEGER',
+  // Calls for a crime, see lib/radio-db.js.
+  'ALTER TABLE sos_calls ADD COLUMN crime TEXT',
+  'ALTER TABLE sos_calls ADD COLUMN run INTEGER',
+  'ALTER TABLE sos_calls ADD COLUMN pos TEXT'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
@@ -341,6 +350,8 @@ const LATE = [
   'CREATE INDEX IF NOT EXISTS hero_rolls_deeds ON hero_rolls (kind, deeds)',
   'CREATE INDEX IF NOT EXISTS shifts_unseen ON shifts (settled_at) WHERE seen = 0',
   'CREATE INDEX IF NOT EXISTS job_visits_shift ON job_visits (shift) WHERE shift IS NOT NULL',
+  'CREATE UNIQUE INDEX IF NOT EXISTS sos_calls_crime ON sos_calls (run, crime) WHERE crime IS NOT NULL',
+  'CREATE INDEX IF NOT EXISTS sos_calls_over ON sos_calls (over_at) WHERE over_at IS NOT NULL',
   // Help that's waiting for somebody's next roll.
   "CREATE INDEX IF NOT EXISTS hero_rolls_help ON hero_rolls (target_id, until) WHERE kind = 'help'"
 ];
