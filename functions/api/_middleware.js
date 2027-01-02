@@ -153,15 +153,10 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS thing_log_thing ON thing_log (thing, at)`,
   `CREATE TABLE IF NOT EXISTS trades (
      id TEXT PRIMARY KEY, at INTEGER NOT NULL, a_char TEXT NOT NULL, b_char TEXT NOT NULL, what TEXT NOT NULL, ok INTEGER NOT NULL)`,
-  // Ships at the port (lib/port-db.js): one at a time, loaded by everybody who's on shift there. size: how many crates it takes.
-  // n: how many a crate counts as. tap: the game's own id for it, so one sent again isn't a second one. Never deleted.
-  `CREATE TABLE IF NOT EXISTS ships (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, size INTEGER NOT NULL, at INTEGER NOT NULL, full_at INTEGER)`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS ships_open ON ships ((full_at IS NULL)) WHERE full_at IS NULL`,
-  `CREATE TABLE IF NOT EXISTS ship_crates (
-     id INTEGER PRIMARY KEY AUTOINCREMENT, ship INTEGER NOT NULL, n INTEGER NOT NULL, char_id TEXT NOT NULL, mate TEXT, at INTEGER NOT NULL, tap TEXT UNIQUE)`,
-  `CREATE INDEX IF NOT EXISTS ship_crates_ship ON ship_crates (ship)`,
-  `CREATE TABLE IF NOT EXISTS crate_pay (crate INTEGER NOT NULL, char_id TEXT NOT NULL, shift INTEGER NOT NULL, amount INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (crate, char_id))`,
-  `CREATE INDEX IF NOT EXISTS crate_pay_shift ON crate_pay (shift)`,
+  // Crates that dockworkers carried (lib/port-db.js), a row for everybody who was paid for one. crate: the game's own id for it, so one
+  // sent again isn't a second one. with_id: who did it with them. Never deleted.
+  `CREATE TABLE IF NOT EXISTS port_crates (crate TEXT NOT NULL, char_id TEXT NOT NULL, with_id TEXT, helped INTEGER NOT NULL DEFAULT 0, heavy INTEGER NOT NULL DEFAULT 0, shift INTEGER NOT NULL, amount INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (crate, char_id))`,
+  `CREATE INDEX IF NOT EXISTS port_crates_shift ON port_crates (shift)`,
   // Emergency calls and police radios (lib/radio-db.js). dest: police or hospital. who: the caller's name, whether or not they gave it (named).
   // char_id is empty for a call the game made. took_num: the radio that took it. over_how: back (taken back), time or test. Never deleted.
   `CREATE TABLE IF NOT EXISTS sos_calls (
