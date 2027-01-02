@@ -3,6 +3,7 @@ import { beat } from '../../../lib/city-db.js';
 import { mindDoor } from '../../../lib/discord-door.js';
 import { mindCast } from '../../../lib/discord-roles.js';
 import { due, mindGifts } from '../../../lib/donations.js';
+import { heard } from '../../../lib/jobs-db.js';
 
 // Who staff took off the server. The game asks when it starts and every minute or so after, and doesn't let these accounts in
 // (or sends them out, if they're already playing). The staff desk shows staff when the game last asked.
@@ -12,6 +13,7 @@ export async function onRequestGet(ctx) {
   const { request, env } = ctx, bad = modKey(request, env); if (bad) return bad;
   if (await due(env).catch(() => false)) mindGifts(ctx); else beat(ctx);
   mindDoor(ctx); mindCast(ctx);
+  try { await heard(env, Date.now()); } catch (e) { console.error('Jobs: ' + (e && e.stack || e)); }
   const now = Date.now(), [list] = await env.DB.batch([
     env.DB.prepare('SELECT steamid FROM players WHERE off_at IS NOT NULL ORDER BY off_at DESC LIMIT 2000'),
     // Written at most once every ten minutes.

@@ -50,7 +50,7 @@ export async function onRequestPost({ request, env }) {
       }
     }
     const pos = b.pos ? mergePos({}, { [sid]: b.pos }) : {};
-    const st = B.newFight({ id: 'b_' + newId(), source: 'staff', zone, name: setup.name, policy, actors, wait: true, rerolls: b.rerolls === true }, context(pos));
+    const st = B.newFight({ id: 'b_' + newId(), source: 'staff', zone, name: setup.name, policy, actors, wait: true, rerolls: b.rerolls === true, pace: b.pace === 0 ? 0 : B.CFG.stepMs }, context(pos));
     await createBattle(env, st, { pos, setupId: setup.id });
     return json({ encounter: { id: st.id, status: st.status, round: st.round, source: 'staff', zone, name: setup.name }, joins: 'now', spawn });
   }

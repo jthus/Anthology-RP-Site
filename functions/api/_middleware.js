@@ -124,7 +124,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS phone_reports_open ON phone_reports (done_at, at)`,
   `CREATE TABLE IF NOT EXISTS phone_words (word TEXT PRIMARY KEY, by_id TEXT, at INTEGER)`,
   // Jobs and money (lib/jobs-db.js). One job and one line for each character. had: minutes they'd worked that day before this shift.
-  // due: when it's a full one. away_at: they're not at their workplace, since then. lost: how long they were away before that, in ms. settled_at: when it was paid. Rows in shifts, money and job_log are never deleted.
+  // due: when it's a full one. away_at: they're not at their workplace, since then. off_at: they're not in the game, since then. seen: the game has shown them what it paid. cleared: staff gave them that day's shift back, so it doesn't count. lost: how long they were away before that, in ms. settled_at: when it was paid. Rows in shifts, money and job_log are never deleted.
   `CREATE TABLE IF NOT EXISTS job_posts (char_id TEXT PRIMARY KEY, place TEXT NOT NULL, since INTEGER NOT NULL, how TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS job_posts_place ON job_posts (place)`,
   `CREATE INDEX IF NOT EXISTS job_posts_since ON job_posts (since)`,
@@ -153,6 +153,15 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS thing_log_thing ON thing_log (thing, at)`,
   `CREATE TABLE IF NOT EXISTS trades (
      id TEXT PRIMARY KEY, at INTEGER NOT NULL, a_char TEXT NOT NULL, b_char TEXT NOT NULL, what TEXT NOT NULL, ok INTEGER NOT NULL)`,
+  // Ships at the port (lib/port-db.js): one at a time, loaded by everybody who's on shift there. size: how many crates it takes.
+  // n: how many a crate counts as. tap: the game's own id for it, so one sent again isn't a second one. Never deleted.
+  `CREATE TABLE IF NOT EXISTS ships (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, size INTEGER NOT NULL, at INTEGER NOT NULL, full_at INTEGER)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS ships_open ON ships ((full_at IS NULL)) WHERE full_at IS NULL`,
+  `CREATE TABLE IF NOT EXISTS ship_crates (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, ship INTEGER NOT NULL, n INTEGER NOT NULL, char_id TEXT NOT NULL, mate TEXT, at INTEGER NOT NULL, tap TEXT UNIQUE)`,
+  `CREATE INDEX IF NOT EXISTS ship_crates_ship ON ship_crates (ship)`,
+  `CREATE TABLE IF NOT EXISTS ship_pay (ship INTEGER NOT NULL, char_id TEXT NOT NULL, shift INTEGER NOT NULL, amount INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (ship, char_id))`,
+  `CREATE INDEX IF NOT EXISTS ship_pay_shift ON ship_pay (shift)`,
   // Emergency calls and police radios (lib/radio-db.js). dest: police or hospital. who: the caller's name, whether or not they gave it (named).
   // char_id is empty for a call the game made. took_num: the radio that took it. over_how: back (taken back), time or test. Never deleted.
   `CREATE TABLE IF NOT EXISTS sos_calls (
@@ -319,7 +328,13 @@ const ADD_COLUMNS = [
   'ALTER TABLE characters ADD COLUMN skill_up TEXT',
   // The role for this season's cast that Smudge gave somebody, and when it last tried (lib/discord-roles.js).
   'ALTER TABLE discord_people ADD COLUMN cast_role TEXT',
-  'ALTER TABLE discord_people ADD COLUMN cast_at INTEGER'
+  'ALTER TABLE discord_people ADD COLUMN cast_at INTEGER',
+  // Shifts: see the table. Every shift from before the game could show what one paid counts as seen.
+  'ALTER TABLE shifts ADD COLUMN off_at INTEGER',
+  'ALTER TABLE shifts ADD COLUMN seen INTEGER NOT NULL DEFAULT 1',
+  'ALTER TABLE shifts ADD COLUMN cleared INTEGER NOT NULL DEFAULT 0',
+  // The shift a tip was earned on, so the bank has one line for all of them.
+  'ALTER TABLE job_visits ADD COLUMN shift INTEGER'
 ];
 // Indexes on columns the list above adds, so they come after it.
 const LATE = [
@@ -329,6 +344,8 @@ const LATE = [
   'CREATE INDEX IF NOT EXISTS posts_re ON posts (re) WHERE re IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS battles_deeds ON battles (status, deeds)',
   'CREATE INDEX IF NOT EXISTS hero_rolls_deeds ON hero_rolls (kind, deeds)',
+  'CREATE INDEX IF NOT EXISTS shifts_unseen ON shifts (settled_at) WHERE seen = 0',
+  'CREATE INDEX IF NOT EXISTS job_visits_shift ON job_visits (shift) WHERE shift IS NOT NULL',
   // Help that's waiting for somebody's next roll.
   "CREATE INDEX IF NOT EXISTS hero_rolls_help ON hero_rolls (target_id, until) WHERE kind = 'help'"
 ];

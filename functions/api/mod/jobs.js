@@ -1,12 +1,20 @@
 import { modKey, readJson, json, fail, STEAMID } from '../../../lib/battle-db.js';
-import { overview, started, wentOff, walked } from '../../../lib/jobs-db.js';
+import { overview, started, wentOff, walked, cameBack, heard, sawPay, giveBack, setPosts } from '../../../lib/jobs-db.js';
 import { visitor, question, serve } from '../../../lib/visits-db.js';
+import { ship, crate } from '../../../lib/port-db.js';
 
 // Jobs, as far as the game server itself has to know. What players see and tap goes through the phone (screens jobs, job and bank).
-// GET                                        every place with its id, whether it's open, its posts and who is clocked in where
+// GET                                        every place with its id, whether it's open, its posts (set: staff set the number), who is clocked in
+//                                            where, and what to tell people they were paid:
+//                                            on: [{steamid, id, title, since, ends, away, roams, left, earned, back}]. left: whole seconds still to work, standing
+//                                            still while they're away. earned: whole dollars so far, without tips. back: seconds until they're clocked out, while they're away, or else 0.
+//                                            paid: [{steamid, id, place, title, amount, minutes, tips}], every shift that ended, however it did, until "seen" says it was shown.
+// POST {"do":"seen","steamid","id"}          that player is in the game and has seen that one. id as in paid
 // POST {"do":"start","open":["diner", ...]}  the game server started, and these places are standing. {"id","name"} instead of an id gives
-//                                            a place its name in the city. Whoever was still clocked in is clocked out.
-// POST {"do":"left","steamid":"..."}         somebody left the game: they're clocked out and paid for the time they worked
+//                                            a place its name in the city. Whoever was still clocked in has 5 minutes from now to get back in.
+// POST {"do":"left","steamid":"..."}         somebody left the game: their clock stands still. Back within 5 minutes, the shift goes on: POST /api/mod/session
+//                                            does that by itself when they join, and "back" does too. After that they're clocked out and paid
+//                                            until the moment they left, whether or not the game server is there. Answers {waiting, back}: seconds left.
 // POST {"do":"out","steamid":"..."}          somebody who is clocked in walked out of their workplace, and "in" when they're back. The clock stands
 //                                            still in between. Only ever for whoever is clocked in: nobody asks where people are otherwise.
 //                                            Answers {on, id, roams, away, ends}. on:false: they aren't clocked in anymore, so stop watching.
@@ -17,20 +25,33 @@ import { visitor, question, serve } from '../../../lib/visits-db.js';
 // POST {"do":"ask","steamid","visit","sign"} one question: {line, answer, yes, visit}. line is what the nurse says, answer what the patient says.
 //                                            With a player as the patient: "tick" is "yes", "no" or "", and only {visit} comes back.
 // POST {"do":"serve","steamid","visit","ill"} what the nurse tells the doctor: {right, says, tip}. The tip is in their bank by then. Once for each visit.
+//                                            "bodies":["man","woman"] with "visitor" says what the game can show. Without it, only men come.
+// The ship at the port, for whoever is on shift there (all of them load the same one):
+// POST {"do":"ship","steamid"}               {ship, name, on, of, heavy, pay}: crates on it, how many it takes, how many of those still missing could come as
+//                                            heavy ones (0 while only one person is at work), and what everybody who helped gets when it's full
+// POST {"do":"crate","steamid","ship","with","id"} a crate lies on the deck. with: the coworker who carried a heavy one with them (it counts as two), or
+//                                            empty. id (optional): your own for the crate, so it can be sent twice. Answers {ship, name, on, of, full, says, next}.
+//                                            full: this one filled it, everybody is paid, and next is the ship that comes now.
+// For staff, by is the SteamID of whoever does it. Both are on the owner's list of who did what already:
+// POST {"do":"reset","by","steamid"}         today's shift back for that player: {cleared, on}. Money stays as it is. cleared 0: there was nothing to give back.
+//                                            on: they're clocked in right now, and that shift just goes on
+// POST {"do":"posts","by","id","posts"}      how many posts that place has, or null for the number the site works out: {id, posts, set, taken, line}
 export async function onRequestGet({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;
   return json(await overview(env, Date.now()));
 }
 export async function onRequestPost({ request, env }) {
   const bad = modKey(request, env); if (bad) return bad;
-  const b = await readJson(request) || {}, now = Date.now();
+  const b = await readJson(request) || {}, now = Date.now(), sid = String(b.steamid || ''), good = STEAMID.test(sid), say = r => r.error ? fail(r.status, r.error, r.visit ? { visit: r.visit } : undefined) : json({ ok: true, ...r });
+  if (b.do !== 'start') await heard(env, now);
   if (b.do === 'start') return Array.isArray(b.open) ? json({ ok: true, ...await started(env, b.open, now) }) : fail(400, 'Send {"do":"start","open":["diner","coffee_shop"]}. GET this address for every id.');
-  if (b.do === 'left') return STEAMID.test(String(b.steamid || '')) ? json({ ok: true, ...await wentOff(env, String(b.steamid), now) }) : fail(400, 'steamid must be a SteamID64');
-  if (b.do === 'in' || b.do === 'out') return STEAMID.test(String(b.steamid || '')) ? json({ ok: true, ...await walked(env, String(b.steamid), b.do === 'in', now) }) : fail(400, 'steamid must be a SteamID64');
-  const visits = { visitor, ask: question, serve };
-  if (Object.hasOwn(visits, String(b.do))) {
-    if (!STEAMID.test(String(b.steamid || ''))) return fail(400, 'steamid must be a SteamID64');
-    const r = await visits[b.do](env, String(b.steamid), b, now); return r.error ? fail(r.status, r.error, r.visit ? { visit: r.visit } : undefined) : json({ ok: true, ...r });
-  }
-  return fail(400, 'do is "start", "left", "in", "out", "visitor", "ask" or "serve".');
+  if (b.do === 'posts') return say(await setPosts(env, b.by, b.id, b.posts === undefined || b.posts === null || b.posts === '' ? null : Number(b.posts), now));
+  const calls = {
+    left: () => wentOff(env, sid, now), back: async () => ({ resumed: await cameBack(env, sid, now) }), in: () => walked(env, sid, true, now), out: () => walked(env, sid, false, now),
+    seen: () => sawPay(env, sid, b.id), reset: () => giveBack(env, b.by, sid, now),
+    visitor: () => visitor(env, sid, b, now), ask: () => question(env, sid, b, now), serve: () => serve(env, sid, b, now),
+    ship: () => ship(env, sid, now), crate: () => crate(env, sid, b, now)
+  };
+  if (!Object.hasOwn(calls, String(b.do))) return fail(400, 'do is "start", ' + Object.keys(calls).map(k => '"' + k + '"').join(', ') + ' or "posts".');
+  return good ? say(await calls[b.do]()) : fail(400, 'steamid must be a SteamID64');
 }

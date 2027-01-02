@@ -16,6 +16,11 @@ import { heroesSql } from '../../../../lib/things-db.js';
 // "wait":true: nobody acts until POST /api/mod/battle/:id/spawned, so the first turn knows where everybody really is and what's a wall.
 // Send it for every source, with "npcs":[] when there's nobody left to put in the world. The fight's status is "waiting" until then. If
 // it never comes, the fight begins by itself after 20 seconds, with what was known.
+// "pace":0 (optional): enemies do everything up to the next player's turn in one go. Without it their turns come in steps: one's "turn"
+// event, about 3 seconds later what it does, and about 3 seconds after that the next one's turn. Each step comes with the next time the
+// game asks for the views. Whoever is out, or does nothing, isn't waited for. Somebody who has to walk to a hostage walks first and
+// grabs in the next step, if the game's positions say they're within 2.5 m by then. Somebody running away is gone ("left") at the end
+// of their second turn of it, never in the turn they start.
 // "hostage" on an enemy (optional): false, it never takes a hostage; true, it does once it's hurt or half its side is out, even if its
 // type doesn't. "first", on the preview only (elsewhere it does nothing and "warnings" says so): it grabs a bystander on its first turn.
 // Put the bystander within 2 m of it, so they're still in reach when they run first. policy.bystanders "leave" rules it all out.
@@ -101,7 +106,7 @@ export async function onRequestPost({ request, env }) {
   const first = String(b.challenger || '');
   const st = B.newFight({
     id: 'b_' + newId(), source, zone: String(b.zone || '').slice(0, 64), by: source === 'pvp' && actors.some(a => a.id === first) ? first : null,
-    name: String(b.name || (source === 'pvp' ? 'A fight' : street ? 'A fight in the street' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, targets, wait: b.wait === true, rerolls: b.rerolls === true
+    name: String(b.name || (source === 'pvp' ? 'A fight' : street ? 'A fight in the street' : prey ? 'An attack on bystanders' : 'A crime')).slice(0, 80), policy, actors, prey, targets, wait: b.wait === true, rerolls: b.rerolls === true, pace: b.pace === 0 ? 0 : B.CFG.stepMs
   }, context(pos, walls));
   await createBattle(env, st, { walls, scenario: b.scenario ? String(b.scenario).slice(0, 64) : null, pos });
   return json({
